@@ -28,7 +28,8 @@ agents/
     ├── de-slop/                          # Clean AI-shaped code before PR
     ├── design-doc/                       # Create technical design documents
     ├── dogfood/                          # Exploratory test web app, structured bug report
-    ├── emil-design-engineering/          # Design engineering principles
+    ├── emil-design-eng/                  # Emil Kowalski's design engineering philosophy
+    ├── design-rules/                     # Paired right/wrong UI design calls
     ├── execute-plan/                     # Work through plan file task-by-task
     ├── babysit-pr/                      # User-only wrapper for PR comments and CI fixes
     ├── gh-address-pr-comments/           # Watch PR review, reply and resolve threads
@@ -183,7 +184,8 @@ When updating, check the [official release](https://github.com/vercel-labs/agent
 
 ### Frontend and Design
 
-- `/emil-design-engineering` — Polished, accessible web interface principles
+- `/emil-design-eng` — Emil Kowalski's design engineering philosophy: motion, component feel, polish
+- `/design-rules` — Paired right/wrong UI calls across type, color, layout, interaction, and copy
 - `/interface-details` — Crafted UI micro-interactions and details
 - `/stageshow` — Product UI illustrations and animated cursor demos. Vendored from [benjitaylor/skills](https://github.com/benjitaylor/skills/tree/main/stageshow)
 - `/no-ui-flash` — Prevent wrong-state flashes in SPA/SSR auth and state gates

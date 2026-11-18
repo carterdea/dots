@@ -7,7 +7,7 @@ License: MIT, Copyright (c) 2026 Emil Kowalski. The upstream root notice is copi
 `PICKER.md` is unchanged. `SKILL.md` is adapted:
 
 - Model-invocable, because AGENTS.md routes non-trivial UI work through it.
-- Craft bar points at `emil-design-engineering` and the AGENTS.md standing constraints.
+- Craft bar points at `emil-design-eng` and the AGENTS.md standing constraints.
 - Verification uses the built-in browser; hosted copies follow `html-communication` publishing.
 - Dev servers are reused through `portless`, and the prototype surface is never committed.
 - Upstream greeting, cross-skill routing, and tone sections are folded in or dropped.

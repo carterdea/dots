@@ -134,6 +134,7 @@ remove_deprecated_skill_symlinks() {
         "audit-ai-writing"
         "clean-coder"
         "clean-gone"
+        "emil-design-engineering"
         "code-review-prompt"
         "garry-tan-code-review"
         "iterate-forever"

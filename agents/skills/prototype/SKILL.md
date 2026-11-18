@@ -14,7 +14,7 @@ Adapted from Emil Kowalski's `prototype` skill. See [PROVENANCE.md](PROVENANCE.m
 1. **Isolated surface.** Variants live only in the prototype surface. Nothing in production imports from it, and it is never committed.
 2. **Diverge on a named axis.** Layout, density, interaction model, motion, information hierarchy, personality. If two variants differ only in color or copy, they are one variant; replace one. Sharing the project's tokens is not convergence.
 3. **Every variant works.** Real interactions, real motion, product-shaped content with plausible names and numbers. No lorem ipsum, no dead buttons.
-4. **Every variant meets the craft bar.** `emil-design-engineering` for interaction and motion, plus the standing constraints in AGENTS.md: information-dense, no decorative chrome, minimal copy, no em dashes, the client's brand rather than an invented palette, no continuously repainting animation.
+4. **Every variant meets the craft bar.** `emil-design-eng` for interaction and motion, plus the standing constraints in AGENTS.md: information-dense, no decorative chrome, minimal copy, no em dashes, the client's brand rather than an invented palette, no continuously repainting animation.
 5. **The picker is chrome, not a contestant.** Build it from [PICKER.md](PICKER.md) verbatim. It never takes the project's look.
 
 ## Workflow

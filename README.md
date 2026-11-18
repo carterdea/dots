@@ -273,7 +273,8 @@ Some shared skills include a `package.json` for local validation helpers. Any ag
 - `/ultragoal` - Design, critique, set, or update explicit long-horizon goals
 
 **Frontend and Design:**
-- `/emil-design-engineering` - Polished, accessible web interface principles
+- `/emil-design-eng` - Emil Kowalski's design engineering philosophy: motion, component feel, polish. Vendored from [emilkowalski/skills](https://github.com/emilkowalski/skills/tree/main/skills/emil-design-eng)
+- `/design-rules` - Paired right/wrong UI calls across type, color, layout, interaction, and copy
 - `/interface-details` - Crafted UI micro-interactions and details
 - `/stageshow` - Product UI illustrations and animated cursor demos. Vendored from [benjitaylor/skills](https://github.com/benjitaylor/skills/tree/main/stageshow)
 - `/no-ui-flash` - Prevent wrong-state flashes in SPA/SSR auth and state gates
