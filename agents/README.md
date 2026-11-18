@@ -46,6 +46,7 @@ agents/
     ├── merge-conflicts/                  # Rebase, resolve conflicts, force-push
     ├── nestjs-best-practices/            # NestJS architecture and API patterns
     ├── no-ui-flash/                      # Prevent wrong-state UI flashes
+    ├── prototype/                        # Divergent working UI variants behind a picker
     ├── prove-it-bug-fix/                 # Failing test before fix
     ├── qa/                               # Browser QA against plan file
     ├── quality-python/                   # Python structure, typing, IO, and tests
@@ -137,6 +138,7 @@ When updating, check the [official release](https://github.com/vercel-labs/agent
 - `/merge-conflicts` — Rebase onto main, resolve conflicts, force-push
 - `/simple-html-artifact` — Build or refine single-file HTML artifacts
 - `/html-communication` — HTML write-up of work, reported as a local path or a hosted link
+- `/prototype` — Divergent, working UI variants behind a live picker; pick one to promote
 
 ### GitHub Workflow
 
