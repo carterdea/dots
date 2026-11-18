@@ -184,7 +184,7 @@ When updating, check the [official release](https://github.com/vercel-labs/agent
 
 ### Frontend and Design
 
-- `/emil-design-eng` — Emil Kowalski's design engineering philosophy: motion, component feel, polish
+- `/emil-design-eng` — Emil Kowalski's design engineering: motion, component feel, polish, forms, touch, accessibility
 - `/design-rules` — Paired right/wrong UI calls across type, color, layout, interaction, and copy
 - `/interface-details` — Crafted UI micro-interactions and details
 - `/stageshow` — Product UI illustrations and animated cursor demos. Vendored from [benjitaylor/skills](https://github.com/benjitaylor/skills/tree/main/stageshow)

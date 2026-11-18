@@ -1,6 +1,6 @@
 ---
 name: emil-design-eng
-description: Emil Kowalski's design-engineering philosophy for UI polish, component design, animation decisions, and the invisible details that make software feel great. Use when building or reviewing a UI component's interactions and polish (press and hover states, popover origin, tooltip timing, transitions vs keyframes, clip-path techniques, drag details) and no narrower skill fits.
+description: Emil Kowalski's design-engineering philosophy for UI polish, component design, animation decisions, and the invisible details that make software feel great. Use when building or reviewing a UI component's interactions and polish (press and hover states, popover origin, tooltip timing, transitions vs keyframes, clip-path techniques, drag details), or for typography and visual polish, forms and inputs, touch, keyboard, and accessibility, and marketing pages.
 ---
 
 # Design Engineering
@@ -682,3 +682,12 @@ When reviewing UI code, check for:
 | Motion `x`/`y` props under load (pre-14.2) | Upgrade to 14.2+, or use `transform: "translateX()"`             |
 | Same enter/exit transition speed           | Make exit faster than enter (e.g., enter 250ms, exit 200ms)      |
 | Elements all appear at once                | Add stagger delay (30-80ms between items, non-uniform; see `../choreograph/SKILL.md`) |
+
+## Reference Files
+
+From Emil's design engineering course. Read the one that matches the task:
+
+- [ui-polish.md](ui-polish.md): typography, shadows and hairline borders, scrollbars, z-index, safe areas, dark mode
+- [forms-controls.md](forms-controls.md): labels, input types, iOS input size, form submission, buttons, checkboxes, destructive actions
+- [touch-accessibility.md](touch-accessibility.md): touch hover, tap targets, keyboard navigation, focus, ARIA, time-limited actions
+- [marketing.md](marketing.md): marketing-page motion, preloading, navigation, CTAs, docs, blogs and changelogs
