@@ -26,3 +26,4 @@ export PUPPETEER_EXECUTABLE_PATH="/Applications/Google Chrome.app/Contents/MacOS
 export PUPPETEER_SKIP_DOWNLOAD="true"
 export PUPPETEER_SKIP_CHROMIUM_DOWNLOAD="true"
 export PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD="1"
+export PLAYWRIGHT_CHROMIUM_DOWNLOAD_HOST="http://127.0.0.1:9/bundled-chromium-disabled-use-installed-google-chrome"
