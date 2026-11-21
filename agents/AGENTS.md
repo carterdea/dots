@@ -121,3 +121,9 @@ Lefthook runs the heavy gates on commit and push through a machine-wide queue sh
 ## Guardrails
 
 DO NOT send emails on my behalf unless I explicitly confirm the email draft and say something like "Good to send".
+
+## Local browser automation
+
+- On this Mac, use regular Google Chrome at `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome` for browser automation.
+- Do not download or reinstall Chrome for Testing, bundled Chromium, or Chrome headless shell. Do not run browser installation commands or repair modes that download them.
+- Agent Browser already points to regular Chrome. For Playwright Chromium sessions, use `channel: "chrome"` or the regular Chrome executable. For Puppeteer, use the configured regular Chrome executable. Keep Firefox and WebKit coverage when a project requires it.
