@@ -90,6 +90,7 @@ cd ~/dots
 - `--git` - Install git configurations
 - `--config` - Install tool configs (ripgrep, gh, ghostty)
 - `--ssh` - Install SSH config
+- `--sync` - Schedule nightly `repos-sync` at 03:00 (launchd on macOS, cron on Linux)
 - `--claude` - Install skills to Claude Code (~/.claude)
 - `--codex` / `--openai` - Install skills to Codex (~/.agents)
 - `--cursor` - Install skills to Cursor global (~/.cursor)
@@ -136,6 +137,21 @@ exec zsh
 
 # Or open a new terminal
 ```
+
+## Keeping Machines in Sync
+
+`repos-sync` fast-forwards the default branch of every repo in `~/Sites` to origin. It skips any repo with uncommitted changes on that branch, local commits, or the branch checked out in another worktree, and never stashes, merges, or resets. If `dots` moved, it re-runs `install.sh --all` (override with `REPOS_SYNC_INSTALL_ARGS`).
+
+`install.sh --sync` (part of `--all`) runs it nightly. Logs go to `~/.local/state/repos-sync.log`.
+
+To push now instead of waiting for the night run, list one ssh host per line in `~/.config/fleet/hosts` and run:
+
+```bash
+fleet repos-sync      # sync every host now
+fleet 'brew bundle'   # or any other command
+```
+
+Each host needs SSH access without a password (Remote Login on macOS, `tailscale set --ssh` on Linux) and `gh auth login` once so night fetches can authenticate.
 
 ## Brewfile
 
@@ -257,13 +273,24 @@ Some shared skills include a `package.json` for local validation helpers. Any ag
 - `/ultragoal` - Design, critique, set, or update explicit long-horizon goals
 
 **Frontend and Design:**
-- `/emil-design-engineering` - Polished, accessible web interface principles
+- `/emil-design-eng` - Emil Kowalski's design engineering: motion, component feel, polish, forms, touch, accessibility. Public skill merged with his course material; public part from [emilkowalski/skills](https://github.com/emilkowalski/skills/tree/main/skills/emil-design-eng)
+- `/design-rules` - Paired right/wrong UI calls across type, color, layout, interaction, and copy
 - `/interface-details` - Crafted UI micro-interactions and details
 - `/stageshow` - Product UI illustrations and animated cursor demos. Vendored from [benjitaylor/skills](https://github.com/benjitaylor/skills/tree/main/stageshow)
 - `/no-ui-flash` - Prevent wrong-state flashes in SPA/SSR auth and state gates
 - `/web-animation-design` - Animation patterns and performance
 - `/shopify-liquid-patterns` - Liquid code patterns
 - `/vertical-feature-architect` - Add net-new product workflows across a stack
+
+**Emil Kowalski UI Skills:**
+Vendored from [emilkowalski/skills](https://github.com/emilkowalski/skills); each `PROVENANCE.md` notes local changes. Start with `/ask-emil` to pick one.
+
+- Build something new: `/prototype` to pick a direction, `/pick-ui-library` before adding a dependency, then `/animate`, `/choreograph`, `/gestures`, or `/ask-sonner`
+- Before shipping: `/break-ui` for worst-case data, `/review-animations` for the motion in the diff, `/animation-performance` for dropped frames
+- Fix an existing app: `/improve-animations` for bad motion, `/find-animation-opportunities` for missing motion, `/remove-animations` for too much
+- Build for mobile: `/mobile-native` for web apps on a phone, `/animate-expo` for React Native and Expo, `/write-swift` for native iOS
+- References: `/apple-design`, `/animation-vocabulary`
+- End of session: `/learn-taste` turns your design corrections into `DESIGN.md` rules
 
 **Shopify:**
 - `/shopify-app-store-review` - Shopify App Store review requirements

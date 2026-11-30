@@ -39,7 +39,7 @@ This codebase is yours: what it's for and how it's built are your call, and you'
 - Do not mock tests just to make them pass
 - When in plan mode, always include writing tests
 - Treat lint failures, test failures, and test flakiness as engineering quality problems worth fixing, even when they are not caused by the current change
-- If you capture screenshots or videos while testing, use `gh pr create --attach` or `gh pr edit --attach` to attach media showing the final state to the PR description.
+- Always include screenshots in PR descriptions whenever the change has anything visible to capture (UI, CLI output, rendered docs, before/after). Capture the final state and attach it with `gh pr create --attach` or `gh pr edit --attach`. Skip only when there is truly nothing to show, and say so in the PR
 
 ## Checks and pushes
 Lefthook runs the heavy gates on commit and push through a machine-wide queue shared by every agent. Each extra full run blocks everyone else.
@@ -86,7 +86,7 @@ Lefthook runs the heavy gates on commit and push through a machine-wide queue sh
 - If something clearly looks off, fix it along the way when the fix is low-risk. Route unrelated or non-trivial UI changes through Visual and design work below
 
 ## Visual and design work
-- Do not edit real components first. For any non-trivial UI, layout, or copy change, build several distinct static mocks, publish them with the `html-communication` skill, report the path or link, and stop. Wait for a pick before implementing
+- Do not edit real components first. For any non-trivial UI, layout, interaction, or copy change, use the `prototype` skill: working variants that diverge on named axes, shown one at a time behind a picker. Report where it runs and stop. Wait for a pick before implementing
 - Standing constraints: information-dense, no decorative card/pill chrome, no light-gray subtitle lines above sections. Minimal copy. No em dashes
 - Do not impose a palette. Default to a plain light document and match the client's brand, type, and color when the work has one
 - Avoid continuously repainting CSS animations (pulse, shimmer, blur, spinners); they peg the GPU on high-refresh displays

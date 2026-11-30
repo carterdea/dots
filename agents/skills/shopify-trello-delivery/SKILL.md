@@ -18,7 +18,7 @@ Use this skill to keep Shopify/Trello delivery work complete rather than stoppin
 - The `trello-cli` skill for Trello auth, Shopify Projects board verification, card reads, comments, attachment listing/download/inspection, list discovery, moves, and mutation verification.
 - The `de-slop` and `code-simplifier` skills for the pre-PR cleanup pass.
 - Figma Desktop MCP when the Trello ticket or comments contain Figma design links.
-- Prefer the current product's available built-in browser for interactive QA and screenshots. Use agent-browser or project test tooling for required capabilities it lacks; follow the browser selection guidance below and preserve all evidence requirements.
+- The local `agent-browser` skill for browser selection and locally installed CLI instructions. Prefer the current product's built-in browser for interactive QA. Use Agent Browser for reproducible automation, recording, diagnostics, or capabilities the built-in browser lacks; read the local `agent-browser/SKILL.md` before driving the CLI.
 
 ## Shared Trello Write Protocol
 
@@ -165,8 +165,8 @@ Git mutations, Shopify deploys, GitHub PR updates, Trello comments and moves, an
      - Add `previewPath=<encoded path>` when useful.
 
 7. Browser QA the preview.
-   - Prefer the current product's available built-in browser for interactive browsing and preview QA. In ChatGPT/Codex desktop use `@Browser`; in Claude Cowork use its built-in browser. Claude Code/CLI sessions may instead expose Claude in Chrome; use only browser tools actually available in the session. Keep repo-required Playwright/e2e checks, viewport coverage, screenshots, console/network checks, and accessibility evidence. Use `agent-browser` for reproducible CLI automation, recording, targeted diagnostics, or when no supported native route can meet the task; read its local skill when using it. Report missing capabilities rather than silently skipping checks.
-   - Use the project's existing test tooling or agent-browser for checks the native browser cannot perform, including exact viewport emulation or saved artifacts. Never skip QA silently; report the precise blocker when evidence cannot be captured.
+   - Follow the local `agent-browser` skill's browser selection rules. Prefer the available built-in browser for interactive QA. For CLI automation or missing native capabilities, read the local `agent-browser/SKILL.md` before driving the CLI.
+   - Keep project-required Playwright/e2e checks, console/network checks, accessibility evidence, and the viewport/screenshots below. Supplement the selected browser with Agent Browser or existing project tooling when needed. Report missing capabilities and blocked evidence explicitly.
    - Open the page-specific preview URL.
    - For mobile issues, set a mobile viewport such as `430x932x3,mobile,touch`.
    - Also check a desktop viewport such as `1440x1000`.

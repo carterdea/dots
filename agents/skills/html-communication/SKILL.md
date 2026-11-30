@@ -1,15 +1,15 @@
 ---
 name: html-communication
-description: Present finished work as a standalone document to read — a writeup, plan, findings, comparison, or a set of UI mocks to pick from. Use when the user asks for something to review, not when they ask to edit HTML, copy, or components inside a project.
+description: Present finished work as a standalone document to read — a writeup, plan, findings, or comparison. Use when the user asks for something to review, not when they ask to edit HTML, copy, or components inside a project. UI variants to pick from use the prototype skill.
 ---
 
 # HTML Communication
 
 ## When to Use
 
-Use this skill when the user wants a plan, spec, write-up, findings, summary, report, comparison, or set of UI mocks presented as readable HTML.
+Use this skill when the user wants a plan, spec, write-up, findings, summary, report, or comparison presented as readable HTML.
 
-Do not use it for HTML that ships as part of a product.
+Do not use it for HTML that ships as part of a product. UI variants to pick from use the `prototype` skill.
 
 ## Document
 
@@ -23,17 +23,6 @@ Create one self-contained HTML file, capped at 512 KB.
 - In script-free files, give external links `target="_blank"` and `rel="noopener noreferrer"`. If any script exists, omit `target="_blank"`.
 
 Never include external or module scripts, inline event handlers, `javascript:` URLs, forms, frames, embeds, objects, applets, meta refresh, linked stylesheets, secrets, private URLs, or local filesystem paths.
-
-## UI Mocks
-
-When the user asks for variants:
-
-- Render real styled variants, not descriptions.
-- Label them `A`, `B`, `C`... for easy selection.
-- Lay them out for direct comparison.
-- Keep one file across iterations so its link stays stable.
-
-Report the link and stop. Wait for a pick before touching real components.
 
 ## Publish
 

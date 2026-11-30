@@ -15,7 +15,7 @@ This skill is host-agnostic. It works for Vercel, Fly.io, or anything else, beca
 
 - `git` and GitHub CLI (`gh`) for branch, PR, and PR-comment work.
 - The `trello-cli` skill for Trello auth, card reads, comments, attachments, list discovery, moves, and mutation verification.
-- Prefer the current product's available built-in browser for interactive QA and screenshots. Use agent-browser or project test tooling for required capabilities it lacks; follow the browser selection guidance below and preserve all evidence requirements.
+- The local `agent-browser` skill for browser selection and locally installed CLI instructions. Prefer the current product's built-in browser for interactive QA. Use Agent Browser for reproducible automation, recording, diagnostics, or capabilities the built-in browser lacks; read the local `agent-browser/SKILL.md` before driving the CLI.
 - Portless (global `bun add -g portless`) plus git worktrees for stable local preview URLs.
 - The `de-slop` and `code-simplifier` skills for the pre-PR cleanup pass.
 - Figma Desktop MCP when the card or comments contain Figma links.
@@ -133,7 +133,7 @@ Before opening the PR — and before the preview, screenshots, and everything af
 
 ### 8. Browser QA the preview
 
-Prefer the current product's available built-in browser for interactive browsing and preview QA. In ChatGPT/Codex desktop use `@Browser`; in Claude Cowork use its built-in browser. Claude Code/CLI sessions may instead expose Claude in Chrome; use only browser tools actually available in the session. Keep repo-required Playwright/e2e checks, viewport coverage, screenshots, console/network checks, and accessibility evidence. Use `agent-browser` for reproducible CLI automation, recording, targeted diagnostics, or when no supported native route can meet the task; read its local skill when using it. Report missing capabilities rather than silently skipping checks.
+Follow the local `agent-browser` skill's browser selection rules. Prefer the available built-in browser for interactive QA. For CLI automation or missing native capabilities, read the local `agent-browser/SKILL.md` and read the local `agent-browser/references/commands.md` for diagnostics.
 
 - Open the local preview URL at the page/flow the ticket touches.
 - Check a desktop viewport (e.g. `1440x1000`) and a mobile viewport (e.g. `430x932x3,mobile,touch`).
@@ -141,7 +141,7 @@ Prefer the current product's available built-in browser for interactive browsing
 - When a Figma node was available, compare the preview against the Figma reference for the matching viewport(s).
 - Save two clearly named screenshots: `<slug>-desktop.png` and `<slug>-mobile.png`.
 
-Use the project's existing test tooling or agent-browser for checks the native browser cannot perform, including exact viewport emulation or saved artifacts. Never skip QA silently; report the precise blocker when evidence cannot be captured.
+Keep project-required Playwright/e2e checks, viewport coverage, screenshots, console/network checks, and accessibility evidence. Supplement the selected browser with Agent Browser or the project's existing tooling when needed. Report missing capabilities and blocked evidence explicitly.
 
 ### 9. Commit, push, and PR
 

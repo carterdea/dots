@@ -8,8 +8,10 @@ Use this loop whenever the page can be rendered locally.
 
 Delegate browser operation details to whichever automation tool the runtime exposes:
 
-- Prefer the current product's available built-in browser for interactive browsing and preview QA. In ChatGPT/Codex desktop use `@Browser`; in Claude Cowork use its built-in browser. Claude Code/CLI sessions may instead expose Claude in Chrome; use only browser tools actually available in the session. Keep repo-required Playwright/e2e checks, viewport coverage, screenshots, console/network checks, and accessibility evidence. Use `agent-browser` for reproducible CLI automation, recording, targeted diagnostics, or when no supported native route can meet the task; read its local skill when using it. Report missing capabilities rather than silently skipping checks.
-- For persistent browser sessions and repeated edit/reload loops, use whatever long-lived browser session your toolchain provides.
+- Follow the local `agent-browser` skill's browser selection rules. Prefer the current product's built-in browser for interactive QA and edit/reload loops.
+- Use Agent Browser for reproducible CLI automation, recording, or diagnostics the built-in browser lacks. Read the local `agent-browser/SKILL.md` first and the needed files in its `references/` directory.
+- When applying Chrome's Modern Web Guidance, read the local `modern-web-guidance/SKILL.md` and verify each applied rule in the browser. Follow local package-manager and version-check rules for its examples.
+- Keep required viewport, screenshot, console/network, accessibility, and project Playwright/e2e coverage. Report any unavailable capability.
 - Keep this workflow focused on what to inspect for AI-frontend quality, not how to operate browser primitives.
 
 1. Open the page in a real browser using your chosen automation tool.
