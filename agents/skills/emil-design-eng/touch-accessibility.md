@@ -155,7 +155,7 @@ Illustrations built in code should have proper `aria-label` attribute:
 
 ### Reduced Motion
 
-See [animations.md](animations.md) for `prefers-reduced-motion` implementation. Every animation needs reduced motion support.
+See the Accessibility section of [SKILL.md](SKILL.md) for `prefers-reduced-motion` implementation. Every animation needs reduced motion support.
 
 ### Videos
 

@@ -28,7 +28,8 @@ agents/
     ├── de-slop/                          # Clean AI-shaped code before PR
     ├── design-doc/                       # Create technical design documents
     ├── dogfood/                          # Exploratory test web app, structured bug report
-    ├── emil-design-engineering/          # Design engineering principles
+    ├── emil-design-eng/                  # Emil Kowalski's design engineering philosophy
+    ├── design-rules/                     # Paired right/wrong UI design calls
     ├── execute-plan/                     # Work through plan file task-by-task
     ├── babysit-pr/                      # User-only wrapper for PR comments and CI fixes
     ├── gh-address-pr-comments/           # Watch PR review, reply and resolve threads
@@ -46,6 +47,7 @@ agents/
     ├── merge-conflicts/                  # Rebase, resolve conflicts, force-push
     ├── nestjs-best-practices/            # NestJS architecture and API patterns
     ├── no-ui-flash/                      # Prevent wrong-state UI flashes
+    ├── prototype/                        # Divergent working UI variants behind a picker
     ├── prove-it-bug-fix/                 # Failing test before fix
     ├── qa/                               # Browser QA against plan file
     ├── quality-python/                   # Python structure, typing, IO, and tests
@@ -137,6 +139,7 @@ When updating, check the [official release](https://github.com/vercel-labs/agent
 - `/merge-conflicts` — Rebase onto main, resolve conflicts, force-push
 - `/simple-html-artifact` — Build or refine single-file HTML artifacts
 - `/html-communication` — HTML write-up of work, reported as a local path or a hosted link
+- `/prototype` — Divergent, working UI variants behind a live picker; pick one to promote
 
 ### GitHub Workflow
 
@@ -181,13 +184,25 @@ When updating, check the [official release](https://github.com/vercel-labs/agent
 
 ### Frontend and Design
 
-- `/emil-design-engineering` — Polished, accessible web interface principles
+- `/emil-design-eng` — Emil Kowalski's design engineering: motion, component feel, polish, forms, touch, accessibility
+- `/design-rules` — Paired right/wrong UI calls across type, color, layout, interaction, and copy
 - `/interface-details` — Crafted UI micro-interactions and details
 - `/stageshow` — Product UI illustrations and animated cursor demos. Vendored from [benjitaylor/skills](https://github.com/benjitaylor/skills/tree/main/stageshow)
 - `/no-ui-flash` — Prevent wrong-state flashes in SPA/SSR auth and state gates
 - `/web-animation-design` — Animation patterns and performance
 - `/shopify-liquid-patterns` — Liquid code patterns
 - `/vertical-feature-architect` — Add net-new product workflows across a stack
+
+### Emil Kowalski UI Skills
+
+Vendored from [emilkowalski/skills](https://github.com/emilkowalski/skills); each `PROVENANCE.md` notes local changes. Start with `/ask-emil` to pick one.
+
+- Build something new: `/prototype` to pick a direction, `/pick-ui-library` before adding a dependency, then `/animate`, `/choreograph`, `/gestures`, or `/ask-sonner`
+- Before shipping: `/break-ui` for worst-case data, `/review-animations` for the motion in the diff, `/animation-performance` for dropped frames
+- Fix an existing app: `/improve-animations` for bad motion, `/find-animation-opportunities` for missing motion, `/remove-animations` for too much
+- Build for mobile: `/mobile-native` for web apps on a phone, `/animate-expo` for React Native and Expo, `/write-swift` for native iOS
+- References: `/apple-design`, `/animation-vocabulary`
+- End of session: `/learn-taste` turns your design corrections into `DESIGN.md` rules
 
 ### Shopify
 
