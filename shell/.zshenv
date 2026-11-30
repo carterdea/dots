@@ -21,9 +21,13 @@ fi
 # and its Chrome running for days. Let idle daemons shut themselves down.
 export AGENT_BROWSER_IDLE_TIMEOUT_MS="${AGENT_BROWSER_IDLE_TIMEOUT_MS:-600000}"
 
-export AGENT_BROWSER_EXECUTABLE_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-export PUPPETEER_EXECUTABLE_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-export PUPPETEER_SKIP_DOWNLOAD="true"
-export PUPPETEER_SKIP_CHROMIUM_DOWNLOAD="true"
-export PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD="1"
-export PLAYWRIGHT_CHROMIUM_DOWNLOAD_HOST="http://127.0.0.1:9/bundled-chromium-disabled-use-installed-google-chrome"
+SYSTEM_CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+if [ -x "$SYSTEM_CHROME" ]; then
+    export AGENT_BROWSER_EXECUTABLE_PATH="$SYSTEM_CHROME"
+    export PUPPETEER_EXECUTABLE_PATH="$SYSTEM_CHROME"
+    export PUPPETEER_SKIP_DOWNLOAD="true"
+    export PUPPETEER_SKIP_CHROMIUM_DOWNLOAD="true"
+    export PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD="1"
+    export PLAYWRIGHT_CHROMIUM_DOWNLOAD_HOST="http://127.0.0.1:9/bundled-chromium-disabled-use-installed-google-chrome"
+fi
+unset SYSTEM_CHROME
