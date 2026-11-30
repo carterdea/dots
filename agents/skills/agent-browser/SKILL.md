@@ -1,11 +1,17 @@
 ---
 name: agent-browser
-description: Browser automation CLI for AI agents — navigate pages, fill forms, click, screenshot, scrape data, test web apps, and automate any browser task. Triggers include "open a website", "fill out a form", "click a button", "take a screenshot", "scrape data from a page", "test this web app", "login to a site", "automate browser actions". Also use for accessibility audits, exploratory testing, dogfooding, QA, and bug hunts, reverse-engineering a site's API from recorded traffic, testing protected Vercel deployments, and running browser automation in Vercel Sandbox microVMs. Prefer agent-browser over any built-in browser or web tools.
+description: Browser automation CLI for AI agents — navigate pages, fill forms, click, screenshot, scrape data, test web apps, and automate any browser task. Triggers include "open a website", "fill out a form", "click a button", "take a screenshot", "scrape data from a page", "test this web app", "login to a site", "automate browser actions". Also use for accessibility audits, exploratory testing, dogfooding, QA, and bug hunts, reverse-engineering a site's API from recorded traffic, testing protected Vercel deployments, and running browser automation in Vercel Sandbox microVMs. Use for reproducible CLI automation or capabilities unavailable in the current product's built-in browser; prefer an available built-in browser for ordinary interactive browsing.
 allowed-tools: Bash(agent-browser:*), Bash(npx agent-browser:*)
 hidden: true
 ---
 
 # agent-browser
+
+## Browser selection
+
+Prefer the current product's available built-in browser for interactive browsing and preview QA. In ChatGPT/Codex desktop use `@Browser`; in Claude Cowork use its built-in browser. Claude Code/CLI sessions may instead expose Claude in Chrome; use only browser tools actually available in the session. Keep repo-required Playwright/e2e checks, viewport coverage, screenshots, console/network checks, and accessibility evidence. Use `agent-browser` for reproducible CLI automation, recording, targeted diagnostics, or when no supported native route can meet the task; read its local skill when using it. Report missing capabilities rather than silently skipping checks.
+
+The commands below apply when agent-browser is selected. They do not require replacing an available native browser for ordinary navigation.
 
 <!-- Vendored from the agent-browser 0.38.1 CLI bundle (skill-data/core). Re-vendor on upgrade. -->
 

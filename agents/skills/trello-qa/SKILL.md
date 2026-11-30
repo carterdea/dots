@@ -16,8 +16,8 @@ This skill is host-agnostic (Vercel, Fly.io, anything) and is for non-Shopify pr
 ## Dependencies
 
 - The `trello-cli` skill for Trello auth, card/comment/checklist reads, comments, attachments, member assignment, list discovery, moves, and mutation verification.
-- The `agent-browser` skill for all browser QA, viewport sizing, interaction, console/network inspection, and screenshots — strongly preferred. Invoke that skill first and drive the `agent-browser` CLI. Fall back to `mcp__claude-in-chrome__*` only if `agent-browser` can't run.
-- The `dogfood` skill for systematic exploration of the touched surface, the regression sweep, and structured reproduction evidence (numbered steps, screenshots, repro video) on any failure.
+- Prefer the current product's available built-in browser for interactive QA and screenshots. Use agent-browser or project test tooling for required capabilities it lacks; preserve all evidence requirements and use only supported browser tools exposed in this session.
+- The `dogfood` evidence workflow for systematic exploration, regression sweeps, numbered repro steps, screenshots, and video on failures. Use the selected browser for interactive checks; use its CLI workflow when recording or other required evidence needs it.
 - GitHub CLI (`gh`) to read the PR (read-only) and leave one PR review.
 - Figma Desktop MCP when the card or comments contain Figma links, to compare the build against the design.
 - Context7 / Exa only to confirm how a library or platform is *expected* to behave when a criterion hinges on it — never to change code.
