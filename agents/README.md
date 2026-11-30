@@ -193,6 +193,17 @@ When updating, check the [official release](https://github.com/vercel-labs/agent
 - `/shopify-liquid-patterns` — Liquid code patterns
 - `/vertical-feature-architect` — Add net-new product workflows across a stack
 
+### Emil Kowalski UI Skills
+
+Vendored from [emilkowalski/skills](https://github.com/emilkowalski/skills); each `PROVENANCE.md` notes local changes. Start with `/ask-emil` to pick one.
+
+- Build something new: `/prototype` to pick a direction, `/pick-ui-library` before adding a dependency, then `/animate`, `/choreograph`, `/gestures`, or `/ask-sonner`
+- Before shipping: `/break-ui` for worst-case data, `/review-animations` for the motion in the diff, `/animation-performance` for dropped frames
+- Fix an existing app: `/improve-animations` for bad motion, `/find-animation-opportunities` for missing motion, `/remove-animations` for too much
+- Build for mobile: `/mobile-native` for web apps on a phone, `/animate-expo` for React Native and Expo, `/write-swift` for native iOS
+- References: `/apple-design`, `/animation-vocabulary`
+- End of session: `/learn-taste` turns your design corrections into `DESIGN.md` rules
+
 ### Shopify
 
 - `/shopify-app-store-review` — Shopify App Store review requirements
