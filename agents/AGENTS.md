@@ -95,6 +95,9 @@ Lefthook runs the heavy gates on commit and push through a machine-wide queue sh
 - Never touch production, live databases, or daily-driver build/preview channels unless explicitly told to
 
 ## General preferences
+- Prefer the current product's available built-in browser for interactive browsing and preview QA. In ChatGPT/Codex desktop use `@Browser`; in Claude Cowork use its built-in browser. Claude Code/CLI sessions may instead expose Claude in Chrome; use only browser tools actually available in the session. Keep repo-required Playwright/e2e checks, viewport coverage, screenshots, console/network checks, and accessibility evidence. Use `agent-browser` for reproducible CLI automation, recording, targeted diagnostics, or when no supported native route can meet the task; read its local skill when using it. Report missing capabilities rather than silently skipping checks.
+- Use the product's supported Chrome integration when a task needs an existing Chrome session or extensions. Honor an explicitly requested browser.
+- This browser preference supersedes generic agent-browser-first wording in shared skills. A project's explicit test requirements still apply.
 
 ## Commands
 - The shell is zsh: quote globs passed as arguments (`grep --include='*.ts'`, `find -name '*.sqlite'`) or use `rg -g '*.ts'`; unquoted ones abort with "no matches found"
@@ -121,3 +124,10 @@ Lefthook runs the heavy gates on commit and push through a machine-wide queue sh
 ## Guardrails
 
 DO NOT send emails on my behalf unless I explicitly confirm the email draft and say something like "Good to send".
+
+## Local browser automation
+
+- On this Mac, use regular Google Chrome at `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome` for browser automation.
+- Do not download or reinstall Chrome for Testing, bundled Chromium, or Chrome headless shell. Do not run browser installation commands or repair modes that download them.
+- Agent Browser already points to regular Chrome. For Playwright Chromium sessions, use `channel: "chrome"` or the regular Chrome executable. For Puppeteer, use the configured regular Chrome executable. Keep Firefox and WebKit coverage when a project requires it.
+- Chromium downloads are deliberately blocked on this Mac. If a browser check needs bundled Chromium, configure it to use regular Chrome instead of changing the download controls.

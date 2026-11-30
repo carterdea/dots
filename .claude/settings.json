@@ -88,7 +88,7 @@
     ],
     "defaultMode": "auto"
   },
-  "model": "opus",
+  "model": "opus[1m]",
   "hooks": {
     "SessionStart": [
       {
@@ -201,5 +201,10 @@
       "- **Org-specific CLIs**: None configured — uv, agent-browser, claude, and gh seen in usage are general-purpose tools, not org-specific"
     ]
   },
-  "voiceEnabled": true
+  "voiceEnabled": true,
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "autoCompactWindow": 400000
+    }
+  }
 }
