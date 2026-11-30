@@ -83,3 +83,11 @@ fi
 
 # bun completions
 [ -s "/Users/carterdeangelis/.bun/_bun" ] && source "/Users/carterdeangelis/.bun/_bun"
+
+# pnpm
+export PNPM_HOME="/Users/carterdeangelis/Library/pnpm"
+case ":$PATH:" in
+  *":$PNPM_HOME:"*) ;;
+  *) export PATH="$PNPM_HOME:$PATH" ;;
+esac
+# pnpm end
