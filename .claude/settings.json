@@ -88,7 +88,7 @@
     ],
     "defaultMode": "auto"
   },
-  "model": "claude-fable-5[1m]",
+  "model": "opus[1m]",
   "hooks": {
     "SessionStart": [
       {
@@ -118,8 +118,8 @@
       }
     ]
   },
-  "enableWorkflows": false,
   "enableArtifact": false,
+  "enableWorkflows": false,
   "statusLine": {
     "type": "command",
     "command": "~/.claude/statusline-command.sh"
@@ -156,6 +156,13 @@
   },
   "forceLoginMethod": "claudeai",
   "effortLevel": "high",
+  "pluginConfigs": {
+    "cc-plugin-agents-md@builtin": {
+      "options": {
+        "instructionFiles": "claude-md-and-agents-md"
+      }
+    }
+  },
   "autoUpdatesChannel": "latest",
   "tui": "fullscreen",
   "theme": "dark",
@@ -190,11 +197,9 @@
     ]
   },
   "voiceEnabled": true,
-  "pluginConfigs": {
-    "cc-plugin-agents-md@builtin": {
-      "options": {
-        "instructionFiles": "claude-md-and-agents-md"
-      }
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "autoCompactWindow": 400000
     }
   }
 }
