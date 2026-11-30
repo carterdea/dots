@@ -54,7 +54,7 @@ Then present the set and stop:
 
 Do not pre-pick in the table. If asked for a favorite, answer from the product's personality and how often the piece is used. If two variants converged while building, cut one and say so.
 
-End with where it runs (URL or file path) and the keys: `1`-`N` or arrows to switch, `R` to replay. When a local path is useless (Carter is away, asks for a link, or the session is remote), publish the standalone file the way `html-communication` publishes.
+End with where it runs (URL or file path) and the keys: `1`-`N` or arrows to switch, `R` to replay. When a local path is useless (Carter is away, asks for a link, or the session is remote), publish the standalone file the way `html-communication` publishes. A dev-server route has no standalone file: report its URL and say a hosted link is not available for it.
 
 ### 6. Promote
 
