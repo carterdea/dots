@@ -7,4 +7,5 @@ enabled = [
   "containers.docker",
   "containers.compose",
   "platform.github",
+  "system.processes",
 ]
