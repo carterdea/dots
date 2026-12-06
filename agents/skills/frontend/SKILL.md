@@ -9,7 +9,7 @@ Read the brief, audience, brand, app, dependencies, assets, and user workflow be
 
 ## Workflow
 
-Choose the direction yourself and keep going without waiting for my approval. For a quick one-off, build one version. When the choice is something I will care about, make distinct directions and show them together. Prefer real references from the web over generated ones.
+For a quick one-off, build one version. For any non-trivial UI, layout, interaction or copy change, use the `prototype` skill and wait for my pick before touching real components. Prefer real references from the web over generated ones.
 
 When I ask for redesign directions, keep the current content, sections and hierarchy and vary only the look. Suggest hierarchy changes separately, in words.
 
@@ -17,12 +17,12 @@ When I ask for redesign directions, keep the current content, sections and hiera
 
 I don't want to give the same design note twice. My notes live in `feedback/entries.jsonl` in this skill's folder. Before you design anything, pull the ones for the kind of thing you're building, running from this folder:
 
-    python3 scripts/find.py --surface web-app,dashboard --general
-    python3 scripts/find.py --surface mobile-app --char spacing,layout
-    python3 scripts/find.py --sentiment dislike,remove --since 2026-01-01
-    python3 scripts/find.py --product "My App"
-    python3 scripts/find.py --about "settings page scroll"
-    python3 scripts/find.py --stats
+    uv run scripts/find.py --surface web-app,dashboard --general
+    uv run scripts/find.py --surface mobile-app --char spacing,layout
+    uv run scripts/find.py --sentiment dislike,remove --since 2026-01-01
+    uv run scripts/find.py --product "My App"
+    uv run scripts/find.py --about "settings page scroll"
+    uv run scripts/find.py --stats
 
 Surfaces are mobile-app, web-app, landing-page, website, dashboard, desktop-app, extension, game, chat-ui, deck-or-doc and any. Use dashboard for leaderboards, chart pages and data pages. Characteristics are layout, color, typography, spacing, motion, copy, assets, components, navigation, interaction, data-viz, density, responsive, theme, consistency, branding and overall. Sentiment is like, dislike, remove, prefer (how I want it) or heads-up (a trap to check). Filters combine, and a comma means any of them. Add `--full` for the context and rule, or `--limit` to see more than 40.
 
@@ -40,7 +40,7 @@ Build every state a user might reach. Use stable grids, aspect ratios, min and m
 
 ## Design
 
-Use simple black and white when I ask for it or when the product already has that look. Otherwise, come up with a palette for this project and make it unique.
+If the project has a `DESIGN.md`, its palette, type and tokens win. Use simple black and white when I ask for it or when the product already has that look. Otherwise, come up with a palette for this project and make it unique.
 
 Before building, pick one theme from the subject and give it a motif, then turn that motif into reusable brand elements, such as icons, backgrounds, shapes and motion, and keep building from them as the product grows. The theme overrides the color bans below.
 
@@ -69,7 +69,6 @@ Check each of these, plus every matching entry from past feedback, before finish
 - Click targets that overlap, and hover states that stick.
 - Text stretched across a wide screen. Keep it in a centered column with the thing it describes.
 - Extra steps. No Save button where autosave works. Put a control where it gets used.
-- Too much at once. One decision per screen, the thing I came for first, details hidden until I want them.
 - A big table where a visual would read faster. Use icons for counts and states.
 - A flash of light theme on load. Read the system theme before first paint, and ship dark mode.
 - Decoration that shows nothing real, like illustrative lines, filler charts or poster graphics. Backgrounds and shapes built from the project's motif are fine.
@@ -79,7 +78,7 @@ I like the Artificial Analysis style, pretty graphs on data pages, real images, 
 
 ## Assets
 
-Use assets wherever they improve the result. Use the project's existing icon pack, and make custom icons when that pack doesn't fit what you need. Draw icons by hand only when nothing real exists. Use real, individual photos, and skip images that add nothing. Shaders and canvas rendering are welcome as long as they don't distract from what the page does. Keep controls and readable content in code. Never fake a screenshot out of styled divs; show the product's real UI or nothing.
+Use assets wherever they improve the result. Use the project's existing icon pack, and make custom icons when that pack doesn't fit what you need. Draw icons by hand only when nothing real exists. Use real, individual photos, and skip images that add nothing. Keep controls and readable content in code. Never fake a screenshot out of styled divs; show the product's real UI or nothing.
 
 ## Copy
 
@@ -87,7 +86,7 @@ Almost any text you add to the website I will ask you to remove, because you lov
 
 Keep functional labels, errors, and accessibility text. Preserve supplied copy unless asked to rewrite it. No invented testimonials, metrics, or specs. No eyebrow labels, chips above headings, captions that explain a picture, or fake version and build metadata.
 
-Write plainly. Give longer public copy one pass that removes AI writing patterns, such as the list at https://github.com/adamholter/unslop.
+Write plainly. Give longer public copy one pass that removes AI writing patterns, using the `unslop` skill.
 
 ## Motion
 

@@ -1,2 +1,10 @@
 [general]
 self_heal_hook = false
+
+[packs]
+enabled = [
+  "database.postgresql",
+  "containers.docker",
+  "containers.compose",
+  "platform.github",
+]
