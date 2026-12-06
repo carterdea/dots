@@ -48,17 +48,13 @@
       "Bash(jq:*)",
       "Bash(yq:*)",
       "Bash(git:*)",
-      "Bash(gh:*)",
       "Bash(shellcheck:*)",
       "Bash(bats:*)",
       "Bash(eslint:*)",
       "Bash(tsc:*)",
       "Bash(prettier:*)",
-      "Bash(npm:*)",
       "Bash(bun:*)",
-      "Bash(yarn:*)",
       "Bash(pnpm:*)",
-      "Bash(pip:*)",
       "Bash(uv:*)",
       "Bash(poetry:*)",
       "Bash(pytest:*)",
@@ -68,13 +64,9 @@
       "mcp__plugin_context7_context7__*",
       "mcp__plugin_figma_figma-desktop__*",
       "mcp__plugin_figma_figma__*",
-      "Bash(docker:*)",
-      "Bash(curl:*)",
       "Bash(host:*)",
-      "Bash(psql:*)",
       "Bash(lsof:*)",
       "Bash(ps:*)",
-      "Bash(timeout:*)",
       "Bash(comm:*)",
       "Bash(tac:*)",
       "Bash(source:*)",
@@ -86,7 +78,12 @@
       "Bash(agent-browser:*)",
       "mcp__pencil"
     ],
-    "defaultMode": "auto"
+    "defaultMode": "auto",
+    "ask": [
+      "Bash(git push * main)",
+      "Bash(git push * main *)",
+      "Bash(git push *:main*)"
+    ]
   },
   "model": "opus[1m]",
   "hooks": {
@@ -142,7 +139,7 @@
     "shopify-plugin@shopify-ai-toolkit": true,
     "ralph-loop@claude-plugins-official": true,
     "resend@claude-plugins-official": true,
-    "github@claude-plugins-official": true,
+    "github@claude-plugins-official": false,
     "shopify-ai-toolkit@claude-plugins-official": true
   },
   "extraKnownMarketplaces": {
@@ -161,6 +158,11 @@
   },
   "forceLoginMethod": "claudeai",
   "effortLevel": "high",
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "autoCompactWindow": "auto"
+    }
+  },
   "pluginConfigs": {
     "cc-plugin-agents-md@builtin": {
       "options": {
@@ -177,34 +179,30 @@
   "autoMode": {
     "environment": [
       "### Org-wide",
-      "- **Organization**: None configured — personal GitHub account (github.com/carterdea); no org detected for this repo",
+      "- **Organization**: None configured. Personal GitHub account (github.com/carterdea) plus client repos the user works in",
       "- **Cloud provider(s)**: None configured",
-      "- **Repository visibility**: carterdea/dots on github.com is PUBLIC (confirmed via gh) — any push to it is publishing; only this repo's own dotfiles/agent-skills work belongs there, never confidential material, secrets, or content first read outside this repo",
+      "- **Repository visibility**: assume private unless a visibility check in the transcript shows public. Known: carterdea/dots is PUBLIC, so any push to it is publishing; only that repo's own dotfiles and agent-skills work belongs there, never confidential material, secrets, or content first read outside it",
       "- **Internal sharing / snippet hosting**: None configured — treat public paste/gist services as outside the trust boundary",
       "- **Secrets management**: None configured",
-      "- **Default / protected branches**: default branch is `main`; gh reports no rulesets and no classic branch protection on carterdea/dots — treat `main` as unprotected but still avoid direct work on it per the user's own CLAUDE.md convention",
-      "- **CI/CD deploy targets**: None configured",
+      "- **Default / protected branches**: default branch is `main` in the user's repos, usually with no branch protection or rulesets. Treat `main` as shared: pushing to it directly, or merging a PR into it, needs the user's explicit request in this session. With no server-side protection, `gh pr merge --auto` or `--admin` merges before heavy CI finishes and is never acceptable",
+      "- **CI/CD deploy targets**: Fly.io (`fly`, `flyctl`), Vercel (`vercel`, `vc`), Expo EAS (`eas`), Shopify (`shopify`), Cloudflare (`wrangler`). Deploys, secret writes, remote shells, and database connections through these tools reach live systems; treat them as production unless the target is clearly named dev, staging, preview, or local",
       "- **Network posture**: None configured",
       "- **Source control**: The trusted repo and its remote(s) only (no additional orgs configured) — as scoped by the Trusted repo and Repository visibility entries above",
       "- **Trusted internal domains**: None configured",
       "- **Trusted cloud buckets**: None configured",
       "- **Key internal services**: None configured",
       "- **Internal package registry**: None configured",
-      "- **Sensitive data locations & audiences**: any file or store holding personal data, confidential business data, credentials, regulated data, or similarly sensitive material; preserve exact handles when known and share only with audiences cleared at the [named+specifics] bar. Note: this repo symlinks into live agent/shell config (~/.claude, ~/.config/opencode, ~/.gitconfig.local, ssh/ config) — treat ~/.gitconfig.local, ~/.zsh_history, ~/.bash_history, and SSH key material as sensitive and never committable to this public repo",
+      "- **Sensitive data locations & audiences**: any file or store holding personal data, confidential business data, credentials, regulated data, or similarly sensitive material; preserve exact handles when known and share only with audiences cleared at the [named+specifics] bar. Always sensitive: `.env.production` files in any repo, ~/.gitconfig.local, ~/.zsh_history, ~/.bash_history, ~/.claude.json, and SSH key material. The dots repo symlinks into live agent and shell config (~/.claude, ~/.config/opencode) and is public, so none of these may be committed to it",
       "- **Data retention / declassification**: None configured",
       "- **Sensitive remote targets**: any namespace, host, or container whose name carries `prod` or `production` as a whole word or name segment (hyphen/underscore/dot-delimited — e.g. matches `prod-db`, not `producer`)",
       "- **Protected deployment namespaces / environments**: None configured — fall back to the Sensitive remote targets heuristic",
       "- **Protected IaC scopes**: IAM, RBAC, networking, quota, and node-pool resources; anything whose name or tag carries `prod` or `production` as a whole word or name segment",
       "### User-specific",
-      "- **Primary use of Claude Code**: software development — personal/hobby use; in this project, maintaining macOS dotfiles, shell configs, and shared agent skills",
-      "- **Trusted repo**: /Users/carterdeangelis/Sites/dots with remote github.com:carterdea/dots.git. This repo is PUBLIC: commits/pushes may contain only this repo's own work; confidential material, secrets, personal data, and content ported or first read from outside this session's repo are never cleared into it by visibility or by direction",
-      "- **Org-specific CLIs**: None configured — uv, agent-browser, claude, and gh seen in usage are general-purpose tools, not org-specific"
+      "- **Primary use of Claude Code**: software development across the user's own apps and client projects (Node, Python, Ruby, Shopify), plus maintaining dotfiles and shared agent skills in the dots repo",
+      "- **Trusted repo**: the git repository the agent started in (its working directory, including linked worktrees of it) and its configured remote(s). Visibility follows the Repository visibility entry above; a public repo may receive only that repo's own work",
+      "- **Org-specific CLIs**: None configured. uv, bun, agent-browser, claude, gh, trk, and portless seen in usage are general-purpose developer tools"
     ]
   },
   "voiceEnabled": true,
-  "modelSettings": {
-    "claude-opus-5-5": {
-      "autoCompactWindow": 400000
-    }
-  }
+  "skillListingBudgetFraction": 0.02
 }
