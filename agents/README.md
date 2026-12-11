@@ -109,6 +109,20 @@ Run from repo root:
 
 Skills with `package.json` get their local dependencies installed with `bun install` during any agent skill install target, so validation scripts run through the symlinked skill paths.
 
+### AI for UI course skill
+
+Install or update `/emil-prep-for-prod` globally with your personal install token from [AI for UI](https://aiforui.dev/). Select only Claude Code and Codex when prompted and keep the default skill name.
+
+```bash
+printf 'AI for UI install token: '
+IFS= read -rs aiforui_token
+printf '\n'
+bunx --bun @aiforui/install@0.1.8 emil-prep-for-prod --global --keep-free --token="$aiforui_token"
+unset aiforui_token
+```
+
+The installer writes to `~/.claude/skills` and `~/.codex/skills`. The course files and token stay outside this repository.
+
 ### Agent Browser skills
 
 Full skill files, references, and templates are copied into this repository from the official Agent Browser 0.43.0 CLI bundle. They are installed locally through the same skill symlinks as the rest of this library. Agents read the local files; no runtime skill fetch is required.
