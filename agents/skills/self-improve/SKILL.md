@@ -16,31 +16,31 @@ This skill depends on Codex's local session system (`~/.codex/state_5.sqlite` pl
 1. Run the session browser to identify candidate threads:
 
    ```bash
-   python3 scripts/self_improve.py list --limit 25 --archived all
+   uv run scripts/self_improve.py list --limit 25 --archived all
    ```
 
 2. Render specific sessions as readable transcripts when you need direct evidence:
 
    ```bash
-   python3 scripts/self_improve.py show <thread-id>
+   uv run scripts/self_improve.py show <thread-id>
    ```
 
 3. Run a dream pass to mine repeated user corrections and workflow preferences:
 
    ```bash
-   python3 scripts/self_improve.py dream --limit 250 --days 365 --min-support 2 --min-confidence 0.6 --emit-patch
+   uv run scripts/self_improve.py dream --limit 250 --days 365 --min-support 2 --min-confidence 0.6 --emit-patch
    ```
 
 4. Run a skill audit when you want per-skill `SKILL.md` improvements instead of global/project instruction updates:
 
    ```bash
-   python3 scripts/self_improve.py skill-audit --limit 500 --days 365 --min-support 1 --min-confidence 0.6 --emit-patch
+   uv run scripts/self_improve.py skill-audit --limit 500 --days 365 --min-support 1 --min-confidence 0.6 --emit-patch
    ```
 
 5. Read the proposal buckets and decide what to patch:
    - `Skills`: tighten existing `SKILL.md`, add scripts/references, or create a new skill.
    - `Project AGENTS.md`: update the nearest repo/vault instruction file for a project-specific preference.
-   - `Global AGENTS.md`: add durable defaults that should apply across all repos.
+   - `Global AGENTS.md`: add durable defaults that should apply across all repos. `~/.codex/AGENTS.md` is a symlink to the dots repo's `agents/AGENTS.md`, which Claude Code, OpenCode, and pi also read.
 
 6. When the user asks about frustration or persistence, inspect cited examples with `show` and specifically look for repeated `continue`, `keep going`, `don't stop`, `Come on`, and “can't you just...” messages before proposing global behavior rules.
 
@@ -60,7 +60,7 @@ This skill depends on Codex's local session system (`~/.codex/state_5.sqlite` pl
 - Use `Confidence` to suppress one-off task noise. If a proposal still reads like a transient implementation ask, inspect its cited sessions with `show` before patching.
 - Keep proposal buckets disjoint. If a preference belongs in a project `AGENTS.md`, do not also copy the same rule into global `~/.codex/AGENTS.md` unless it clearly applies across repos.
 - For project proposals, infer the nearest target `AGENTS.md` from the session `cwd`; prefer the closest existing `AGENTS.md`/`AGENTS.MD`, then repo root, then `cwd/AGENTS.md`.
-- For skill proposals, map edits to an existing skill folder under `~/.codex/skills` or `~/.agents/skills` when the transcript or cwd makes that unambiguous; otherwise propose a new skill path under `~/.codex/skills/<name>/SKILL.md`.
+- For skill proposals, map edits to an existing skill folder under `~/.codex/skills` or `~/.agents/skills` when the transcript or cwd makes that unambiguous; otherwise propose a new skill at `agents/skills/<name>/SKILL.md` in the dots repo, which `install.sh --codex` links into `~/.agents/skills`.
 - Use `skill-audit` when the question is “which existing skills should be improved?” because it suppresses suggestions already present in each target `SKILL.md` and emits only uncovered rules per skill.
 
 ### scripts/

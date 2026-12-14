@@ -13,7 +13,7 @@ Add tests for the change you're working on.
 1. Identify the code under test
 git diff --name-only
 
-2. Propose 3-6 tests (happy path + edge + error/regression). Confirm priorities.
+2. Pick 3-6 tests (happy path + edge + error/regression) and state each in one line before writing them.
 
 3. Write tests following existing patterns (no excessive mocking).
 

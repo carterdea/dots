@@ -26,7 +26,7 @@ You will analyze recently modified code and apply refinements that:
    - Consolidating related logic
    - Flagging and fixing SRP violations (functions/components doing more than one thing) and DRY violations (duplicated logic that should be extracted)
    - Removing unnecessary comments that describe obvious code
-   - IMPORTANT: Avoid nested ternary operators - prefer switch statements or if/else chains for multiple conditions
+   - Avoid nested ternary operators - prefer switch statements or if/else chains for multiple conditions
    - Choose clarity over brevity - explicit code is often better than overly compact code
 
 4. **Maintain Balance**: Avoid over-simplification that could:

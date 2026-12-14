@@ -24,7 +24,7 @@ For full requirements, installation steps, and command reference, see the [Shopi
 Install Shopify CLI globally:
 
 ```bash
-npm install -g @shopify/cli@latest
+pnpm add -g @shopify/cli@latest
 ```
 
 ### Upgrade & Troubleshooting

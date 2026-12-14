@@ -40,9 +40,9 @@ Build every state a user might reach. Use stable grids, aspect ratios, min and m
 
 ## Design
 
-If the project has a `DESIGN.md`, its palette, type and tokens win. Use simple black and white when I ask for it or when the product already has that look. Otherwise, come up with a palette for this project and make it unique.
+If the project has a `DESIGN.md`, its palette, type and tokens win. Use simple black and white when I ask for it or when the product already has that look. Otherwise, match the client's brand, type, and color when the work has one, and default to a plain light document when it doesn't. Don't impose a palette.
 
-Before building, pick one theme from the subject and give it a motif, then turn that motif into reusable brand elements, such as icons, backgrounds, shapes and motion, and keep building from them as the product grows. The theme overrides the color bans below.
+When I ask for a distinctive look, pick one theme from the subject and give it a motif, then turn that motif into reusable brand elements, such as icons, backgrounds, shapes and motion, and keep building from them as the product grows. The theme overrides the color bans below.
 
 Choose readable type, clear hierarchy, consistent tokens, and deliberate spacing. Cards, centered layouts, bold color, and motion are fine when they serve the product. Match the interaction model to the product, and never swap a static mockup in for requested behavior.
 
@@ -82,7 +82,7 @@ Use assets wherever they improve the result. Use the project's existing icon pac
 
 ## Copy
 
-Almost any text you add to the website I will ask you to remove, because you love adding unnecessary text and subheadings. So just do that removing for me ahead of time and put the bare minimum. That doesn't mean your design has to be minimalist, but make sure you're not adding slop.
+Add the bare minimum of text: no subheadings, intros, or explanatory lines I didn't ask for. I remove nearly all added copy, so leave it out from the start. The design itself doesn't have to be minimalist.
 
 Keep functional labels, errors, and accessibility text. Preserve supplied copy unless asked to rewrite it. No invented testimonials, metrics, or specs. No eyebrow labels, chips above headings, captions that explain a picture, or fake version and build metadata.
 
