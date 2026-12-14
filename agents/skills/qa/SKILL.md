@@ -24,7 +24,7 @@ Follow the local `agent-browser` skill's browser selection rules. Prefer the cur
 
 2. Detect the dev server URL (`--url`, or `portless list` and project config). If nothing's running, ask.
 
-3. List the QA items grouped by phase and confirm before starting.
+3. List the QA items grouped by phase, then start.
 
 4. Open the preview in the selected browser. When using Agent Browser, generate a session name with `agent-browser session id --scope worktree --prefix qa` and substitute it for `<session>` below:
 

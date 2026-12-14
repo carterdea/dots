@@ -127,6 +127,8 @@ bundle exec lefthook run pre-commit
 bundle exec lefthook run pre-push
 ```
 
+This step is the one sanctioned exception to the global rule against running `lefthook run pre-push` by hand: baseline just wired these hooks, and nothing has run them yet.
+
 Do not verify with `bunx` or `uv run` when the repo was installed through another manager and that manager provides the matching `exec`/`run` path.
 
 If checks fail, separate setup failures from inherited project debt. Do not fix the debt during baseline.

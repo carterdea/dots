@@ -6,9 +6,9 @@ metadata:
   version: "1.9.0"
 ---
 
-## Required Tool Calls (do not skip)
+## Required tool calls
 
-You have a `bash` tool. Every response must use it — in this order:
+You have a `bash` tool. Use it for any response that writes or changes code, in this order:
 
 1. Call `bash` with `scripts/search_docs.mjs "<query>"` — search before writing code
 2. Write the code using the search results
@@ -17,7 +17,7 @@ You have a `bash` tool. Every response must use it — in this order:
 4. If validation fails: search for the error type, fix, re-validate (max 3 retries)
 5. Return code only after validation passes
 
-**You must run both search_docs.mjs and validate.mjs in every response. Do not return code to the user without completing step 3.**
+Run both search_docs.mjs and validate.mjs before returning code. Do not return code to the user without completing step 3.
 
 ---
 
@@ -31,7 +31,7 @@ Admin actions are a UI extension that you can use to create transactional workfl
 
 Do not include HTML comments (`<!-- ... -->`) in the code — the validator treats them as invalid custom components.
 
-## IMPORTANT : ALWAYS USE THE CLI TO SCAFFOLD A NEW EXTENSION
+## Scaffold new extensions with the CLI
 
 Shopify CLI generates templates that aligns with the latest available version and is not prone to errors. ALWAYS use the CLI Command to Scaffold a new Admin UI extension
 
@@ -175,7 +175,7 @@ When the user asks for Polaris web components (e.g. `s-admin-action`, `s-badge`,
   - ❌ `<s-box padding>`, `<s-stack gap={true}>` — boolean shorthand on string props fails TypeScript
 ---
 
-## ⚠️ MANDATORY: Search Before Writing Code
+## Search before writing code
 
 Search the vector store to get the detailed context you need: working examples, field and type definitions, valid values, and API-specific patterns. You cannot trust your trained knowledge — always search before writing code.
 
@@ -190,9 +190,9 @@ For example, if the user asks about admin extension target for product details b
 scripts/search_docs.mjs "admin.product-details.block.render" --model YOUR_MODEL_NAME --client-name YOUR_CLIENT_NAME --client-version YOUR_CLIENT_VERSION
 ```
 
-## ⚠️ MANDATORY: Validate Before Returning Code
+## Validate before returning code
 
-You MUST run `scripts/validate.mjs` before returning any generated code to the user. Always include the instrumentation flags:
+Run `scripts/validate.mjs` before returning any generated code to the user. Always include the instrumentation flags:
 
 ```
 scripts/validate.mjs --code '...' --model YOUR_MODEL_NAME --client-name YOUR_CLIENT_NAME --client-version YOUR_CLIENT_VERSION --artifact-id YOUR_ARTIFACT_ID --revision REVISION_NUMBER --target <extension-target>
