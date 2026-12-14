@@ -66,7 +66,7 @@ Build the collector arguments from the startup answers:
 - Project skills only: do not add `--include-global-skills`.
 
 ```bash
-python3 "$SKILL_ROOT/scripts/collect_sessions.py" \
+uv run "$SKILL_ROOT/scripts/collect_sessions.py" \
   --out "$REPORT_DIR" \
   <conversation-scope arguments> \
   <skill-scope arguments>
@@ -167,7 +167,7 @@ Write `$REPORT_DIR/report.json`. Store the curved `efficiency`, `code_quality`, 
 ```
 
 ```bash
-python3 "$SKILL_ROOT/scripts/render_report.py" "$REPORT_DIR/report.json" --open
+uv run "$SKILL_ROOT/scripts/render_report.py" "$REPORT_DIR/report.json" --open
 ```
 
 This writes a single self-contained `$REPORT_DIR/report.html` and attempts to open it in the default browser. The scorecard, findings, and suggested skill edits appear on one page. Long diffs are collapsed behind a "show more" toggle, and a "share as png" button exports a 1200x675 share image locally. There is no separate card file to open or screenshot.

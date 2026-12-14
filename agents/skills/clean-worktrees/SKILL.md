@@ -36,7 +36,7 @@ The default script mode scans **every registered worktree** for the target repo 
 
    Audit-only (all worktrees for a repo):
    ```bash
-   python3 ~/.claude/skills/clean-worktrees/scripts/clean_worktrees.py \
+   uv run ~/.claude/skills/clean-worktrees/scripts/clean_worktrees.py \
      --repo ~/path/to/repo \
      --audit-dir ~/.worktree-cleanup-audit \
      --min-age-hours 24
@@ -44,7 +44,7 @@ The default script mode scans **every registered worktree** for the target repo 
 
    Narrow to a specific root (repeatable):
    ```bash
-   python3 ~/.claude/skills/clean-worktrees/scripts/clean_worktrees.py \
+   uv run ~/.claude/skills/clean-worktrees/scripts/clean_worktrees.py \
      --repo ~/path/to/repo \
      --root ~/.codex/worktrees \
      --root ~/path/to/repo/.claude/worktrees \
@@ -61,7 +61,7 @@ The default script mode scans **every registered worktree** for the target repo 
 
 4. Apply cleanup only after the audit result is clear:
    ```bash
-   python3 ~/.claude/skills/clean-worktrees/scripts/clean_worktrees.py \
+   uv run ~/.claude/skills/clean-worktrees/scripts/clean_worktrees.py \
      --repo ~/path/to/repo \
      --audit-dir ~/.worktree-cleanup-audit \
      --apply \
