@@ -94,6 +94,11 @@ Lefthook runs the heavy gates on commit and push through a machine-wide queue sh
 ## Blast radius
 - Never touch production, live databases, or daily-driver build/preview channels unless explicitly told to
 
+## Temporary Docker resources
+- Track the exact local containers you create for a task. Use automatic removal for disposable tests. When the task is done, shut down your own temporary services and remove their stopped containers after saving and verifying any unique artifacts.
+- For Eve development sessions, finish the workflow and shut down the owning dev server when the work is done. Use the clean-worktrees skill for merged checkouts so the session records are available for backup and ownership checks before the checkout disappears.
+- Leave shared services, active or resumable sessions, unmerged work, and anything with unclear ownership alone. Report what remains. Never use a blanket Docker prune, force removal, or remove volumes or images as part of task cleanup.
+
 ## General preferences
 - Prefer the current product's available built-in browser for interactive browsing and preview QA. In ChatGPT/Codex desktop use `@Browser`; in Claude Cowork use its built-in browser. Claude Code/CLI sessions may instead expose Claude in Chrome; use only browser tools actually available in the session. Keep repo-required Playwright/e2e checks, viewport coverage, screenshots, console/network checks, and accessibility evidence. Use `agent-browser` for reproducible CLI automation, recording, targeted diagnostics, or when no supported native route can meet the task; read its local skill when using it. Report missing capabilities rather than silently skipping checks.
 - Use the product's supported Chrome integration when a task needs an existing Chrome session or extensions. Honor an explicitly requested browser.
