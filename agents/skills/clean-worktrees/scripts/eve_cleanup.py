@@ -6,10 +6,12 @@ import os
 import re
 import subprocess
 import tarfile
+import tempfile
 from dataclasses import asdict
 from pathlib import Path
 
 import sandbox_archive as archive
+from worktree_git import git_worktrees
 
 
 TERMINAL = {"completed", "cancelled", "failed"}
@@ -65,16 +67,19 @@ def old_enough(session: archive.Session) -> bool:
 
 
 class Inventory:
-    def __init__(self, repo: Path, worktrees: list[dict[str, str]], root: Path, *, orphans=False):
+    def __init__(self, repo: Path, worktrees: list[dict[str, str]], root: Path, *,
+                 selected: set[Path] | None = None, orphans=False):
         self.repo = repo
         self.root = root
-        self.dirs = {Path(row["worktree"]).resolve(): eve_dirs(Path(row["worktree"]).resolve())
-                     for row in worktrees}
-        self.owned = {path: [] for path in self.dirs}
+        paths = {Path(row["worktree"]) for row in worktrees}
+        scope = paths if selected is None else selected
+        self.dirs = {path: eve_dirs(path) for path in scope}
+        self.owned = {path: [] for path in paths}
         self.unmatched = []
         self.blocked = set()
         if not any(self.dirs.values()) and not orphans:
             return
+        self.dirs.update({path: eve_dirs(path) for path in paths - scope})
         for session in archive.sessions():
             if not re.fullmatch("wrun_[A-Z0-9]{26}", session.run):
                 continue
@@ -117,8 +122,29 @@ class Inventory:
         for session, _ in self.owned[wt]:
             owner = {"repo": str(self.repo), "worktree": str(wt), "head": head, "session": asdict(session)}
             path = self.root / f"{session.id}.json"
-            path.write_text(json.dumps(owner))
-            path.chmod(0o600)
+            with tempfile.TemporaryDirectory(dir=self.root) as tmp:
+                staged = Path(tmp) / path.name
+                with staged.open("x") as out:
+                    os.fchmod(out.fileno(), 0o600)
+                    json.dump(owner, out)
+                    out.flush()
+                    os.fsync(out.fileno())
+                staged.replace(path)
+
+    def refresh(self) -> Inventory:
+        return Inventory(self.repo, git_worktrees(self.repo), self.root, orphans=True)
+
+    def check_unowned(self, wt: Path, head: str, session: archive.Session) -> None:
+        fresh = self.refresh()
+        if (wt.exists() or wt in fresh.dirs or session not in fresh.unmatched
+                or not merged(self.repo, head)):
+            raise ValueError("cannot confirm sandbox retirement")
+
+    def check_owner(self, wt: Path, head: str, session: archive.Session) -> None:
+        fresh = self.refresh()
+        if (wt not in fresh.dirs or fresh.reason(wt, head)
+                or not any(s == session for s, _ in fresh.owned[wt])):
+            raise ValueError("sandbox owner changed")
 
     def prepare(self, wt: Path, head: str) -> list[tuple[Path, archive.Session]]:
         if not self.dirs[wt]:
@@ -131,8 +157,8 @@ class Inventory:
         for session, _ in self.owned[wt]:
             folder = archive.backup(self.root, session)
             saved.append((folder, session))
-        fresh = Inventory(self.repo, [{"worktree": str(p)} for p in self.dirs], self.root)
-        if (fresh.dirs[wt] != self.dirs[wt] or fresh.reason(wt, head)
+        fresh = self.refresh()
+        if (fresh.dirs.get(wt) != self.dirs[wt] or fresh.reason(wt, head)
                 or set(self.owned[wt]) != set(fresh.owned[wt])):
             raise ValueError("session ownership changed")
         if saved:
@@ -151,9 +177,7 @@ class Inventory:
             return "skip_unconfirmed_removal"
         if apply:
             folder = archive.backup(self.root, session)
-            if path.exists() or not merged(self.repo, owner["head"]):
-                return "skip_unconfirmed_removal"
-            archive.remove(folder, session)
+            archive.remove(folder, session, lambda: self.check_unowned(path, owner["head"], session))
         return "removed" if apply else "eligible"
 
 
@@ -162,7 +186,7 @@ def daily(inventory: Inventory, worktrees: list[dict[str, str]], apply: bool) ->
     for path in inventory.blocked:
         print(path.name, "skip_uncertain_owner")
     for row in worktrees:
-        wt = Path(row["worktree"]).resolve()
+        wt = Path(row["worktree"])
         group = inventory.owned[wt]
         if not group:
             continue
@@ -179,9 +203,7 @@ def daily(inventory: Inventory, worktrees: list[dict[str, str]], apply: bool) ->
                 continue
             if apply:
                 for folder, session in inventory.prepare(wt, head):
-                    if inventory.reason(wt, head):
-                        raise ValueError("worktree changed")
-                    archive.remove(folder, session)
+                    archive.remove(folder, session, lambda: inventory.check_owner(wt, head, session))
             print(ids, "removed" if apply else "eligible")
         except ERRORS as exc:
             print(ids, "kept or partially completed", type(exc).__name__)

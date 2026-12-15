@@ -59,6 +59,7 @@ The default script mode scans **every registered worktree** for the target repo 
    - **Named branch worktrees without an open PR**: verify the branch tip is merged and check dirty status. A closed or missing PR alone proves nothing.
    - **Named branch worktrees with an open PR**: keep unless the user explicitly asks to remove them.
    - **Main checkout or non-worktree path**: never remove as part of automatic cleanup.
+   - **Submodules**: the script reports `skip_submodules` for checkouts with Git links or submodule metadata. Review these separately, even if the parent checkout looks clean.
 
 4. Apply cleanup only after the audit result is clear:
    ```bash
@@ -96,7 +97,8 @@ Add `--apply` for the scheduled daily pass. It waits 24 hours after container ex
 
 - Scope is local Docker Desktop on macOS. The script matches the Eve session label to a unique workflow record in `.eve` or `agents/*/.eve` across registered worktrees. It skips the primary checkout, live dev servers, nonterminal workflows, mounts, restart policies, ambiguous matches, and dirty checkouts.
 - The exact checkout commit must be an ancestor of the locally recorded `origin/HEAD`. Refresh the remote tracking refs separately if stale. Review squash merges separately. The daily pass does no network fetch.
-- Find private backups under `~/.docker-sandbox-backups/eve/`. Each archive contains added and modified files from Docker's writable layer. Its manifest contains the original diff, including deletions, and the SHA-256 digest. Keep these files private. Review old backups manually before discarding them.
+- Find private backups under `~/.docker-sandbox-backups/eve/`. Each archive contains added and modified files from Docker's writable layer. Its manifest contains the structured Docker Engine change list, including deletions, and the SHA-256 digest. Keep these files private. Review old backups manually before discarding them.
+- Before deleting a container, the script compares changed file contents against the backup and rechecks ownership across the current Git worktrees. Each Docker export has a ten-minute deadline. A timeout leaves the container in place.
 - The container archive excludes host files. Preserve important ignored checkout data, including local workflow history, separately before worktree removal. A failed backup or changed session blocks removal. Never substitute a global Docker prune.
 
 ## Pull Request Mapping

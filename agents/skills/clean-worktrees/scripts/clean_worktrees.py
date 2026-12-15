@@ -22,6 +22,7 @@ from pathlib import Path
 
 import eve_cleanup
 import sandbox_archive
+from worktree_git import git_worktrees, has_submodules
 
 
 def run(cmd: list[str], cwd: Path | None = None, check: bool = False) -> subprocess.CompletedProcess[str]:
@@ -30,24 +31,6 @@ def run(cmd: list[str], cwd: Path | None = None, check: bool = False) -> subproc
 
 def expand(path: str) -> Path:
     return Path(os.path.expandvars(os.path.expanduser(path))).resolve()
-
-
-def git_worktrees(repo: Path) -> list[dict[str, str]]:
-    proc = run(["git", "-C", str(repo), "worktree", "list", "--porcelain"], check=True)
-    rows: list[dict[str, str]] = []
-    current: dict[str, str] = {}
-    for line in proc.stdout.splitlines():
-        if line.startswith("worktree "):
-            if current:
-                rows.append(current)
-            current = {"worktree": line[len("worktree ") :]}
-        elif line.startswith("HEAD "):
-            current["head"] = line[len("HEAD ") :]
-        elif line.startswith("branch "):
-            current["branch_ref"] = line[len("branch ") :]
-    if current:
-        rows.append(current)
-    return rows
 
 
 def main_worktree(repo: Path) -> Path:
@@ -187,18 +170,20 @@ def main() -> int:
     args = parser.parse_args()
 
     repo = main_worktree(expand(args.repo))
+    roots = [expand(r) for r in args.root]
+    if args.sandboxes_only and roots:
+        parser.error("--sandboxes-only checks the entire specified repository. Omit --root.")
     worktrees = git_worktrees(repo)
+    selected = {Path(row["worktree"]) for row in worktrees
+                if Path(row["worktree"]) != repo and under_any_root(Path(row["worktree"]), roots)}
     backup_root = Path.home() / ".docker-sandbox-backups" / "eve"
     try:
-        inventory = eve_cleanup.Inventory(repo, worktrees, backup_root, orphans=args.sandboxes_only)
+        inventory = eve_cleanup.Inventory(repo, worktrees, backup_root, selected=selected, orphans=args.sandboxes_only)
     except eve_cleanup.ERRORS as exc:
         print(f"Cannot verify local sandbox ownership ({type(exc).__name__}). Nothing removed.", file=sys.stderr)
         return 1
     if args.sandboxes_only:
-        if args.root:
-            parser.error("--sandboxes-only checks the entire specified repository. Omit --root.")
         return eve_cleanup.daily(inventory, worktrees, args.apply)
-    roots = [expand(r) for r in args.root]
     audit_dir = expand(args.audit_dir) / dt.datetime.now().strftime("%Y%m%d-%H%M%S")
     audit_dir.mkdir(parents=True, exist_ok=True)
     backup_dir = audit_dir / "dirty-backups"
@@ -210,10 +195,8 @@ def main() -> int:
     skipped = 0
     errors = 0
     for meta in worktrees:
-        wt = expand(meta["worktree"])
-        if wt == repo:
-            continue
-        if not under_any_root(wt, roots):
+        wt = Path(meta["worktree"])
+        if wt not in selected:
             continue
         registered.add(wt)
         branch = short_branch(meta.get("branch_ref"))
@@ -221,8 +204,6 @@ def main() -> int:
         dirty = dirty_count(wt) if wt.exists() else -1
         size = du_kb(wt) if wt.exists() else 0
         recent = is_recent(wt, args.min_age_hours) if wt.exists() else False
-        eligible = (not prs or args.force_pr_backed) and dirty >= 0 and (dirty == 0 or args.include_dirty) and not recent
-        reason = "eligible"
         if recent:
             reason = "skip_recent"
         elif prs and not args.force_pr_backed:
@@ -231,13 +212,16 @@ def main() -> int:
             reason = "skip_dirty"
         elif dirty < 0:
             reason = "skip_unreadable"
-        elif eligible:
+        else:
             try:
-                reason = inventory.reason(wt, meta["head"]) or reason
+                if has_submodules(wt):
+                    reason = "skip_submodules"
+                else:
+                    reason = inventory.reason(wt, meta["head"]) or "eligible"
             except eve_cleanup.ERRORS:
                 reason = "skip_unverifiable_session"
                 errors += 1
-            eligible = reason == "eligible"
+        eligible = reason == "eligible"
         rows.append({
             "worktree": str(wt), "size_kb": size, "branch": branch or "detached",
             "sandboxes": [s.id for s, _ in inventory.owned[wt]],
@@ -261,7 +245,7 @@ def main() -> int:
                 removed += 1
                 for folder, session in saved:
                     try:
-                        sandbox_archive.remove(folder, session)
+                        sandbox_archive.remove(folder, session, lambda: inventory.check_unowned(wt, meta["head"], session))
                         print(session.id[:12], "removed", folder)
                     except eve_cleanup.ERRORS as exc:
                         print(session.id[:12], "cleanup failed", type(exc).__name__, file=sys.stderr)

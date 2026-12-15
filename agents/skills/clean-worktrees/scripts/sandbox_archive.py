@@ -9,15 +9,22 @@ import subprocess
 import tarfile
 import tempfile
 import uuid
+from collections.abc import Callable
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from threading import Timer
 
 
-def docker(*args: str) -> list[str]:
+def local_socket() -> Path:
     socket = Path.home() / ".docker/run/docker.sock"
     if not socket.is_socket():
         raise OSError("Docker Desktop socket unavailable")
-    return ["docker", "--host", f"unix://{socket}", "container", *args]
+    return socket
+
+
+def docker(*args: str) -> list[str]:
+    return ["docker", "--host", f"unix://{local_socket()}", "container", *args]
 
 
 def output(*args: str) -> str:
@@ -68,14 +75,47 @@ def check_session(session: Session) -> None:
         raise ValueError("session changed or unsafe")
 
 
-def changed_paths(diff: str) -> set[str]:
-    paths = set()
-    for row in diff.splitlines():
-        if row[:3] not in ("A /", "C /", "D /") or ".." in row.split("/") or row[3:4] in ("", "/"):
-            raise ValueError("unexpected Docker diff")
-        if row[0] != "D":
-            paths.add(row[3:])
-    return paths
+def changes(cid: str) -> dict[str, int]:
+    cmd = ["curl", "--disable", "--noproxy", "*", "--unix-socket", str(local_socket()),
+           "--fail", "--silent", "--show-error", f"http://localhost/containers/{cid}/changes"]
+    rows = json.loads(subprocess.check_output(cmd, timeout=60))
+    if rows is None:
+        return {}
+    if not isinstance(rows, list):
+        raise ValueError("invalid Docker changes")
+    diff = {}
+    for row in rows:
+        path, kind = row["Path"], row["Kind"]
+        if (not isinstance(path, str) or not path.startswith("/") or path in diff
+                or "\0" in path or "\ufffd" in path or type(kind) is not int or kind not in (0, 1, 2)
+                or any(part in ("", ".", "..") for part in path[1:].split("/"))):
+            raise ValueError("invalid Docker change")
+        diff[path] = kind
+    return diff
+
+
+def changed_paths(diff: dict[str, int]) -> set[str]:
+    return {path[1:] for path, kind in diff.items() if kind != 2}
+
+
+@contextmanager
+def export(cid: str, timeout: float = 600):
+    proc = subprocess.Popen(docker("export", cid), stdout=subprocess.PIPE)
+    deadline = Timer(timeout, proc.kill)
+    deadline.start()
+    try:
+        yield proc.stdout
+        while proc.stdout.read(1024 * 1024):
+            pass
+        if proc.wait(timeout=timeout) != 0:
+            raise ValueError("Docker export failed or timed out")
+    finally:
+        deadline.cancel()
+        if proc.poll() is None:
+            proc.kill()
+        proc.stdout.close()
+        proc.wait(timeout=5)
+        deadline.join()
 
 
 def copy_changes(stream, target: Path, paths: set[str]) -> None:
@@ -95,27 +135,41 @@ def copy_changes(stream, target: Path, paths: set[str]) -> None:
         raise ValueError("incomplete sandbox archive")
 
 
-def digest(path: Path) -> str:
+def digest(stream) -> str:
     sha = hashlib.sha256()
-    with path.open("rb") as source:
-        for chunk in iter(lambda: source.read(1024 * 1024), b""):
-            sha.update(chunk)
+    for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+        sha.update(chunk)
     return sha.hexdigest()
 
 
-def verify(folder: Path, session: Session) -> str:
+def fingerprints(stream, paths: set[str] | None = None) -> dict:
+    files = {}
+    with tarfile.open(fileobj=stream, mode="r|") as tar:
+        for entry in tar:
+            name = entry.name.removeprefix("./")
+            if paths is not None and name not in paths:
+                continue
+            if name in files:
+                raise ValueError("duplicate archive entry")
+            content = digest(tar.extractfile(entry)) if entry.isfile() else entry.linkname
+            files[name] = (entry.type, entry.mode, entry.uid, entry.gid, content)
+    return files
+
+
+def verify(folder: Path, session: Session) -> tuple[dict[str, int], dict]:
     manifest = json.loads((folder / "manifest.json").read_bytes())
     archive = folder / "changes.tar.gz"
-    if manifest["session"] != asdict(session) or digest(archive) != manifest["sha256"]:
-        raise ValueError("backup mismatch")
-    with gzip.open(archive, "rb") as data:
-        with tarfile.open(fileobj=data, mode="r|") as tar:
-            names = {entry.name.removeprefix("./") for entry in tar}
-        while data.read(1024 * 1024):
-            pass
-    if names != changed_paths(manifest["diff"]):
+    with archive.open("rb") as source:
+        if manifest["session"] != asdict(session) or digest(source) != manifest["sha256"]:
+            raise ValueError("backup mismatch")
+        source.seek(0)
+        with gzip.GzipFile(fileobj=source, mode="rb") as data:
+            files = fingerprints(data)
+            while data.read(1024 * 1024):
+                pass
+    if files.keys() != changed_paths(manifest["diff"]):
         raise ValueError("backup entries differ from Docker diff")
-    return manifest["diff"]
+    return manifest["diff"], files
 
 
 def private_dir(root: Path) -> None:
@@ -128,23 +182,17 @@ def backup(root: Path, session: Session) -> Path:
     check_session(session)
     private_dir(root)
     folder = root / session.id
-    diff = output("diff", session.id)
+    diff = changes(session.id)
     if folder.exists():
         folder = root / f"{session.id}-{uuid.uuid4().hex}"
     paths = changed_paths(diff)
     with tempfile.TemporaryDirectory(dir=root) as tmp:
         staging = Path(tmp)
         archive = staging / "changes.tar.gz"
-        with subprocess.Popen(docker("export", session.id), stdout=subprocess.PIPE) as proc:
-            try:
-                copy_changes(proc.stdout, archive, paths)
-                while proc.stdout.read(1024 * 1024):
-                    pass
-            finally:
-                proc.stdout.close()
-            if proc.wait() != 0:
-                raise ValueError("Docker export failed")
-        manifest = {"session": asdict(session), "diff": diff, "sha256": digest(archive)}
+        with export(session.id) as stream:
+            copy_changes(stream, archive, paths)
+        with archive.open("rb") as source:
+            manifest = {"session": asdict(session), "diff": diff, "sha256": digest(source)}
         (staging / "manifest.json").write_text(json.dumps(manifest, indent=2))
         for file in staging.iterdir():
             file.chmod(0o600)
@@ -156,8 +204,15 @@ def backup(root: Path, session: Session) -> Path:
     return folder
 
 
-def remove(folder: Path, session: Session) -> None:
-    if verify(folder, session) != output("diff", session.id):
-        raise ValueError("sandbox changed after backup")
+def remove(folder: Path, session: Session, recheck_owner: Callable[[], None]) -> None:
+    diff, files = verify(folder, session)
+    check_session(session)
+    if files:
+        with export(session.id) as stream:
+            if fingerprints(stream, set(files)) != files:
+                raise ValueError("sandbox contents changed after backup")
+    if changes(session.id) != diff:
+        raise ValueError("sandbox paths changed after backup")
+    recheck_owner()
     check_session(session)
     output("rm", session.id)
