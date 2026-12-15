@@ -20,6 +20,9 @@ import tarfile
 import time
 from pathlib import Path
 
+import eve_cleanup
+import sandbox_archive
+
 
 def run(cmd: list[str], cwd: Path | None = None, check: bool = False) -> subprocess.CompletedProcess[str]:
     return subprocess.run(cmd, cwd=cwd, text=True, capture_output=True, check=check)
@@ -177,12 +180,24 @@ def main() -> int:
     parser.add_argument("--audit-dir", default="~/.worktree-cleanup-audit")
     parser.add_argument("--trash-dir", default="~/.Trash/worktrees", help="Base directory leftover worktree dirs are moved into.")
     parser.add_argument("--apply", action="store_true", help="Remove eligible registered worktrees and move leftovers to Trash.")
+    parser.add_argument("--sandboxes-only", action="store_true", help="Only check Eve containers. Never remove worktrees or branches.")
     parser.add_argument("--include-dirty", action="store_true", help="Remove dirty eligible worktrees after backing them up.")
     parser.add_argument("--force-pr-backed", action="store_true", help="Allow removal of named branch worktrees with open PRs.")
     parser.add_argument("--min-age-hours", type=float, default=24.0, help="Skip worktrees modified more recently than this many hours. Use 0 to disable.")
     args = parser.parse_args()
 
     repo = main_worktree(expand(args.repo))
+    worktrees = git_worktrees(repo)
+    backup_root = Path.home() / ".docker-sandbox-backups" / "eve"
+    try:
+        inventory = eve_cleanup.Inventory(repo, worktrees, backup_root, orphans=args.sandboxes_only)
+    except eve_cleanup.ERRORS as exc:
+        print(f"Cannot verify local sandbox ownership ({type(exc).__name__}). Nothing removed.", file=sys.stderr)
+        return 1
+    if args.sandboxes_only:
+        if args.root:
+            parser.error("--sandboxes-only checks the entire specified repository. Omit --root.")
+        return eve_cleanup.daily(inventory, worktrees, args.apply)
     roots = [expand(r) for r in args.root]
     audit_dir = expand(args.audit_dir) / dt.datetime.now().strftime("%Y%m%d-%H%M%S")
     audit_dir.mkdir(parents=True, exist_ok=True)
@@ -193,7 +208,8 @@ def main() -> int:
     registered: set[Path] = set()
     removed = 0
     skipped = 0
-    for meta in git_worktrees(repo):
+    errors = 0
+    for meta in worktrees:
         wt = expand(meta["worktree"])
         if wt == repo:
             continue
@@ -215,20 +231,44 @@ def main() -> int:
             reason = "skip_dirty"
         elif dirty < 0:
             reason = "skip_unreadable"
+        elif eligible:
+            try:
+                reason = inventory.reason(wt, meta["head"]) or reason
+            except eve_cleanup.ERRORS:
+                reason = "skip_unverifiable_session"
+                errors += 1
+            eligible = reason == "eligible"
         rows.append({
             "worktree": str(wt), "size_kb": size, "branch": branch or "detached",
+            "sandboxes": [s.id for s, _ in inventory.owned[wt]],
             "dirty_count": dirty, "prs": prs,
             "action": "remove" if args.apply and eligible else "keep", "reason": reason,
         })
         if args.apply and eligible:
+            try:
+                saved = inventory.prepare(wt, meta["head"])
+            except eve_cleanup.ERRORS as exc:
+                rows[-1].update(action="keep", reason=f"backup or recheck failed ({type(exc).__name__})")
+                skipped += 1
+                errors += 1
+                continue
             if dirty > 0:
                 label = str(wt).strip("/").replace("/", "_")
                 backup_dirty(wt, backup_dir, label)
-            proc = run(["git", "-C", str(repo), "worktree", "remove", "--force", str(wt)])
+            flags = ["--force"] if dirty else []
+            proc = run(["git", "-C", str(repo), "worktree", "remove", *flags, str(wt)])
             if proc.returncode == 0:
                 removed += 1
+                for folder, session in saved:
+                    try:
+                        sandbox_archive.remove(folder, session)
+                        print(session.id[:12], "removed", folder)
+                    except eve_cleanup.ERRORS as exc:
+                        print(session.id[:12], "cleanup failed", type(exc).__name__, file=sys.stderr)
+                        errors += 1
             else:
                 skipped += 1
+                errors += 1
                 rows[-1]["action"] = "failed"
                 rows[-1]["reason"] = proc.stderr.strip()
         else:
@@ -247,7 +287,7 @@ def main() -> int:
     print(f"audit_dir={audit_dir}")
     print(f"registered={len(rows)} size={total_gb:.1f}G removed={removed} skipped={skipped}")
     print(f"leftover_dirs={leftovers} {'moved_to_trash' if args.apply else 'audited_only'}")
-    return 0
+    return int(errors > 0)
 
 
 if __name__ == "__main__":

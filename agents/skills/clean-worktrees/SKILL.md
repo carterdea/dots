@@ -12,6 +12,7 @@ Use this skill when any agent's worktree root is large, when `git worktree list`
 Different agents use different conventions. Scan all that apply:
 
 - **Codex**: `~/.codex/worktrees` (global, one dir per worktree)
+- **T3 Code**: `~/.t3/worktrees/<repo>`
 - **Claude Code**: per-repo, typically `<repo>/.claude/worktrees/*` or `<repo>/.worktrees/*`
 - **OpenCode**: per-repo `<repo>/.opencode/worktrees/*` or shared `~/.config/opencode/worktrees`, depending on setup
 - **Pi**: per-repo `<repo>/.pi/worktrees/*` or `~/.pi/agent/worktrees`
@@ -55,7 +56,7 @@ The default script mode scans **every registered worktree** for the target repo 
 3. Interpret risk:
    - **Clean detached worktrees**: safest to remove.
    - **Dirty detached worktrees**: back up status, diff, and untracked files before removal.
-   - **Named branch worktrees without an open PR**: usually safe after checking dirty status.
+   - **Named branch worktrees without an open PR**: verify the branch tip is merged and check dirty status. A closed or missing PR alone proves nothing.
    - **Named branch worktrees with an open PR**: keep unless the user explicitly asks to remove them.
    - **Main checkout or non-worktree path**: never remove as part of automatic cleanup.
 
@@ -80,6 +81,23 @@ The default script mode scans **every registered worktree** for the target repo 
    du -sh ~/.codex/worktrees 2>/dev/null
    df -h / /System/Volumes/Data
    ```
+
+## Local Eve sandboxes
+
+Use the script before deleting an Eve checkout. Manual worktree removal can lose the ownership records. The default audit lists matched container IDs in `worktrees.json`. With `--apply`, the script backs up changed sandbox files before removing a checkout. It removes those exact stopped containers only after Git successfully removes the checkout.
+
+For housekeeping without touching Git worktrees, branches, or leftover directories, audit with
+
+```bash
+uv run --offline --no-project --no-python-downloads python -B ~/.agents/skills/clean-worktrees/scripts/clean_worktrees.py --repo ~/Sites/rezio-app --sandboxes-only
+```
+
+Add `--apply` for the scheduled daily pass. It waits 24 hours after container exit. It records the ownership of stopped, finished sessions on clean linked checkouts, including those awaiting merge. If a checkout later disappears, the same container and exit time must still match and the recorded commit must be merged. An unknown orphan stays untouched.
+
+- Scope is local Docker Desktop on macOS. The script matches the Eve session label to a unique workflow record in `.eve` or `agents/*/.eve` across registered worktrees. It skips the primary checkout, live dev servers, nonterminal workflows, mounts, restart policies, ambiguous matches, and dirty checkouts.
+- The exact checkout commit must be an ancestor of the locally recorded `origin/HEAD`. Refresh the remote tracking refs separately if stale. Review squash merges separately. The daily pass does no network fetch.
+- Find private backups under `~/.docker-sandbox-backups/eve/`. Each archive contains added and modified files from Docker's writable layer. Its manifest contains the original diff, including deletions, and the SHA-256 digest. Keep these files private. Review old backups manually before discarding them.
+- The container archive excludes host files. Preserve important ignored checkout data, including local workflow history, separately before worktree removal. A failed backup or changed session blocks removal. Never substitute a global Docker prune.
 
 ## Pull Request Mapping
 
@@ -133,5 +151,5 @@ Use this only after the worktree audit is clear, because a branch marked `[gone]
   - an archive of untracked files
 - Skip worktrees modified within the configured age window, default `24` hours, to avoid deleting active sessions.
 - Skip PR-backed branches unless the user explicitly says to delete them.
-- Use Git's own `worktree remove --force` for registered worktrees.
+- Use Git's own `worktree remove` for registered worktrees. Reserve `--force` for approved dirty cleanup after backup.
 - Move unregistered leftover directories (only under explicit `--root`) to `~/.Trash/worktrees/<timestamp>/` instead of deleting them directly. Override via `--trash-dir`.
