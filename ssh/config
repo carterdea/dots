@@ -1,3 +1,6 @@
+Host github.com
+  ServerAliveInterval 15
+
 Host *
   AddKeysToAgent yes
   UseKeychain yes
