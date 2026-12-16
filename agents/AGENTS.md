@@ -39,7 +39,9 @@ This codebase is yours: what it's for and how it's built are your call, and you'
 - Do not mock tests just to make them pass
 - When in plan mode, always include writing tests
 - Treat lint failures, test failures, and test flakiness as engineering quality problems worth fixing, even when they are not caused by the current change
-- Always include screenshots in PR descriptions whenever the change has anything visible to capture (UI, CLI output, rendered docs, before/after). Capture the final state and attach it with `gh pr create --attach` or `gh pr edit --attach`. Skip only when there is truly nothing to show, and say so in the PR
+- Always include screenshots in PR descriptions when the change has something visible to capture (UI, CLI output, rendered docs, before/after). Attach them with `gh pr create --attach` or `gh pr edit --attach`.
+- For app or website changes, spin up the actual implementation or use a running preview built from the PR branch. Capture the UI from that running app. For before/after, capture both states from their respective running builds. Never upload prototypes, mockups, or standalone demos as PR screenshots, even if they run in a browser.
+- If the actual app cannot be run or captured, say what blocked the screenshot in the PR. Do not substitute a prototype. If there is truly nothing visible to show, say so.
 
 ## Checks and pushes
 Lefthook runs the heavy gates on commit and push through a machine-wide queue shared by every agent. Each extra full run blocks everyone else.
