@@ -57,13 +57,14 @@ const slug = (s) => s.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLower
 function observeShifts(outline) {
   window.__shifts = [];
   window.__phase = "load";
+  const safe = (v) => v.replace(/[^\w:\/\[\]%.-]/g, "").slice(0, 40);
   const selector = (el) => {
-    let s = el.tagName.toLowerCase();
-    if (el.id) s += "#" + el.id;
-    const cls = typeof el.className === "string" ? el.className.trim().split(/\s+/).filter(Boolean).slice(0, 3) : [];
+    let s = safe(el.tagName.toLowerCase());
+    if (el.id) s += "#" + safe(el.id);
+    const cls = typeof el.className === "string" ? el.className.trim().split(/\s+/).map(safe).filter(Boolean).slice(0, 3) : [];
     if (cls.length) s += "." + cls.join(".");
     const testId = el.getAttribute("data-testid");
-    if (testId) s += `[data-testid=${JSON.stringify(testId)}]`;
+    if (testId) s += `[data-testid="${safe(testId)}"]`;
     return s;
   };
   // Elements are named by selector only, never by their text: a page can render
