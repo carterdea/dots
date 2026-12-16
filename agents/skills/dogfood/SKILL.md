@@ -6,8 +6,6 @@ allowed-tools: Bash(agent-browser:*)
 
 # Dogfood
 
-Follow the [local operating rules](../agent-browser/references/local-policy.md) before using this skill. They cover browser selection, regular Chrome on this Mac, named sessions, package managers, and required QA evidence.
-
 Systematically explore a web application, find issues, and produce a report with full reproduction evidence for every finding.
 
 ## Setup
@@ -24,7 +22,7 @@ Only the **Target URL** is required. Everything else has sensible defaults -- us
 
 If the user says something like "dogfood vercel.com", start immediately with defaults. Do not ask clarifying questions unless authentication is mentioned but credentials are missing.
 
-Prefer the available built-in browser for interactive exploration. Use Agent Browser directly when CLI automation, recording, or diagnostics require it. Read the local [Agent Browser guide](../agent-browser/SKILL.md) first and adapt the commands below to the selected browser. Report missing evidence capabilities.
+Prefer the available built-in browser for interactive exploration. Use Agent Browser directly when CLI automation, recording, or diagnostics require it. Run `agent-browser skills get core` first and adapt the commands below to the selected browser. Report missing evidence capabilities.
 
 ## Workflow
 

@@ -6,8 +6,6 @@ allowed-tools: Bash(agent-browser:*), Bash(pnpm dlx:*)
 
 # Modern Web Guidance
 
-Follow the [local operating rules](../agent-browser/references/local-policy.md) before using this skill. They cover browser selection, regular Chrome on this Mac, named sessions, package managers, and required QA evidence.
-
 [Modern Web Guidance](https://developer.chrome.com/docs/modern-web-guidance) is a set of guides from Chrome that describe how to build common UI with current web platform features, including Baseline compatibility data. Its CLI returns guidance and can statically scan source files for legacy patterns. It does not load or run the page, so it cannot tell you whether the result works.
 
 Use Modern Web Guidance to decide what to write and agent-browser to check the built page in Chrome. Finish only after every rule you applied has a browser check with recorded evidence.

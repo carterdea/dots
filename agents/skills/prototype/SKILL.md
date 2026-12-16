@@ -1,6 +1,6 @@
 ---
 name: prototype
-description: Build several genuinely different, fully working versions of one piece of UI and put them behind a picker so Carter can flip through them live and pick one. Use before any non-trivial UI, layout, interaction, or copy change, when asked for design options or variants, or with "riff <variant>" or "keep <variant>". Not for writeups or plans; those use html-communication.
+description: Build several genuinely different, fully working versions of one piece of UI and put them behind a picker so Carter can flip through them live and pick one. Use before any non-trivial UI, layout, interaction, or copy change, when asked for design options or variants, or with "riff <variant>" or "keep <variant>".
 ---
 
 # Prototype
@@ -54,7 +54,7 @@ Then present the set and stop:
 
 Do not pre-pick in the table. If asked for a favorite, answer from the product's personality and how often the piece is used. If two variants converged while building, cut one and say so.
 
-End with where it runs (URL or file path) and the keys: `1`-`N` or arrows to switch, `R` to replay. When a local path is useless (Carter is away, asks for a link, or the session is remote), publish the standalone file the way `html-communication` publishes. A dev-server route has no standalone file: report its URL and say a hosted link is not available for it.
+End with where it runs (URL or file path) and the keys: `1`-`N` or arrows to switch, `R` to replay. When a local path is useless (Carter is away, asks for a link, or the session is remote), publish the standalone file with the harness's publishing (the Artifact tool in Claude Code) and never claim it is hosted before that succeeds. A dev-server route has no standalone file: report its URL and say a hosted link is not available for it.
 
 ### 6. Promote
 

@@ -69,7 +69,6 @@ brew "goose"
 
 # AI/API tools
 brew "gemini-cli"
-brew "pleaseai/tap/asana-cli"
 
 # Build tools
 brew "xcodegen"

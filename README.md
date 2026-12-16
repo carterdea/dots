@@ -229,12 +229,10 @@ Some shared skills include a `package.json` for local validation helpers. Any ag
 - `/design-doc` - Technical design documents
 - `/execute-plan` - Work through a plan file task-by-task
 - `/qa` - Browser-based QA against a plan file
-- `/handoff` - Continuation prompt for the next session
 - `/de-slop` - Remove AI artifacts and clean AI-shaped code before PRs
 - `/make-tests` - Generate tests for current changes
 - `/dogfood` - Exploratory test web app, structured bug report
 - `/merge-conflicts` - Rebase onto main, resolve conflicts, force-push
-- `/simple-html-artifact` - Build or refine single-file HTML artifacts
 
 **GitHub Workflow:**
 - `/gh-commit` - Conventional commit messages
@@ -270,7 +268,6 @@ Some shared skills include a `package.json` for local validation helpers. Any ag
 - `/grill-me` - Stress-test plan via relentless interview
 - `/zoom-out` - Higher-level perspective on a section of code
 - `/prove-it-bug-fix` - Failing reproduction test before fix
-- `/ultragoal` - Design, critique, set, or update explicit long-horizon goals
 
 **Frontend and Design:**
 - `/emil-design-eng` - Emil Kowalski's design engineering: motion, component feel, polish, forms, touch, accessibility. Public skill merged with his course material; public part from [emilkowalski/skills](https://github.com/emilkowalski/skills/tree/main/skills/emil-design-eng)
@@ -312,10 +309,8 @@ Vendored from [emilkowalski/skills](https://github.com/emilkowalski/skills); eac
 - `/writing-great-skills` - Reference for writing and editing skills
 
 **Browser Automation:**
-- `/agent-browser` - Standalone browser CLI for navigation, forms, scraping, screenshots
 
 **External Tools:**
-- `/asana-cli` - Manage Asana tasks and projects through the `asana` CLI
 - `/reverse-engineer-anything` - Reverse engineer binaries, Electron/JS apps, .NET, firmware, and websites via the REA MCP. Vendored from [morluto/rea](https://github.com/morluto/rea); needs `npx rea-agents setup` for the MCP server
 - `/trello-cli` - Drive Trello (boards, lists, cards, comments, checklists, labels) through the `trello-cli`. Requires the binary from [Scale-Flow/trello-cli](https://github.com/Scale-Flow/trello-cli)
 

@@ -6,8 +6,6 @@ allowed-tools: Bash(agent-browser:*)
 
 # Slack Automation
 
-Follow the [local operating rules](../agent-browser/references/local-policy.md) before using this skill. They cover browser selection, regular Chrome on this Mac, named sessions, package managers, and required QA evidence.
-
 Interact with Slack workspaces to check messages, extract data, and automate common tasks.
 
 ## Quick Start

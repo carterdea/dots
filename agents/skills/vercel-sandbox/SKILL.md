@@ -5,8 +5,6 @@ description: Run agent-browser + Chrome inside Vercel Sandbox microVMs for brows
 
 # Browser Automation with Vercel Sandbox
 
-Follow the [local operating rules](../agent-browser/references/local-policy.md) before using this skill. They cover browser selection, regular Chrome on this Mac, named sessions, package managers, and required QA evidence.
-
 Run agent-browser + headless Chrome inside ephemeral Vercel Sandbox microVMs. A Linux VM spins up on demand, executes browser commands, and shuts down. Works with any Vercel-deployed framework (Next.js, SvelteKit, Nuxt, Remix, Astro, etc.).
 
 ## Dependencies

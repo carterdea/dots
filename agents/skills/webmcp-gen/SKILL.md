@@ -6,8 +6,6 @@ allowed-tools: Bash(agent-browser:*)
 
 # Generate and validate page WebMCP tools
 
-Follow the [local operating rules](../agent-browser/references/local-policy.md) before using this skill. They cover browser selection, regular Chrome on this Mac, named sessions, package managers, and required QA evidence.
-
 Create a durable artifact that exposes a real page workflow through WebMCP and proves that the tool behaves like the existing UI.
 
 ## Output

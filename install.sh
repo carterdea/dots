@@ -142,6 +142,17 @@ remove_deprecated_skill_symlinks() {
         "new-skill"
         "pair-programming"
         "subagent-orchestrator"
+        "agent-browser"
+        "agentcore"
+        "asana-cli"
+        "bro"
+        "derive-client"
+        "electron"
+        "handoff"
+        "html-communication"
+        "protected-vercel-deployments"
+        "simple-html-artifact"
+        "ultragoal"
     )
 
     for skill_name in "${deprecated_skills[@]}"; do

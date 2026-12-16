@@ -14,9 +14,7 @@ agents/
 │   ├── python-type-fixer.md
 │   └── python-code-simplifier.md
 └── skills/                  # Skills
-    ├── agent-browser/                    # Browser automation CLI for AI agents
     ├── app-store-preflight-compliance/    # App Store submission readiness
-    ├── asana-cli/                         # Drive Asana through the `asana` CLI
     ├── audit-ai-frontend/                # Audit AI-looking frontend implementations
     ├── baseline/                         # Install quality baseline (linter, hooks, dead-code)
     ├── claude-review/                    # Second opinion via Claude Code CLI
@@ -38,8 +36,6 @@ agents/
     ├── gh-fix-ci/                        # Fix first failing CI check
     ├── gh-review-pr/                     # Review GitHub PR
     ├── grill-me/                         # Stress-test plan via relentless interview
-    ├── handoff/                          # Generate continuation prompt
-    ├── html-communication/               # HTML write-ups of work, reported as a link
     ├── humanize-ai-text/                 # Humanize AI-shaped writing and citation cleanup
     ├── improve/                          # Senior codebase survey and improvement plan
     ├── improve-codebase-architecture/    # Find deepening opportunities
@@ -73,7 +69,6 @@ agents/
     ├── shopify-trello-delivery/          # Shopify Trello ticket delivery workflow
     ├── shopify-trello-qa/                # Verify finished Shopify Trello work
     ├── shopify-use-shopify-cli/          # Shopify CLI operational workflows
-    ├── simple-html-artifact/             # Single-file HTML artifacts
     ├── skill-creator/                    # Create/edit/measure skills
     ├── smart-brevity/                    # Smart Brevity rewriting
     ├── stageshow/                        # Product UI illustrations and animated demos
@@ -82,7 +77,6 @@ agents/
     ├── trello-cli/                       # Drive Trello through the `trello-cli`
     ├── trello-delivery/                  # Trello ticket → reviewable PR (non-Shopify)
     ├── trello-qa/                        # Verify finished Trello ticket work
-    ├── ultragoal/                        # Design and manage explicit goals
     ├── vercel-react-best-practices/      # React/Next.js performance patterns
     ├── vertical-feature-architect/       # Net-new workflow architecture
     ├── web-animation-design/             # Web animation patterns
@@ -125,13 +119,9 @@ The installer writes to `~/.claude/skills` and `~/.codex/skills`. The course fil
 
 ### Agent Browser skills
 
-Full skill files, references, and templates are copied into this repository from the official Agent Browser 0.43.0 CLI bundle. They are installed locally through the same skill symlinks as the rest of this library. Agents read the local files; no runtime skill fetch is required.
+The core usage guide ships with the installed CLI and always matches its version: agents run `agent-browser skills get core` (add `--full` for references and templates) before driving it. Local rules for Chrome, named sessions, and evidence live in `agents/AGENTS.md` under Local browser automation.
 
-The installed set is `agent-browser` (upstream `core`), `dogfood`, `derive-client`, `electron`, `slack`, `protected-vercel-deployments`, `vercel-sandbox`, `agentcore`, `webmcp-gen`, and `modern-web-guidance`. Dogfood includes its full workflow, issue taxonomy, and report template.
-
-Local adaptations preserve the built-in-browser preference, regular Google Chrome on this Mac, named sessions, required QA evidence, and pnpm/Bun usage. The shared rules are in `skills/agent-browser/references/local-policy.md`. QA, Trello/Shopify delivery and QA, and frontend audits read these installed files too.
-
-When updating, check the [official release](https://github.com/vercel-labs/agent-browser/releases) and installed CLI version, then copy the matching `skill-data` directories and retain the local adaptations. [Upstream skills documentation](https://agent-browser.dev/skills).
+`dogfood`, `slack`, `vercel-sandbox`, `webmcp-gen`, and `modern-web-guidance` are still vendored here from the CLI bundle. When updating them, check the [official release](https://github.com/vercel-labs/agent-browser/releases) and installed CLI version, then copy the matching `skill-data` directories and retain the local adaptations.
 
 ### What `--claude` installs
 
@@ -147,13 +137,10 @@ When updating, check the [official release](https://github.com/vercel-labs/agent
 - `/design-doc` — Technical design document with implementation tasks and open questions
 - `/execute-plan` — Work through a plan file task-by-task (`--commit-per-task`, `--commit-end-only`)
 - `/qa` — Browser-based QA against `- [ ] QA:` items in a plan file
-- `/handoff` — Continuation prompt for the next session
 - `/de-slop` — Remove AI artifacts and clean AI-shaped code before PR
 - `/make-tests` — Generate tests for current changes
 - `/dogfood` — Systematic bug hunt with structured repro evidence
 - `/merge-conflicts` — Rebase onto main, resolve conflicts, force-push
-- `/simple-html-artifact` — Build or refine single-file HTML artifacts
-- `/html-communication` — HTML write-up of work, reported as a local path or a hosted link
 - `/prototype` — Divergent, working UI variants behind a live picker; pick one to promote
 
 ### GitHub Workflow
@@ -195,7 +182,6 @@ When updating, check the [official release](https://github.com/vercel-labs/agent
 - `/grill-me` — Stress-test a plan via relentless interview until each branch resolves
 - `/zoom-out` — Higher-level perspective on a section of code
 - `/prove-it-bug-fix` — Failing reproduction test before fixing
-- `/ultragoal` — Design, critique, set, or update explicit long-horizon goals
 
 ### Frontend and Design
 
@@ -243,11 +229,9 @@ Vendored from [emilkowalski/skills](https://github.com/emilkowalski/skills); eac
 
 ### Browser Automation
 
-- `/agent-browser` — Standalone browser CLI for navigation, forms, scraping, screenshots
 
 ### External Tools
 
-- `/asana-cli` — Manage Asana tasks and projects through the `asana` CLI
 - `/trello-cli` — Drive Trello (boards, lists, cards, comments, checklists, labels) through the `trello-cli`. Requires the binary from [Scale-Flow/trello-cli](https://github.com/Scale-Flow/trello-cli)
 
 ### Meta
