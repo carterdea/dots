@@ -103,9 +103,9 @@ Run from repo root:
 
 Skills with `package.json` get their local dependencies installed with `bun install` during any agent skill install target, so validation scripts run through the symlinked skill paths.
 
-### AI for UI course skill
+### AI for UI course skills
 
-Install or update `/emil-prep-for-prod` globally with your personal install token from [AI for UI](https://aiforui.dev/). Select only Claude Code and Codex when prompted and keep the default skill name.
+The `emil-*` course skills are vendored in `skills/`. To update one, run the course installer with your personal token from [AI for UI](https://aiforui.dev/), selecting only Claude Code, then copy the new `~/.claude/skills/emil-<name>` over `skills/emil-<name>` and rerun `./install.sh --claude`. Keep `prototype` instead of `emil-prototype`, and keep course mentions of `emil-prototype` pointed at `prototype`.
 
 ```bash
 printf 'AI for UI install token: '
@@ -115,7 +115,7 @@ bunx --bun @aiforui/install@0.1.8 emil-prep-for-prod --global --keep-free --toke
 unset aiforui_token
 ```
 
-The installer writes to `~/.claude/skills` and `~/.codex/skills`. The course files and token stay outside this repository.
+The token stays outside this repository.
 
 ### Agent Browser skills
 
@@ -197,14 +197,17 @@ The core usage guide ships with the installed CLI and always matches its version
 
 ### Emil Kowalski UI Skills
 
-Vendored from [emilkowalski/skills](https://github.com/emilkowalski/skills); each `PROVENANCE.md` notes local changes. Start with `/ask-emil` to pick one.
+The `emil-*` skills come from Emil Kowalski's paid [AI for UI](https://aiforui.dev/) course, copied from its installer output (2026-12-10). `emil-design-eng`, `animation-performance`, and `write-swift` come from his public [emilkowalski/skills](https://github.com/emilkowalski/skills), and `prototype` is a local adaptation; each keeps a `PROVENANCE.md`. Start with `/emil-ask-emil` to pick one.
 
-- Build something new: `/prototype` to pick a direction, `/pick-ui-library` before adding a dependency, then `/animate`, `/choreograph`, `/gestures`, or `/ask-sonner`
-- Before shipping: `/break-ui` for worst-case data, `/review-animations` for the motion in the diff, `/animation-performance` for dropped frames
-- Fix an existing app: `/improve-animations` for bad motion, `/find-animation-opportunities` for missing motion, `/remove-animations` for too much
-- Build for mobile: `/mobile-native` for web apps on a phone, `/animate-expo` for React Native and Expo, `/write-swift` for native iOS
-- References: `/apple-design`, `/animation-vocabulary`
-- End of session: `/learn-taste` turns your design corrections into `DESIGN.md` rules
+- Build something new: `/prototype` or `/emil-get-creative` to find a direction, `/emil-pick-ui-library` before adding a dependency, then `/emil-animate`, `/emil-choreograph`, `/emil-gestures`, `/emil-component-design`, `/emil-forms-and-inputs`, `/emil-ask-sonner`, or `/emil-build-a-tool`
+- Visual foundations: `/emil-design-foundations`, `/emil-typography`, `/emil-color`, `/emil-surfaces`, `/emil-interaction-details`, `/emil-ui-polish`
+- Design systems: `/emil-design-system-setup`, `/emil-design-system-review`, `/emil-kitchen-sink`
+- Before shipping: `/emil-ui-review`, `/emil-break-ui`, `/emil-interrupt-ui`, `/emil-fix-layout-shift`, `/emil-review-animations`, `/emil-touch-and-accessibility`, `/emil-performance`, `/animation-performance`, `/emil-prep-for-prod`
+- Fix an existing app: `/emil-improve-animations`, `/emil-find-animation-opportunities`, `/emil-remove-animations`, `/emil-unslop-design`, `/emil-unslop-writing`
+- Build for mobile: `/emil-mobile-native`, `/emil-animate-expo`, `/write-swift`
+- References: `/emil-apple-design`, `/emil-animation-vocabulary`, `/emil-design-vocabulary`, `/emil-engineering-vocabulary`, `/emil-ask-lapse`
+- Thinking and output: `/emil-product-thinking`, `/emil-borrow-a-brain`, `/emil-package-my-work`, `/emil-writing-skills`
+- End of session: `/emil-learn-taste` turns your design corrections into `DESIGN.md` rules
 
 ### Shopify
 

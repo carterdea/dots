@@ -153,6 +153,22 @@ remove_deprecated_skill_symlinks() {
         "protected-vercel-deployments"
         "simple-html-artifact"
         "ultragoal"
+        "animate"
+        "animate-expo"
+        "animation-vocabulary"
+        "apple-design"
+        "ask-emil"
+        "ask-sonner"
+        "break-ui"
+        "choreograph"
+        "find-animation-opportunities"
+        "gestures"
+        "improve-animations"
+        "learn-taste"
+        "mobile-native"
+        "pick-ui-library"
+        "remove-animations"
+        "review-animations"
     )
 
     for skill_name in "${deprecated_skills[@]}"; do
