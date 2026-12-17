@@ -14,9 +14,7 @@ agents/
 │   ├── python-type-fixer.md
 │   └── python-code-simplifier.md
 └── skills/                  # Skills
-    ├── agent-browser/                    # Browser automation CLI for AI agents
     ├── app-store-preflight-compliance/    # App Store submission readiness
-    ├── asana-cli/                         # Drive Asana through the `asana` CLI
     ├── audit-ai-frontend/                # Audit AI-looking frontend implementations
     ├── baseline/                         # Install quality baseline (linter, hooks, dead-code)
     ├── claude-review/                    # Second opinion via Claude Code CLI
@@ -28,8 +26,8 @@ agents/
     ├── de-slop/                          # Clean AI-shaped code before PR
     ├── design-doc/                       # Create technical design documents
     ├── dogfood/                          # Exploratory test web app, structured bug report
+    ├── gemini-review/                    # Second opinion via Gemini 4 Neon (Antigravity CLI)
     ├── emil-design-eng/                  # Emil Kowalski's design engineering philosophy
-    ├── design-rules/                     # Paired right/wrong UI design calls
     ├── execute-plan/                     # Work through plan file task-by-task
     ├── frontend/                         # UI build guided by past design feedback
     ├── babysit-pr/                      # User-only wrapper for PR comments and CI fixes
@@ -38,8 +36,6 @@ agents/
     ├── gh-fix-ci/                        # Fix first failing CI check
     ├── gh-review-pr/                     # Review GitHub PR
     ├── grill-me/                         # Stress-test plan via relentless interview
-    ├── handoff/                          # Generate continuation prompt
-    ├── html-communication/               # HTML write-ups of work, reported as a link
     ├── humanize-ai-text/                 # Humanize AI-shaped writing and citation cleanup
     ├── improve/                          # Senior codebase survey and improvement plan
     ├── improve-codebase-architecture/    # Find deepening opportunities
@@ -73,7 +69,6 @@ agents/
     ├── shopify-trello-delivery/          # Shopify Trello ticket delivery workflow
     ├── shopify-trello-qa/                # Verify finished Shopify Trello work
     ├── shopify-use-shopify-cli/          # Shopify CLI operational workflows
-    ├── simple-html-artifact/             # Single-file HTML artifacts
     ├── skill-creator/                    # Create/edit/measure skills
     ├── smart-brevity/                    # Smart Brevity rewriting
     ├── stageshow/                        # Product UI illustrations and animated demos
@@ -82,10 +77,8 @@ agents/
     ├── trello-cli/                       # Drive Trello through the `trello-cli`
     ├── trello-delivery/                  # Trello ticket → reviewable PR (non-Shopify)
     ├── trello-qa/                        # Verify finished Trello ticket work
-    ├── ultragoal/                        # Design and manage explicit goals
     ├── vercel-react-best-practices/      # React/Next.js performance patterns
     ├── vertical-feature-architect/       # Net-new workflow architecture
-    ├── web-animation-design/             # Web animation patterns
     ├── wizard/                           # Interactive bash wizards
     ├── write-better-error-messages/      # Product error message quality
     ├── writing-great-skills/             # Skill-writing reference
@@ -104,14 +97,15 @@ Run from repo root:
 ./install.sh --cursor             # Cursor global
 ./install.sh --cursor-project     # Cursor project-local
 ./install.sh --pi                 # pi coding agent
+./install.sh --antigravity        # Antigravity (~/.gemini)
 ./install.sh --all --dry-run      # preview
 ```
 
 Skills with `package.json` get their local dependencies installed with `bun install` during any agent skill install target, so validation scripts run through the symlinked skill paths.
 
-### AI for UI course skill
+### AI for UI course skills
 
-Install or update `/emil-prep-for-prod` globally with your personal install token from [AI for UI](https://aiforui.dev/). Select only Claude Code and Codex when prompted and keep the default skill name.
+The `emil-*` course skills are vendored in `skills/`. To update one, run the course installer with your personal token from [AI for UI](https://aiforui.dev/), selecting only Claude Code, then copy the new `~/.claude/skills/emil-<name>` over `skills/emil-<name>` and rerun `./install.sh --claude`. Keep `prototype` instead of `emil-prototype`, and keep course mentions of `emil-prototype` pointed at `prototype`.
 
 ```bash
 printf 'AI for UI install token: '
@@ -121,17 +115,13 @@ bunx --bun @aiforui/install@0.1.8 emil-prep-for-prod --global --keep-free --toke
 unset aiforui_token
 ```
 
-The installer writes to `~/.claude/skills` and `~/.codex/skills`. The course files and token stay outside this repository.
+The token stays outside this repository.
 
 ### Agent Browser skills
 
-Full skill files, references, and templates are copied into this repository from the official Agent Browser 0.43.0 CLI bundle. They are installed locally through the same skill symlinks as the rest of this library. Agents read the local files; no runtime skill fetch is required.
+The core usage guide ships with the installed CLI and always matches its version: agents run `agent-browser skills get core` (add `--full` for references and templates) before driving it. Local rules for Chrome, named sessions, and evidence live in `agents/AGENTS.md` under Local browser automation.
 
-The installed set is `agent-browser` (upstream `core`), `dogfood`, `derive-client`, `electron`, `slack`, `protected-vercel-deployments`, `vercel-sandbox`, `agentcore`, `webmcp-gen`, and `modern-web-guidance`. Dogfood includes its full workflow, issue taxonomy, and report template.
-
-Local adaptations preserve the built-in-browser preference, regular Google Chrome on this Mac, named sessions, required QA evidence, and pnpm/Bun usage. The shared rules are in `skills/agent-browser/references/local-policy.md`. QA, Trello/Shopify delivery and QA, and frontend audits read these installed files too.
-
-When updating, check the [official release](https://github.com/vercel-labs/agent-browser/releases) and installed CLI version, then copy the matching `skill-data` directories and retain the local adaptations. [Upstream skills documentation](https://agent-browser.dev/skills).
+`dogfood`, `webmcp-gen`, and `modern-web-guidance` are still vendored here from the CLI bundle. When updating them, check the [official release](https://github.com/vercel-labs/agent-browser/releases) and installed CLI version, then copy the matching `skill-data` directories and retain the local adaptations.
 
 ### What `--claude` installs
 
@@ -147,13 +137,10 @@ When updating, check the [official release](https://github.com/vercel-labs/agent
 - `/design-doc` — Technical design document with implementation tasks and open questions
 - `/execute-plan` — Work through a plan file task-by-task (`--commit-per-task`, `--commit-end-only`)
 - `/qa` — Browser-based QA against `- [ ] QA:` items in a plan file
-- `/handoff` — Continuation prompt for the next session
 - `/de-slop` — Remove AI artifacts and clean AI-shaped code before PR
 - `/make-tests` — Generate tests for current changes
 - `/dogfood` — Systematic bug hunt with structured repro evidence
 - `/merge-conflicts` — Rebase onto main, resolve conflicts, force-push
-- `/simple-html-artifact` — Build or refine single-file HTML artifacts
-- `/html-communication` — HTML write-up of work, reported as a local path or a hosted link
 - `/prototype` — Divergent, working UI variants behind a live picker; pick one to promote
 
 ### GitHub Workflow
@@ -171,6 +158,9 @@ When updating, check the [official release](https://github.com/vercel-labs/agent
 - `/rams` — Accessibility and visual design review against WCAG
 - `/codex-review` — Second opinion via OpenAI Codex CLI
 - `/claude-review` — Second opinion via Claude Code CLI
+- `/gemini-review` — Second opinion via Gemini 4 Neon through the Antigravity CLI
+
+Each review skill installs everywhere except its own agent. Antigravity also reads `~/.agents/skills`, so `agents/antigravity/skills.json` hides `gemini-review` there.
 - `/code-simplifier` — Simplify recently modified code
 - `/database-schema-designer` — Design robust SQL and NoSQL schemas
 - `/baseline` — Install quality baseline (linter, formatter, hooks, dead-code scan)
@@ -195,30 +185,30 @@ When updating, check the [official release](https://github.com/vercel-labs/agent
 - `/grill-me` — Stress-test a plan via relentless interview until each branch resolves
 - `/zoom-out` — Higher-level perspective on a section of code
 - `/prove-it-bug-fix` — Failing reproduction test before fixing
-- `/ultragoal` — Design, critique, set, or update explicit long-horizon goals
 
 ### Frontend and Design
 
-- `/emil-design-eng` — Emil Kowalski's design engineering: motion, component feel, polish, forms, touch, accessibility
-- `/design-rules` — Paired right/wrong UI calls across type, color, layout, interaction, and copy
+- `/emil-design-eng` — Emil Kowalski's broad design engineering skill, for tasks wider than any focused `emil-*` skill
 - `/frontend` — Build UI after pulling your own past design feedback, then check four widths. Vendored from [adamholter/frontend-skill](https://github.com/adamholter/frontend-skill); run its `SETUP.md` per machine to build the feedback library
 - `/interface-details` — Crafted UI micro-interactions and details
 - `/stageshow` — Product UI illustrations and animated cursor demos. Vendored from [benjitaylor/skills](https://github.com/benjitaylor/skills/tree/main/stageshow)
 - `/no-ui-flash` — Prevent wrong-state flashes in SPA/SSR auth and state gates
-- `/web-animation-design` — Animation patterns and performance
 - `/shopify-liquid-patterns` — Liquid code patterns
 - `/vertical-feature-architect` — Add net-new product workflows across a stack
 
 ### Emil Kowalski UI Skills
 
-Vendored from [emilkowalski/skills](https://github.com/emilkowalski/skills); each `PROVENANCE.md` notes local changes. Start with `/ask-emil` to pick one.
+The `emil-*` skills come from Emil Kowalski's paid [AI for UI](https://aiforui.dev/) course, copied from its installer output (2026-12-10). `emil-design-eng`, `animation-performance`, and `write-swift` come from his public [emilkowalski/skills](https://github.com/emilkowalski/skills), and `prototype` is a local adaptation; each keeps a `PROVENANCE.md`. Start with `/emil-ask-emil` to pick one.
 
-- Build something new: `/prototype` to pick a direction, `/pick-ui-library` before adding a dependency, then `/animate`, `/choreograph`, `/gestures`, or `/ask-sonner`
-- Before shipping: `/break-ui` for worst-case data, `/review-animations` for the motion in the diff, `/animation-performance` for dropped frames
-- Fix an existing app: `/improve-animations` for bad motion, `/find-animation-opportunities` for missing motion, `/remove-animations` for too much
-- Build for mobile: `/mobile-native` for web apps on a phone, `/animate-expo` for React Native and Expo, `/write-swift` for native iOS
-- References: `/apple-design`, `/animation-vocabulary`
-- End of session: `/learn-taste` turns your design corrections into `DESIGN.md` rules
+- Build something new: `/prototype` or `/emil-get-creative` to find a direction, `/emil-pick-ui-library` before adding a dependency, then `/emil-animate`, `/emil-choreograph`, `/emil-gestures`, `/emil-component-design`, `/emil-forms-and-inputs`, `/emil-ask-sonner`, or `/emil-build-a-tool`
+- Visual foundations: `/emil-design-foundations`, `/emil-typography`, `/emil-color`, `/emil-surfaces`, `/emil-interaction-details`, `/emil-ui-polish`
+- Design systems: `/emil-design-system-setup`, `/emil-design-system-review`, `/emil-kitchen-sink`
+- Before shipping: `/emil-ui-review`, `/emil-break-ui`, `/emil-interrupt-ui`, `/emil-fix-layout-shift`, `/emil-review-animations`, `/emil-touch-and-accessibility`, `/emil-performance`, `/animation-performance`, `/emil-prep-for-prod`
+- Fix an existing app: `/emil-improve-animations`, `/emil-find-animation-opportunities`, `/emil-remove-animations`, `/emil-unslop-design`, `/emil-unslop-writing`
+- Build for mobile: `/emil-mobile-native`, `/emil-animate-expo`, `/write-swift`
+- References: `/emil-apple-design`, `/emil-animation-vocabulary`, `/emil-design-vocabulary`, `/emil-engineering-vocabulary`, `/emil-ask-lapse`
+- Thinking and output: `/emil-product-thinking`, `/emil-borrow-a-brain`, `/emil-package-my-work`, `/emil-writing-skills`
+- End of session: `/emil-learn-taste` turns your design corrections into `DESIGN.md` rules
 
 ### Shopify
 
@@ -243,11 +233,9 @@ Vendored from [emilkowalski/skills](https://github.com/emilkowalski/skills); eac
 
 ### Browser Automation
 
-- `/agent-browser` — Standalone browser CLI for navigation, forms, scraping, screenshots
 
 ### External Tools
 
-- `/asana-cli` — Manage Asana tasks and projects through the `asana` CLI
 - `/trello-cli` — Drive Trello (boards, lists, cards, comments, checklists, labels) through the `trello-cli`. Requires the binary from [Scale-Flow/trello-cli](https://github.com/Scale-Flow/trello-cli)
 
 ### Meta

@@ -97,6 +97,7 @@ cd ~/dots
 - `--cursor-project` - Install skills to Cursor project (.cursor)
 - `--pi` - Install skills and packages to pi coding agent (~/.pi/agent)
 - `--pi-packages` - Install pi packages listed in `agents/pi-packages.txt`
+- `--antigravity` - Install AGENTS.md and skills to Antigravity (~/.gemini)
 - `--no-backup` - Skip backing up existing files
 - `--dry-run` - Preview changes without applying them
 
@@ -220,7 +221,7 @@ Your dotfiles include skills that work across Claude Code, Codex, OpenCode, Curs
 
 Pi package sources live in `agents/pi-packages.txt`. `./install.sh --pi` and `./install.sh --pi-packages` install those packages through `pi install`, so pi can keep extension package sources in `~/.pi/agent/settings.json` without symlinking local extension code.
 
-Some shared skills include a `package.json` for local validation helpers. Any agent install target (`--claude`, `--codex`, `--cursor`, `--opencode`, `--pi`, or `--all`) runs `bun install` in those skill directories so their scripts work through the symlinks.
+Some shared skills include a `package.json` for local validation helpers. Any agent install target (`--claude`, `--codex`, `--cursor`, `--opencode`, `--pi`, `--antigravity`, or `--all`) runs `bun install` in those skill directories so their scripts work through the symlinks.
 
 ### Available Skills
 
@@ -229,12 +230,10 @@ Some shared skills include a `package.json` for local validation helpers. Any ag
 - `/design-doc` - Technical design documents
 - `/execute-plan` - Work through a plan file task-by-task
 - `/qa` - Browser-based QA against a plan file
-- `/handoff` - Continuation prompt for the next session
 - `/de-slop` - Remove AI artifacts and clean AI-shaped code before PRs
 - `/make-tests` - Generate tests for current changes
 - `/dogfood` - Exploratory test web app, structured bug report
 - `/merge-conflicts` - Rebase onto main, resolve conflicts, force-push
-- `/simple-html-artifact` - Build or refine single-file HTML artifacts
 
 **GitHub Workflow:**
 - `/gh-commit` - Conventional commit messages
@@ -246,8 +245,9 @@ Some shared skills include a `package.json` for local validation helpers. Any ag
 
 **Code Quality and Review:**
 - `/rams` - Accessibility and visual design review
-- `/codex-review` - Second opinion via OpenAI Codex CLI
+- `/codex-review` - Second opinion via the OpenAI Codex CLI
 - `/claude-review` - Second opinion via Claude Code CLI
+- `/gemini-review` - Second opinion via Gemini 4 Neon through the Antigravity CLI
 - `/code-simplifier` - Simplify recently modified code
 - `/database-schema-designer` - Design robust SQL and NoSQL schemas
 - `/baseline` - Install quality baseline (linter, hooks, dead-code scan)
@@ -270,27 +270,27 @@ Some shared skills include a `package.json` for local validation helpers. Any ag
 - `/grill-me` - Stress-test plan via relentless interview
 - `/zoom-out` - Higher-level perspective on a section of code
 - `/prove-it-bug-fix` - Failing reproduction test before fix
-- `/ultragoal` - Design, critique, set, or update explicit long-horizon goals
 
 **Frontend and Design:**
-- `/emil-design-eng` - Emil Kowalski's design engineering: motion, component feel, polish, forms, touch, accessibility. Public skill merged with his course material; public part from [emilkowalski/skills](https://github.com/emilkowalski/skills/tree/main/skills/emil-design-eng)
-- `/design-rules` - Paired right/wrong UI calls across type, color, layout, interaction, and copy
+- `/emil-design-eng` - Emil Kowalski's broad design engineering skill, for tasks wider than any focused `emil-*` skill. From [emilkowalski/skills](https://github.com/emilkowalski/skills/tree/main/skills/emil-design-eng)
 - `/interface-details` - Crafted UI micro-interactions and details
 - `/stageshow` - Product UI illustrations and animated cursor demos. Vendored from [benjitaylor/skills](https://github.com/benjitaylor/skills/tree/main/stageshow)
 - `/no-ui-flash` - Prevent wrong-state flashes in SPA/SSR auth and state gates
-- `/web-animation-design` - Animation patterns and performance
 - `/shopify-liquid-patterns` - Liquid code patterns
 - `/vertical-feature-architect` - Add net-new product workflows across a stack
 
 **Emil Kowalski UI Skills:**
-Vendored from [emilkowalski/skills](https://github.com/emilkowalski/skills); each `PROVENANCE.md` notes local changes. Start with `/ask-emil` to pick one.
+The `emil-*` skills come from Emil Kowalski's paid [AI for UI](https://aiforui.dev/) course, copied from its installer output (2026-12-10). `emil-design-eng`, `animation-performance`, and `write-swift` come from his public [emilkowalski/skills](https://github.com/emilkowalski/skills), and `prototype` is a local adaptation; each keeps a `PROVENANCE.md`. Start with `/emil-ask-emil` to pick one.
 
-- Build something new: `/prototype` to pick a direction, `/pick-ui-library` before adding a dependency, then `/animate`, `/choreograph`, `/gestures`, or `/ask-sonner`
-- Before shipping: `/break-ui` for worst-case data, `/review-animations` for the motion in the diff, `/animation-performance` for dropped frames
-- Fix an existing app: `/improve-animations` for bad motion, `/find-animation-opportunities` for missing motion, `/remove-animations` for too much
-- Build for mobile: `/mobile-native` for web apps on a phone, `/animate-expo` for React Native and Expo, `/write-swift` for native iOS
-- References: `/apple-design`, `/animation-vocabulary`
-- End of session: `/learn-taste` turns your design corrections into `DESIGN.md` rules
+- Build something new: `/prototype` or `/emil-get-creative` to find a direction, `/emil-pick-ui-library` before adding a dependency, then `/emil-animate`, `/emil-choreograph`, `/emil-gestures`, `/emil-component-design`, `/emil-forms-and-inputs`, `/emil-ask-sonner`, or `/emil-build-a-tool`
+- Visual foundations: `/emil-design-foundations`, `/emil-typography`, `/emil-color`, `/emil-surfaces`, `/emil-interaction-details`, `/emil-ui-polish`
+- Design systems: `/emil-design-system-setup`, `/emil-design-system-review`, `/emil-kitchen-sink`
+- Before shipping: `/emil-ui-review`, `/emil-break-ui`, `/emil-interrupt-ui`, `/emil-fix-layout-shift`, `/emil-review-animations`, `/emil-touch-and-accessibility`, `/emil-performance`, `/animation-performance`, `/emil-prep-for-prod`
+- Fix an existing app: `/emil-improve-animations`, `/emil-find-animation-opportunities`, `/emil-remove-animations`, `/emil-unslop-design`, `/emil-unslop-writing`
+- Build for mobile: `/emil-mobile-native`, `/emil-animate-expo`, `/write-swift`
+- References: `/emil-apple-design`, `/emil-animation-vocabulary`, `/emil-design-vocabulary`, `/emil-engineering-vocabulary`, `/emil-ask-lapse`
+- Thinking and output: `/emil-product-thinking`, `/emil-borrow-a-brain`, `/emil-package-my-work`, `/emil-writing-skills`
+- End of session: `/emil-learn-taste` turns your design corrections into `DESIGN.md` rules
 
 **Shopify:**
 - `/shopify-app-store-review` - Shopify App Store review requirements
@@ -312,10 +312,8 @@ Vendored from [emilkowalski/skills](https://github.com/emilkowalski/skills); eac
 - `/writing-great-skills` - Reference for writing and editing skills
 
 **Browser Automation:**
-- `/agent-browser` - Standalone browser CLI for navigation, forms, scraping, screenshots
 
 **External Tools:**
-- `/asana-cli` - Manage Asana tasks and projects through the `asana` CLI
 - `/reverse-engineer-anything` - Reverse engineer binaries, Electron/JS apps, .NET, firmware, and websites via the REA MCP. Vendored from [morluto/rea](https://github.com/morluto/rea); needs `npx rea-agents setup` for the MCP server
 - `/trello-cli` - Drive Trello (boards, lists, cards, comments, checklists, labels) through the `trello-cli`. Requires the binary from [Scale-Flow/trello-cli](https://github.com/Scale-Flow/trello-cli)
 
@@ -345,6 +343,9 @@ Vendored from [emilkowalski/skills](https://github.com/emilkowalski/skills); eac
 
 # Install only pi packages
 ./install.sh --pi-packages
+
+# Install to Antigravity
+./install.sh --antigravity
 
 # Install to OpenCode
 ./install.sh --opencode

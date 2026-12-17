@@ -128,7 +128,7 @@ Fix the issue, re-validate, and continue. If the fix doesn't work after one retr
 - Repeated failure after retry
 - Permission errors
 
-Stop execution, report what failed and why, and wait for user input before continuing. Suggest running `/handoff` if the user wants to continue in a new session.
+Stop execution, report what failed and why, and wait for user input before continuing. Suggest continuing in a new session if the user wants to.
 
 ### 7. Close Out
 

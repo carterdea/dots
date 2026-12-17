@@ -4,7 +4,7 @@ Source: [emilkowalski/skills](https://github.com/emilkowalski/skills/tree/cdc447
 Revision: `cdc447ac47ade70daa931b5134a56f9ba0b26e95`, resolved from upstream `main` on 2026-11-30.
 License: MIT, Copyright (c) 2026 Emil Kowalski. The upstream root notice is copied to [LICENSE](LICENSE).
 
-All upstream files are unchanged. Only `LICENSE` and this provenance record were added.
+Upstream files are unchanged except that `SKILL.md` names the `emil-*` course skills that replaced the free animate, review-animations, and animate-expo. `LICENSE` and this provenance record were added.
 The skill contains Markdown only. No bundled code or dependencies were executed or installed.
 
 ## Reviewed upstream SHA-256 values
