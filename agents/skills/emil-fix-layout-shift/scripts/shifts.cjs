@@ -55,8 +55,6 @@ const slug = (s) => s.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLower
 
 // Runs in the page before any of its scripts.
 function observeShifts(outline) {
-  window.__shifts = [];
-  window.__phase = "load";
   const safe = (v) => v.replace(/[^\w:\/\[\]%.-]/g, "").slice(0, 40);
   const selector = (el) => {
     let s = safe(el.tagName.toLowerCase());
@@ -93,9 +91,8 @@ function observeShifts(outline) {
   };
   new PerformanceObserver((list) => {
     for (const e of list.getEntries()) {
-      window.__shifts.push({
+      window.__recordShift({
         t: Math.round(e.startTime),
-        phase: window.__phase,
         value: Number(e.value.toFixed(4)),
         afterInput: e.hadRecentInput,
         sources: (e.sources || []).map((src) => {
@@ -111,6 +108,25 @@ function observeShifts(outline) {
       });
     }
   }).observe({ type: "layout-shift", buffered: true });
+}
+
+const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+const box = (r) => r && { x: Math.round(num(r.x)), y: Math.round(num(r.y)), w: Math.round(num(r.w)), h: Math.round(num(r.h)) };
+
+function cleanShift(s, phase) {
+  const sources = Array.isArray(s?.sources) ? s.sources.slice(0, 10) : [];
+  return {
+    t: num(s?.t),
+    phase,
+    value: num(s?.value),
+    afterInput: Boolean(s?.afterInput),
+    sources: sources.map((x) => ({
+      node: String(x?.node ?? "").split(" > ").slice(-3).map((p) => p.replace(/[^\w:\/\[\]%.#="-]/g, "").slice(0, 80)).join(" > "),
+      interactive: Boolean(x?.interactive),
+      from: box(x?.from),
+      to: box(x?.to),
+    })),
+  };
 }
 
 // CLS as Chrome scores it: the largest session window of shifts without recent
@@ -135,6 +151,11 @@ async function measure(browser, config, { name, route, steps }, [widthName, [wid
     recordVideo: { dir: path.join(dir, ".tmp"), size: { width, height } },
   });
   const page = await ctx.newPage();
+  const shifts = [];
+  let phase = "load";
+  await page.exposeBinding("__recordShift", ({ frame }, shift) => {
+    if (frame === page.mainFrame()) shifts.push(cleanShift(shift, phase));
+  });
   await page.addInitScript(observeShifts, process.env.NO_OUTLINES !== "1");
 
   const cdp = await ctx.newCDPSession(page);
@@ -151,7 +172,7 @@ async function measure(browser, config, { name, route, steps }, [widthName, [wid
     await page.waitForLoadState("networkidle", { timeout: 30000 }).catch(() => {});
     await page.waitForTimeout(settle);
     if (steps) {
-      await page.evaluate(() => (window.__phase = "flow"));
+      phase = "flow";
       await steps(page);
       await page.waitForLoadState("networkidle", { timeout: 30000 }).catch(() => {});
       await page.waitForTimeout(settle);
@@ -159,10 +180,10 @@ async function measure(browser, config, { name, route, steps }, [widthName, [wid
   } catch (e) {
     error = e.message.split("\n")[0];
   }
-  const shifts = await page.evaluate(() => window.__shifts || []).catch(() => []);
   const video = page.video();
   await ctx.close();
-  const file = `${slug(name)}-${widthName}.webm`;
+  let file = `${slug(name)}-${widthName}.webm`;
+  for (let n = 2; fs.existsSync(path.join(dir, file)); n++) file = `${slug(name)}-${n}-${widthName}.webm`;
   if (video) await video.saveAs(path.join(dir, file));
   return { name, route, width: widthName, video: file, error, cls: cls(shifts.filter((s) => s.phase === "load")), shifts };
 }

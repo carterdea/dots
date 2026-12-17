@@ -8,7 +8,7 @@ This skill replaces both the public `prototype` and the AI for UI course `emil-p
 
 - Model-invocable, because AGENTS.md routes non-trivial UI work through it.
 - Craft bar points at `emil-design-eng`, the `emil-*` loadout, and the AGENTS.md standing constraints.
-- Harness: a route only on an already running dev server when the piece uses the app's reusable components; otherwise one `.prototypes/<slug>.html` file with Tailwind 4's browser build. The course's in-place picker branch is dropped.
+- Harness: never start a server; a route only on this checkout's already running dev server when the piece uses the app's reusable components; otherwise one `.prototypes/<slug>.html` file with Tailwind 4's browser build. The course's in-place picker branch is dropped.
 - Verification uses the built-in browser for routes and `agent-browser` (regular Chrome) for HTML files, since the built-in browser blocks the Tailwind script on local files. Hosted links are not produced.
 - `CONTROLS.md` and `MIX.md` are condensed from `emil-prototype`, with `tune` and `mix` invocations and the written decision on `keep`.
 - `PICKER.md` takes the course's `type="button"` and keeps the local hover media query and `?v=` bounds check.
