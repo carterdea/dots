@@ -33,3 +33,6 @@ __pycache__/
 
 # Claude
 **/.claude/settings.local.json
+
+# Prototype skill harness files
+.prototypes/
