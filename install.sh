@@ -138,6 +138,7 @@ remove_deprecated_skill_symlinks() {
         "clean-gone"
         "emil-design-engineering"
         "design-rules"
+        "web-animation-design"
         "code-review-prompt"
         "garry-tan-code-review"
         "iterate-forever"
