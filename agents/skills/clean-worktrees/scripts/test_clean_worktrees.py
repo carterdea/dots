@@ -16,7 +16,9 @@ def make_worktree(path: Path) -> Path:
 
 class LeftoverScanTests(unittest.TestCase):
     def setUp(self):
-        self.tmp = Path(tempfile.mkdtemp())
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        self.tmp = Path(scratch.name)
         self.root = self.tmp / "worktrees"
         self.audit = self.tmp / "audit"
         self.audit.mkdir()

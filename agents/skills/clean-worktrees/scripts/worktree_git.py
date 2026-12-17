@@ -13,6 +13,9 @@ def git_worktrees(repo: Path) -> list[dict[str, str]]:
             continue
         fields = dict(field.split(b" ", 1) for field in record.split(b"\0") if b" " in field)
         row = {"worktree": str(Path(os.fsdecode(fields[b"worktree"])).resolve())}
+        for flag in ("locked", "prunable"):
+            if any(field.split(b" ", 1)[0] == flag.encode() for field in record.split(b"\0")):
+                row[flag] = "true"
         if b"HEAD" in fields:
             row["head"] = fields[b"HEAD"].decode("ascii")
         if b"branch" in fields:

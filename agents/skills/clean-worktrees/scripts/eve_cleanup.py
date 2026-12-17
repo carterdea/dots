@@ -19,7 +19,7 @@ ERRORS = (OSError, ValueError, KeyError, TypeError, EOFError, tarfile.TarError, 
 
 
 def git(path: Path, *args: str) -> str:
-    return subprocess.run(["git", "-C", str(path), *args], check=True,
+    return subprocess.run(["git", "--no-optional-locks", "-C", str(path), *args], check=True,
                           capture_output=True, text=True, timeout=60).stdout.strip()
 
 
@@ -102,16 +102,18 @@ class Inventory:
                 self.unmatched.append(session)
 
     def reason(self, wt: Path, head: str) -> str:
-        if not self.dirs[wt]:
-            return ""
         if wt == self.repo or wt in self.blocked:
             return "skip_uncertain_owner"
+        if git(wt, "rev-parse", "HEAD") != head:
+            return "skip_changed_worktree"
+        if not self.dirs[wt]:
+            return "" if merged(self.repo, head) else "skip_unmerged"
         if busy(self.dirs[wt]):
             return "skip_active_dev_server"
         for session, record in self.owned[wt]:
             if not finished(session, record):
                 return "skip_active_or_unsafe_session"
-        if git(wt, "rev-parse", "HEAD") != head or git(wt, "status", "--porcelain"):
+        if git(wt, "status", "--porcelain", "--untracked-files=normal"):
             return "skip_changed_worktree"
         if not merged(self.repo, head):
             return "skip_unmerged"
@@ -147,12 +149,12 @@ class Inventory:
             raise ValueError("sandbox owner changed")
 
     def prepare(self, wt: Path, head: str) -> list[tuple[Path, archive.Session]]:
+        if self.reason(wt, head):
+            raise ValueError("worktree no longer eligible")
         if not self.dirs[wt]:
             if eve_dirs(wt):
                 raise ValueError("new sandbox directory appeared")
             return []
-        if self.reason(wt, head):
-            raise ValueError("worktree no longer eligible")
         saved = []
         for session, _ in self.owned[wt]:
             folder = archive.backup(self.root, session)

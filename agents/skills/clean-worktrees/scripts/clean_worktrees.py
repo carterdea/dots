@@ -89,21 +89,23 @@ def is_recent(path: Path, min_age_hours: float) -> bool:
     return False
 
 
-def pr_lookup(repo: Path, branch: str) -> list[dict[str, object]]:
-    if not branch or shutil.which("gh") is None:
+def pr_lookup(repo: Path, branch: str) -> list[dict[str, object]] | None:
+    if not branch:
         return []
+    if shutil.which("gh") is None:
+        return None
     # gh has no -C flag; it resolves the repo from the working directory.
     proc = run([
-        "gh", "pr", "list", "--head", branch,
+        "gh", "pr", "list", "--state", "open", "--head", branch,
         "--json", "number,title,url,state,headRefName,baseRefName",
     ], cwd=repo)
     if proc.returncode != 0 or not proc.stdout.strip():
-        return []
+        return None
     try:
         data = json.loads(proc.stdout)
     except json.JSONDecodeError:
-        return []
-    return data if isinstance(data, list) else []
+        return None
+    return data if isinstance(data, list) else None
 
 
 def backup_dirty(worktree: Path, backup_dir: Path, label: str) -> None:
@@ -206,6 +208,8 @@ def main() -> int:
         recent = is_recent(wt, args.min_age_hours) if wt.exists() else False
         if recent:
             reason = "skip_recent"
+        elif prs is None:
+            reason = "skip_unknown_pr"
         elif prs and not args.force_pr_backed:
             reason = "skip_pr_backed"
         elif dirty > 0 and not args.include_dirty:
@@ -262,7 +266,8 @@ def main() -> int:
     with (audit_dir / "worktrees.tsv").open("w") as out:
         out.write("size_kb\tbranch\tdirty_count\tpr_count\taction\treason\tworktree\n")
         for row in sorted(rows, key=lambda r: int(r["size_kb"]), reverse=True):
-            out.write(f"{row['size_kb']}\t{row['branch']}\t{row['dirty_count']}\t{len(row['prs'])}\t{row['action']}\t{row['reason']}\t{row['worktree']}\n")
+            count = len(row["prs"]) if row["prs"] is not None else "unknown"
+            out.write(f"{row['size_kb']}\t{row['branch']}\t{row['dirty_count']}\t{count}\t{row['action']}\t{row['reason']}\t{row['worktree']}\n")
 
     if args.apply:
         run(["git", "-C", str(repo), "worktree", "prune"])

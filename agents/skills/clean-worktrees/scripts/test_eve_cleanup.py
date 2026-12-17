@@ -67,6 +67,19 @@ class SandboxTests(unittest.TestCase):
         self.assertTrue(self.wt.exists())
         self.sessions.assert_not_called()
 
+    def test_non_eve_requires_merge_and_rechecks_before_removal(self):
+        other = self.home / "ordinary"
+        eve.git(self.repo, "worktree", "add", "--detach", str(other), "HEAD")
+        inv = eve.Inventory(self.repo, cw.git_worktrees(self.repo), self.store, selected={other})
+        head = eve.git(other, "rev-parse", "HEAD")
+        self.assertEqual(inv.reason(other, head), "")
+        self.commit(other)
+        with self.assertRaises(ValueError):
+            inv.prepare(other, head)
+        self.assertEqual(self.invoke("--root", str(other), "--apply"), 0)
+        self.assertTrue(other.exists())
+        self.sessions.assert_not_called()
+
     def test_submodules_require_separate_review(self):
         sub = self.home / "module"
         sub.mkdir()
