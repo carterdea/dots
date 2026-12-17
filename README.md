@@ -236,7 +236,6 @@ Some shared skills include a `package.json` for local validation helpers. Any ag
 - `/merge-conflicts` - Rebase onto main, resolve conflicts, force-push
 
 **GitHub Workflow:**
-- `/gh-commit` - Conventional commit messages
 - `/gh-review-pr` - Thorough PR review
 - `/gh-address-pr-comments` - Watch PR comments and fix valid review feedback
 - `/gh-fix-ci` - Fix first failing CI check
