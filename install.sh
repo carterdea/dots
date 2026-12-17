@@ -175,6 +175,7 @@ remove_deprecated_skill_symlinks() {
         "pick-ui-library"
         "remove-animations"
         "review-animations"
+        "gh-commit"
     )
 
     for skill_name in "${deprecated_skills[@]}"; do
