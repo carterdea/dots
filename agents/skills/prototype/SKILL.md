@@ -12,7 +12,7 @@ Adapted from Emil Kowalski's `prototype` skill. See [PROVENANCE.md](PROVENANCE.m
 ## Rules
 
 1. **Throwaway surface.** Variants live only in the prototype surface. Nothing in production imports from it, it is never committed, and it is deleted on `keep`.
-2. **Real materials, worst content.** The project's fonts, tokens, and components where they exist. Fill every variant with the content that breaks it: the longest real name, two-line titles, forty rows, the empty state. No lorem ipsum.
+2. **Real materials, worst content.** The project's fonts and tokens, plus its real components when the harness is a route. Fill every variant with the content that breaks it: the longest real name, two-line titles, forty rows, the empty state. No lorem ipsum.
 3. **Diverge on a named axis.** Layout, density, interaction model, motion, information hierarchy, personality. If two variants differ only in color or copy, they are one variant; replace one. Sharing the project's tokens is not convergence.
 4. **Every variant works.** Real interactions, real motion, real states. No dead buttons.
 5. **Every variant meets the craft bar.** Check each one against `emil-ui-review` and the AGENTS.md standing constraints: information-dense, no decorative chrome, minimal copy, no em dashes, the client's brand rather than an invented palette, no continuously repainting animation.
@@ -26,7 +26,7 @@ One piece per run. If the request spans several ("the dashboard"), take the high
 
 ### 2. Recon
 
-Read the ground the variants stand on: framework, styling system, motion library, tokens (color, radius, spacing, type, easing), existing components the piece would use, the product's personality, and where the piece renders (background, neighbors, viewport sizes). If the piece already exists, the current version is variant 1, unchanged.
+Read the ground the variants stand on: framework, styling system, motion library, tokens (color, radius, spacing, type, easing), existing components the piece would use, the product's personality, and where the piece renders (background, neighbors, viewport sizes). If the piece already exists, the current version is variant 1, unchanged; in an HTML harness, rebuild it faithfully and say it is a copy.
 
 With no project, use a plain light document: system font, neutral grays, one accent.
 
@@ -42,10 +42,10 @@ Done when every variant has a name and an axis and no two share an axis position
 
 ### 5. Harness
 
-Pick the surface by two checks: is the app's dev server already running (`portless list`), and does the piece use reusable components the app already has?
+Never start a server for a prototype. Pick the surface by two checks: is this checkout's dev server already running (its own `portless list` entry, not another worktree's), and does the piece use reusable components the app already has?
 
-- **Both:** a throwaway route on that running server (`/prototypes/<slug>` or the framework's equivalent), one file per variant plus a small harness, importing the real components. Say which components made the route worth it. Never start a server for a prototype.
-- **Otherwise:** one self-contained file at `.prototypes/<slug>.html` in the project root, ignored globally by git. If reusable components exist but no server is running, say so in the hand-off so Carter can start one and rerun it on real components. Load Tailwind 4 with `<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>`, put the project's tokens in a `<style type="text/tailwindcss">` `@theme` block, and keep motion in CSS or the Web Animations API. Nothing else external.
+- **Both:** a throwaway route on that running server (`/prototypes/<slug>` or the framework's equivalent), one file per variant plus a small harness, importing the real components. Say which components made the route worth it.
+- **Otherwise:** one self-contained file at `.prototypes/<slug>.html` in the project root, ignored globally by git. If the piece would use reusable components but no server is running, name them in the hand-off so Carter can start one and rerun it on real components. Load Tailwind 4 with `<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>`, put the project's tokens in a `<style type="text/tailwindcss">` `@theme` block, and keep motion in CSS or the Web Animations API. Nothing else external.
 
 Render one variant at a time, full size, in realistic context: a toast over a page, a card among siblings, a button inside its form. No side-by-side thumbnails. Variant switches are instant; only the picker highlight moves.
 
