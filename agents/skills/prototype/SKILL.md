@@ -42,10 +42,10 @@ Done when every variant has a name and an axis and no two share an axis position
 
 ### 5. Harness
 
-Pick the surface by one question: does the piece use components the app already has?
+Pick the surface by two checks: is the app's dev server already running (`portless list`), and does the piece use reusable components the app already has?
 
-- **Yes:** a throwaway route on the app's dev server (`/prototypes/<slug>` or the framework's equivalent), one file per variant plus a small harness, importing the real components. Reuse a running server (`portless list`) and start one only if none is running. Say which components made the route worth it.
-- **No** (a new piece, Liquid or static sites, no project): one self-contained file at `.prototypes/<slug>.html` in the project root, ignored globally by git. Load Tailwind 4 with `<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>`, put the project's tokens in a `<style type="text/tailwindcss">` `@theme` block, and keep motion in CSS or the Web Animations API. Nothing else external.
+- **Both:** a throwaway route on that running server (`/prototypes/<slug>` or the framework's equivalent), one file per variant plus a small harness, importing the real components. Say which components made the route worth it. Never start a server for a prototype.
+- **Otherwise:** one self-contained file at `.prototypes/<slug>.html` in the project root, ignored globally by git. If reusable components exist but no server is running, say so in the hand-off so Carter can start one and rerun it on real components. Load Tailwind 4 with `<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>`, put the project's tokens in a `<style type="text/tailwindcss">` `@theme` block, and keep motion in CSS or the Web Animations API. Nothing else external.
 
 Render one variant at a time, full size, in realistic context: a toast over a page, a card among siblings, a button inside its form. No side-by-side thumbnails. Variant switches are instant; only the picker highlight moves.
 
