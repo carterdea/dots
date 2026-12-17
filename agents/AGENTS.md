@@ -96,7 +96,9 @@ Lefthook runs the heavy gates on commit and push through a machine-wide queue sh
 ## Blast radius
 - Never touch production, live databases, or daily-driver build/preview channels unless explicitly told to
 
-## Temporary Docker resources
+## End-of-task cleanup
+- Track the exact temporary files, test directories and dev servers you create. Use automatically cleaned test directories. Before handing back, stop your own temporary servers and remove disposable files after verifying any deliverables. Keep user-facing artifacts and anything needed to resume work.
+- For temporary QA captures use a private directory from `mkdir -p "$HOME/.cache/agent-qa" && mktemp -d "$HOME/.cache/agent-qa/qa-XXXXXXXX"`. Keep deliverables elsewhere. If a disposable capture directory needs to remain briefly, create an empty `.finished` file inside it only after all writes finish. Nightly cleanup may remove it after three days. Never mark shared, active or resumable work.
 - Track the exact local containers you create for a task. Use automatic removal for disposable tests. When the task is done, shut down your own temporary services and remove their stopped containers after saving and verifying any unique artifacts.
 - For Eve development sessions, finish the workflow and shut down the owning dev server when the work is done. Use the clean-worktrees skill for merged checkouts so the session records are available for backup and ownership checks before the checkout disappears.
 - Leave shared services, active or resumable sessions, unmerged work, and anything with unclear ownership alone. Report what remains. Never use a blanket Docker prune, force removal, or remove volumes or images as part of task cleanup.

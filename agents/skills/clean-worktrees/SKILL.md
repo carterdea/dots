@@ -101,6 +101,23 @@ Add `--apply` for the scheduled daily pass. It waits 24 hours after container ex
 - Before deleting a container, the script compares changed file contents against the backup and rechecks ownership across the current Git worktrees. Each Docker export has a ten-minute deadline. A timeout leaves the container in place.
 - The container archive excludes host files. Preserve important ignored checkout data, including local workflow history, separately before worktree removal. A failed backup or changed session blocks removal. Never substitute a global Docker prune.
 
+## Nightly storage maintenance on the Mac mini
+
+The 03:30 Arizona T3 job uses a separate entry point. Run a read-only assessment with
+
+```bash
+/opt/homebrew/bin/uv run --offline --no-project --no-python-downloads python -B ~/.agents/skills/clean-worktrees/scripts/nightly.py --repo ~/Sites/rezio-app
+```
+
+- Only the scheduled job adds `--apply` and one `--settled /absolute/worktree/path` per confirmed retired T3 checkout. Require settled, inactive threads for at least 24 hours, no open PR, no pending work and no other live thread at that path. If uncertain, omit the path. Never pass a wildcard. No branch deletion, Git metadata pruning or leftover directory moves.
+- Containers must pass the existing ownership, 24-hour exit and backup checks. Unknown orphans stay. The job never starts Docker.
+- A Git checkout needs exact merge ancestry, a clean and idle day, no open files or ongoing Git operations, and no unknown ignored data. Unique environment files stay. Missing PR information blocks branch cleanup. Detachments still need merge proof and T3 clearance.
+- Eve history is shared by runs. Wait for every run to finish and all history to be idle for seven days. Verify a private compressed tar against the original data twice before retiring a checkout or its history. If other ignored files block checkout removal, only eligible history can retire. Backups in `~/.docker-sandbox-backups/eve/workflows/` use checkout-relative paths. Inspect them privately and restore to an empty directory. Backup retention is manual.
+- Only this dedicated maintenance job can retire local Rezio template images. It checks exact labels, owner markers, source paths, containers and runtime snapshots across registered checkouts. A private receipt tracks the same image ID for 48 hours without references. A new reference resets that clock. No force, parent pruning or volume removal.
+- QA cleanup only accepts marked disposable folders under `~/.cache/agent-qa/qa-*` after three idle days. A newer file, open handle, symlink or unexpected file type blocks removal.
+
+The per-user LaunchAgent `com.dots.storage-watch` samples free space every 15 minutes. The target is 30 GiB. Below 25 GiB it runs a read-only assessment on entry and every six hours. Below 15 GiB it requests a local notification once, rearming after 17 GiB and a one-day cooldown. Inspect `~/.local/state/storage-watch/status.json` for the latest reading and assessment. Generate the plist with the same uv command, substituting `watch_storage.py --repo "$HOME/Sites/rezio-app" --plist`. Validate it with plutil before installing in `~/Library/LaunchAgents`. To stop monitoring, run `launchctl bootout gui/$(id -u)/com.dots.storage-watch` and move its plist out of LaunchAgents. Pause the separate T3 job to stop automatic cleanup.
+
 ## Pull Request Mapping
 
 For named branch worktrees, map branches to PRs before deletion:
