@@ -97,7 +97,7 @@ cd ~/dots
 - `--cursor-project` - Install skills to Cursor project (.cursor)
 - `--pi` - Install skills and packages to pi coding agent (~/.pi/agent)
 - `--pi-packages` - Install pi packages listed in `agents/pi-packages.txt`
-- `--antigravity` - Install AGENTS.md, the skills manifest, and `codex-review` to Antigravity (~/.gemini). Shared skills come from `--codex` through `~/.agents/skills`
+- `--antigravity` - Install AGENTS.md and skills to Antigravity (~/.gemini)
 - `--no-backup` - Skip backing up existing files
 - `--dry-run` - Preview changes without applying them
 
@@ -221,7 +221,7 @@ Your dotfiles include skills that work across Claude Code, Codex, OpenCode, Curs
 
 Pi package sources live in `agents/pi-packages.txt`. `./install.sh --pi` and `./install.sh --pi-packages` install those packages through `pi install`, so pi can keep extension package sources in `~/.pi/agent/settings.json` without symlinking local extension code.
 
-Some shared skills include a `package.json` for local validation helpers. Any agent install target (`--claude`, `--codex`, `--cursor`, `--opencode`, `--pi`, or `--all`) runs `bun install` in those skill directories so their scripts work through the symlinks.
+Some shared skills include a `package.json` for local validation helpers. Any agent install target (`--claude`, `--codex`, `--cursor`, `--opencode`, `--pi`, `--antigravity`, or `--all`) runs `bun install` in those skill directories so their scripts work through the symlinks.
 
 ### Available Skills
 
@@ -245,7 +245,7 @@ Some shared skills include a `package.json` for local validation helpers. Any ag
 
 **Code Quality and Review:**
 - `/rams` - Accessibility and visual design review
-- `/codex-review` - Second opinion via OpenAI Codex CLI
+- `/codex-review` - Second opinion via the OpenAI Codex CLI
 - `/claude-review` - Second opinion via Claude Code CLI
 - `/gemini-review` - Second opinion via Gemini 4 Neon through the Antigravity CLI
 - `/code-simplifier` - Simplify recently modified code

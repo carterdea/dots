@@ -62,7 +62,7 @@ OPTIONS:
     --cursor        Install skills to Cursor global (~/.cursor)
     --cursor-project Install skills to Cursor project (.cursor)
     --pi            Install skills and packages to pi coding agent (~/.pi/agent)
-    --antigravity   Install config to Antigravity (~/.gemini); shared skills come from --codex
+    --antigravity   Install AGENTS.md and skills to Antigravity (~/.gemini)
     --pi-packages   Install pi packages listed in agents/pi-packages.txt
     --no-backup     Skip backing up existing files
     --dry-run       Show what would be done without making changes
@@ -606,10 +606,15 @@ install_antigravity() {
     create_symlink "$DOTFILES_DIR/agents/AGENTS.md" "$HOME/.gemini/AGENTS.md"
     create_symlink "$DOTFILES_DIR/agents/antigravity/skills.json" "$HOME/.gemini/config/skills.json"
 
-    local ANTIGRAVITY_ONLY_SKILLS=("codex-review")
+    # skills.json hides gemini-review from the copy --codex puts in ~/.agents/skills
+    local ANTIGRAVITY_SKIP_SKILLS=("gemini-review")
     remove_deprecated_skill_symlinks "$HOME/.gemini/config/skills"
-    for skill_name in "${ANTIGRAVITY_ONLY_SKILLS[@]}"; do
-        create_symlink "$DOTFILES_DIR/agents/skills/$skill_name" "$HOME/.gemini/config/skills/$skill_name"
+    for skill_dir in "$DOTFILES_DIR/agents/skills"/*; do
+        local skill_name
+        skill_name="$(basename "$skill_dir")"
+        if [[ -d "$skill_dir" ]] && [[ " ${ANTIGRAVITY_SKIP_SKILLS[*]} " != *" $skill_name "* ]]; then
+            create_symlink "$skill_dir" "$HOME/.gemini/config/skills/$skill_name"
+        fi
     done
 }
 
@@ -844,7 +849,7 @@ else
     [[ "$INSTALL_ANTIGRAVITY" == true ]] && install_antigravity
 fi
 
-if [[ "$INSTALL_ALL" == true ]] || [[ "$INSTALL_CLAUDE" == true ]] || [[ "$INSTALL_CODEX" == true ]] || [[ "$INSTALL_OPENCODE" == true ]] || [[ "$INSTALL_CURSOR" == true ]] || [[ "$INSTALL_CURSOR_PROJECT" == true ]] || [[ "$INSTALL_PI" == true ]]; then
+if [[ "$INSTALL_ALL" == true ]] || [[ "$INSTALL_CLAUDE" == true ]] || [[ "$INSTALL_CODEX" == true ]] || [[ "$INSTALL_OPENCODE" == true ]] || [[ "$INSTALL_CURSOR" == true ]] || [[ "$INSTALL_CURSOR_PROJECT" == true ]] || [[ "$INSTALL_PI" == true ]] || [[ "$INSTALL_ANTIGRAVITY" == true ]]; then
     install_skill_dependencies
 fi
 

@@ -25,7 +25,7 @@ Personal dotfiles and shared agent skills for macOS.
 ./install.sh --codex        # just Codex config
 ./install.sh --opencode     # just OpenCode config
 ./install.sh --pi           # just pi coding agent config
-./install.sh --antigravity  # just Antigravity config (~/.gemini)
+./install.sh --antigravity  # just Antigravity config and skills (~/.gemini)
 ./install.sh --all --dry-run # preview
 ```
 

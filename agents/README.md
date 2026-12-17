@@ -162,7 +162,7 @@ The core usage guide ships with the installed CLI and always matches its version
 - `/claude-review` — Second opinion via Claude Code CLI
 - `/gemini-review` — Second opinion via Gemini 4 Neon through the Antigravity CLI
 
-Each review skill installs everywhere except its own agent: `claude-review` skips Claude, `codex-review` skips Codex and goes to Antigravity through `~/.gemini/config/skills`, and `gemini-review` is hidden from Antigravity by `agents/antigravity/skills.json`, because Antigravity also reads `~/.agents/skills`.
+Each review skill installs everywhere except its own agent. Antigravity also reads `~/.agents/skills`, so `agents/antigravity/skills.json` hides `gemini-review` there.
 - `/code-simplifier` — Simplify recently modified code
 - `/database-schema-designer` — Design robust SQL and NoSQL schemas
 - `/baseline` — Install quality baseline (linter, formatter, hooks, dead-code scan)
