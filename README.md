@@ -93,10 +93,6 @@ cd ~/dots
 - `--sync` - Schedule nightly `repos-sync` at 03:00 (launchd on macOS, cron on Linux)
 - `--claude` - Install skills to Claude Code (~/.claude)
 - `--codex` / `--openai` - Install skills to Codex (~/.agents)
-- `--cursor` - Install skills to Cursor global (~/.cursor)
-- `--cursor-project` - Install skills to Cursor project (.cursor)
-- `--pi` - Install skills and packages to pi coding agent (~/.pi/agent)
-- `--pi-packages` - Install pi packages listed in `agents/pi-packages.txt`
 - `--antigravity` - Install AGENTS.md and skills to Antigravity (~/.gemini)
 - `--no-backup` - Skip backing up existing files
 - `--dry-run` - Preview changes without applying them
@@ -208,20 +204,17 @@ dots/
 │       └── config
 ├── ssh/                    # SSH configuration
 │   └── config
-└── agents/                 # Shared agent config (Claude, Codex, OpenCode, Cursor, pi)
+└── agents/                 # Shared agent config (Claude, Codex, Antigravity)
     ├── AGENTS.md           # Global instructions
-    ├── pi-packages.txt     # pi extension package sources
     ├── subagents/          # Subagent definitions (14 agents)
     └── skills/             # Skills (88 skills)
 ```
 
 ## AI Assistant Configuration
 
-Your dotfiles include skills that work across Claude Code, Codex, OpenCode, Cursor, and pi.
+Your dotfiles include skills that work across Claude Code, Codex, and Antigravity.
 
-Pi package sources live in `agents/pi-packages.txt`. `./install.sh --pi` and `./install.sh --pi-packages` install those packages through `pi install`, so pi can keep extension package sources in `~/.pi/agent/settings.json` without symlinking local extension code.
-
-Some shared skills include a `package.json` for local validation helpers. Any agent install target (`--claude`, `--codex`, `--cursor`, `--opencode`, `--pi`, `--antigravity`, or `--all`) runs `bun install` in those skill directories so their scripts work through the symlinks.
+Some shared skills include a `package.json` for local validation helpers. Any agent install target (`--claude`, `--codex`, `--antigravity`, or `--all`) runs `bun install` in those skill directories so their scripts work through the symlinks.
 
 ### Available Skills
 
@@ -328,28 +321,13 @@ The `emil-*` skills come from Emil Kowalski's paid [AI for UI](https://aiforui.d
 # Install to Claude Code only
 ./install.sh --claude
 
-# Install to Cursor global
-./install.sh --cursor
-
-# Install to Cursor project-local
-./install.sh --cursor-project
-
 # Install to Codex
 ./install.sh --codex
-
-# Install to pi coding agent
-./install.sh --pi
-
-# Install only pi packages
-./install.sh --pi-packages
 
 # Install to Antigravity
 ./install.sh --antigravity
 
-# Install to OpenCode
-./install.sh --opencode
-
-# Install to all (Claude, Cursor, Codex, OpenCode, pi)
+# Install to all (Claude, Codex, Antigravity)
 ./install.sh --all
 ```
 

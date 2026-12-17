@@ -38,7 +38,3 @@ setup() {
 @test "agents/skills directory exists" {
     [ -d "$DOTFILES_DIR/agents/skills" ]
 }
-
-@test "agents/pi-packages.txt exists" {
-    [ -f "$DOTFILES_DIR/agents/pi-packages.txt" ]
-}

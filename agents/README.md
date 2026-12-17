@@ -1,6 +1,6 @@
 # Agents Configuration
 
-Shared skills and subagents installable to Claude Code, Codex, OpenCode, Cursor, and pi.
+Shared skills and subagents installable to Claude Code, Codex, and Antigravity.
 
 ## Structure
 
@@ -92,10 +92,6 @@ Run from repo root:
 ./install.sh --all                # everything
 ./install.sh --claude             # Claude Code only
 ./install.sh --codex              # Codex (~/.agents)
-./install.sh --opencode           # OpenCode
-./install.sh --cursor             # Cursor global
-./install.sh --cursor-project     # Cursor project-local
-./install.sh --pi                 # pi coding agent
 ./install.sh --antigravity        # Antigravity (~/.gemini)
 ./install.sh --all --dry-run      # preview
 ```

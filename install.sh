@@ -23,12 +23,7 @@ INSTALL_SSH=false
 INSTALL_SYNC=false
 INSTALL_CLAUDE=false
 INSTALL_CODEX=false
-INSTALL_OPENCODE=false
-INSTALL_CURSOR=false
-INSTALL_CURSOR_PROJECT=false
-INSTALL_PI=false
 INSTALL_ANTIGRAVITY=false
-INSTALL_PI_PACKAGES=false
 
 # Helper functions
 info() {
@@ -58,12 +53,7 @@ OPTIONS:
     --sync          Schedule nightly bin/repos-sync (launchd on macOS, cron on Linux)
     --claude        Install skills to Claude Code (~/.claude)
     --codex         Install skills (~/.agents) and subagents (~/.codex/agents) to Codex
-    --opencode      Install config to OpenCode (~/.config/opencode)
-    --cursor        Install skills to Cursor global (~/.cursor)
-    --cursor-project Install skills to Cursor project (.cursor)
-    --pi            Install skills and packages to pi coding agent (~/.pi/agent)
     --antigravity   Install AGENTS.md and skills to Antigravity (~/.gemini)
-    --pi-packages   Install pi packages listed in agents/pi-packages.txt
     --no-backup     Skip backing up existing files
     --dry-run       Show what would be done without making changes
     -h, --help      Show this help message
@@ -554,55 +544,6 @@ install_codex_agents() {
     info "Translated $count Claude subagent(s) -> ~/.codex/agents/"
 }
 
-install_opencode() {
-    info "Installing OpenCode configuration..."
-
-    # Install global instructions file
-    create_symlink "$DOTFILES_DIR/agents/AGENTS.md" "$HOME/.config/opencode/AGENTS.md"
-
-    # Create config from example if it doesn't exist
-    if [[ ! -f "$HOME/.config/opencode/opencode.json" ]]; then
-        if [[ "$DRY_RUN" == false ]]; then
-            cp "$DOTFILES_DIR/.opencode/opencode.json.example" "$HOME/.config/opencode/opencode.json"
-            info "Created ~/.config/opencode/opencode.json from example"
-        else
-            info "[DRY RUN] Would create ~/.config/opencode/opencode.json from example"
-        fi
-    else
-        warn "Existing ~/.config/opencode/opencode.json left unchanged; ensure it includes ~/.config/opencode/AGENTS.md in instructions"
-    fi
-
-    # Install skills (skip skills meant for other agents)
-    local OPENCODE_SKIP_SKILLS=("self-improve" "codex-computer-use")
-    remove_deprecated_skill_symlinks "$HOME/.config/opencode/skills"
-    if [[ -d "$DOTFILES_DIR/agents/skills" ]]; then
-        for skill_dir in "$DOTFILES_DIR/agents/skills"/*; do
-            local skill_name
-            skill_name="$(basename "$skill_dir")"
-            if [[ -d "$skill_dir" ]] && [[ "$skill_name" != ".gitkeep" ]] && [[ " ${OPENCODE_SKIP_SKILLS[*]} " != *" $skill_name "* ]]; then
-                create_symlink "$skill_dir" "$HOME/.config/opencode/skills/$skill_name"
-            fi
-        done
-    fi
-}
-
-install_cursor() {
-    info "Installing Cursor (global) configuration..."
-
-    # Install skills (skip skills meant for other agents)
-    local CURSOR_SKIP_SKILLS=("self-improve" "codex-computer-use")
-    remove_deprecated_skill_symlinks "$HOME/.cursor/skills"
-    if [[ -d "$DOTFILES_DIR/agents/skills" ]]; then
-        for skill_dir in "$DOTFILES_DIR/agents/skills"/*; do
-            local skill_name
-            skill_name="$(basename "$skill_dir")"
-            if [[ -d "$skill_dir" ]] && [[ "$skill_name" != ".gitkeep" ]] && [[ " ${CURSOR_SKIP_SKILLS[*]} " != *" $skill_name "* ]]; then
-                create_symlink "$skill_dir" "$HOME/.cursor/skills/$skill_name"
-            fi
-        done
-    fi
-}
-
 install_antigravity() {
     info "Installing Antigravity configuration..."
 
@@ -621,119 +562,6 @@ install_antigravity() {
     done
 }
 
-install_pi() {
-    info "Installing pi coding agent configuration..."
-
-    # Install global AGENTS.md
-    create_symlink "$DOTFILES_DIR/agents/AGENTS.md" "$HOME/.pi/agent/AGENTS.md"
-
-    # Install skills (skip skills meant for other agents)
-    local PI_SKIP_SKILLS=("codex-computer-use")
-    remove_deprecated_skill_symlinks "$HOME/.pi/agent/skills"
-    if [[ -d "$DOTFILES_DIR/agents/skills" ]]; then
-        for skill_dir in "$DOTFILES_DIR/agents/skills"/*; do
-            local skill_name
-            skill_name="$(basename "$skill_dir")"
-            if [[ -d "$skill_dir" ]] && [[ "$skill_name" != ".gitkeep" ]] && [[ " ${PI_SKIP_SKILLS[*]} " != *" $skill_name "* ]]; then
-                create_symlink "$skill_dir" "$HOME/.pi/agent/skills/$skill_name"
-            fi
-        done
-    fi
-
-    install_pi_packages
-    install_pi_agents
-}
-
-install_pi_packages() {
-    local packages_file="$DOTFILES_DIR/agents/pi-packages.txt"
-
-    if [[ ! -f "$packages_file" ]]; then
-        return
-    fi
-
-    info "Installing pi packages..."
-
-    if [[ "$DRY_RUN" == false ]] && ! command -v pi >/dev/null 2>&1; then
-        warn "pi command not found; skipping pi package installation"
-        return
-    fi
-
-    while IFS= read -r package || [[ -n "$package" ]]; do
-        [[ -n "$package" ]] || continue
-        [[ "$package" != \#* ]] || continue
-
-        if [[ "$DRY_RUN" == true ]]; then
-            info "[DRY RUN] Would install pi package: $package"
-        else
-            pi install "$package"
-        fi
-    done < "$packages_file"
-}
-
-# Translate Claude subagent frontmatter (tools: Bash,Read,Grep,Glob; model: sonnet)
-# into pi-compatible form (tools: bash,read,grep,find; model: dropped to inherit session).
-# Pi subagent extension (badlogic/pi-mono examples) loads from ~/.pi/agent/agents/.
-install_pi_agents() {
-    if [[ ! -d "$DOTFILES_DIR/agents/subagents" ]]; then
-        return
-    fi
-
-    if [[ "$DRY_RUN" == true ]]; then
-        for src in "$DOTFILES_DIR/agents/subagents"/*.md; do
-            [[ -f "$src" ]] || continue
-            info "[DRY RUN] Would translate + install pi agent: ~/.pi/agent/agents/$(basename "$src")"
-        done
-        return
-    fi
-
-    mkdir -p "$HOME/.pi/agent/agents"
-    local count=0
-    for src in "$DOTFILES_DIR/agents/subagents"/*.md; do
-        [[ -f "$src" ]] || continue
-        local name dest tmp
-        name="$(basename "$src")"
-        dest="$HOME/.pi/agent/agents/$name"
-        # Same atomic-replace rationale as install_codex_agents: don't follow a
-        # symlinked $dest, and don't leave a half-written file if awk fails.
-        tmp="$(mktemp "$HOME/.pi/agent/agents/.$name.XXXXXX")"
-        awk '
-            BEGIN { fm_count = 0 }
-            /^---$/ { fm_count++; print; next }
-            fm_count == 1 && /^tools:/ {
-                gsub(/Bash/, "bash"); gsub(/Read/, "read"); gsub(/Grep/, "grep");
-                gsub(/Glob/, "find"); gsub(/Edit/, "edit"); gsub(/Write/, "write");
-                print; next
-            }
-            fm_count == 1 && /^model:/ { next }
-            { print }
-        ' "$src" > "$tmp"
-        replace_generated "$tmp" "$dest"
-        count=$((count + 1))
-    done
-    info "Translated $count Claude subagent(s) -> ~/.pi/agent/agents/"
-    warn "Subagent host extension required. Install via:"
-    warn "  git clone https://github.com/badlogic/pi-mono ~/code/pi-mono"
-    warn "  mkdir -p ~/.pi/agent/extensions/subagent"
-    warn "  ln -sf ~/code/pi-mono/packages/coding-agent/examples/extensions/subagent/index.ts ~/.pi/agent/extensions/subagent/index.ts"
-    warn "  ln -sf ~/code/pi-mono/packages/coding-agent/examples/extensions/subagent/agents.ts ~/.pi/agent/extensions/subagent/agents.ts"
-}
-
-install_cursor_project() {
-    info "Installing Cursor (project) configuration..."
-
-    # Install skills (skip skills meant for other agents)
-    local CURSOR_PROJECT_SKIP_SKILLS=("self-improve" "codex-computer-use")
-    remove_deprecated_skill_symlinks ".cursor/skills"
-    if [[ -d "$DOTFILES_DIR/agents/skills" ]]; then
-        for skill_dir in "$DOTFILES_DIR/agents/skills"/*; do
-            local skill_name
-            skill_name="$(basename "$skill_dir")"
-            if [[ -d "$skill_dir" ]] && [[ "$skill_name" != ".gitkeep" ]] && [[ " ${CURSOR_PROJECT_SKIP_SKILLS[*]} " != *" $skill_name "* ]]; then
-                create_symlink "$skill_dir" ".cursor/skills/$skill_name"
-            fi
-        done
-    fi
-}
 # Parse arguments
 if [[ $# -eq 0 ]]; then
     print_usage
@@ -774,28 +602,8 @@ while [[ $# -gt 0 ]]; do
             INSTALL_CODEX=true
             shift
             ;;
-        --opencode)
-            INSTALL_OPENCODE=true
-            shift
-            ;;
-        --cursor)
-            INSTALL_CURSOR=true
-            shift
-            ;;
-        --cursor-project)
-            INSTALL_CURSOR_PROJECT=true
-            shift
-            ;;
-        --pi)
-            INSTALL_PI=true
-            shift
-            ;;
         --antigravity)
             INSTALL_ANTIGRAVITY=true
-            shift
-            ;;
-        --pi-packages)
-            INSTALL_PI_PACKAGES=true
             shift
             ;;
         --no-backup)
@@ -832,9 +640,6 @@ if [[ "$INSTALL_ALL" == true ]]; then
     install_sync
     install_claude
     install_codex
-    install_opencode
-    install_cursor
-    install_pi
     install_antigravity
 else
     [[ "$INSTALL_SHELL" == true ]] && install_shell
@@ -844,15 +649,10 @@ else
     [[ "$INSTALL_SYNC" == true ]] && install_sync
     [[ "$INSTALL_CLAUDE" == true ]] && install_claude
     [[ "$INSTALL_CODEX" == true ]] && install_codex
-    [[ "$INSTALL_OPENCODE" == true ]] && install_opencode
-    [[ "$INSTALL_CURSOR" == true ]] && install_cursor
-    [[ "$INSTALL_CURSOR_PROJECT" == true ]] && install_cursor_project
-    [[ "$INSTALL_PI" == true ]] && install_pi
-    [[ "$INSTALL_PI_PACKAGES" == true && "$INSTALL_PI" == false ]] && install_pi_packages
     [[ "$INSTALL_ANTIGRAVITY" == true ]] && install_antigravity
 fi
 
-if [[ "$INSTALL_ALL" == true ]] || [[ "$INSTALL_CLAUDE" == true ]] || [[ "$INSTALL_CODEX" == true ]] || [[ "$INSTALL_OPENCODE" == true ]] || [[ "$INSTALL_CURSOR" == true ]] || [[ "$INSTALL_CURSOR_PROJECT" == true ]] || [[ "$INSTALL_PI" == true ]] || [[ "$INSTALL_ANTIGRAVITY" == true ]]; then
+if [[ "$INSTALL_ALL" == true ]] || [[ "$INSTALL_CLAUDE" == true ]] || [[ "$INSTALL_CODEX" == true ]] || [[ "$INSTALL_ANTIGRAVITY" == true ]]; then
     install_skill_dependencies
 fi
 
