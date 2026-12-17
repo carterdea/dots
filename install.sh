@@ -152,6 +152,8 @@ remove_deprecated_skill_symlinks() {
         "html-communication"
         "protected-vercel-deployments"
         "simple-html-artifact"
+        "slack"
+        "vercel-sandbox"
         "ultragoal"
         "animate"
         "animate-expo"

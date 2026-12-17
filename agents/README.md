@@ -121,7 +121,7 @@ The token stays outside this repository.
 
 The core usage guide ships with the installed CLI and always matches its version: agents run `agent-browser skills get core` (add `--full` for references and templates) before driving it. Local rules for Chrome, named sessions, and evidence live in `agents/AGENTS.md` under Local browser automation.
 
-`dogfood`, `slack`, `vercel-sandbox`, `webmcp-gen`, and `modern-web-guidance` are still vendored here from the CLI bundle. When updating them, check the [official release](https://github.com/vercel-labs/agent-browser/releases) and installed CLI version, then copy the matching `skill-data` directories and retain the local adaptations.
+`dogfood`, `webmcp-gen`, and `modern-web-guidance` are still vendored here from the CLI bundle. When updating them, check the [official release](https://github.com/vercel-labs/agent-browser/releases) and installed CLI version, then copy the matching `skill-data` directories and retain the local adaptations.
 
 ### What `--claude` installs
 
