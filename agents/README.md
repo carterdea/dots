@@ -28,7 +28,6 @@ agents/
     ├── dogfood/                          # Exploratory test web app, structured bug report
     ├── gemini-review/                    # Second opinion via Gemini 4 Neon (Antigravity CLI)
     ├── emil-design-eng/                  # Emil Kowalski's design engineering philosophy
-    ├── design-rules/                     # Paired right/wrong UI design calls
     ├── execute-plan/                     # Work through plan file task-by-task
     ├── frontend/                         # UI build guided by past design feedback
     ├── babysit-pr/                      # User-only wrapper for PR comments and CI fixes
@@ -190,8 +189,7 @@ Each review skill installs everywhere except its own agent. Antigravity also rea
 
 ### Frontend and Design
 
-- `/emil-design-eng` — Emil Kowalski's design engineering: motion, component feel, polish, forms, touch, accessibility
-- `/design-rules` — Paired right/wrong UI calls across type, color, layout, interaction, and copy
+- `/emil-design-eng` — Emil Kowalski's broad design engineering skill, for tasks wider than any focused `emil-*` skill
 - `/frontend` — Build UI after pulling your own past design feedback, then check four widths. Vendored from [adamholter/frontend-skill](https://github.com/adamholter/frontend-skill); run its `SETUP.md` per machine to build the feedback library
 - `/interface-details` — Crafted UI micro-interactions and details
 - `/stageshow` — Product UI illustrations and animated cursor demos. Vendored from [benjitaylor/skills](https://github.com/benjitaylor/skills/tree/main/stageshow)

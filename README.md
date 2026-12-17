@@ -272,8 +272,7 @@ Some shared skills include a `package.json` for local validation helpers. Any ag
 - `/prove-it-bug-fix` - Failing reproduction test before fix
 
 **Frontend and Design:**
-- `/emil-design-eng` - Emil Kowalski's design engineering: motion, component feel, polish, forms, touch, accessibility. Public skill merged with his course material; public part from [emilkowalski/skills](https://github.com/emilkowalski/skills/tree/main/skills/emil-design-eng)
-- `/design-rules` - Paired right/wrong UI calls across type, color, layout, interaction, and copy
+- `/emil-design-eng` - Emil Kowalski's broad design engineering skill, for tasks wider than any focused `emil-*` skill. From [emilkowalski/skills](https://github.com/emilkowalski/skills/tree/main/skills/emil-design-eng)
 - `/interface-details` - Crafted UI micro-interactions and details
 - `/stageshow` - Product UI illustrations and animated cursor demos. Vendored from [benjitaylor/skills](https://github.com/benjitaylor/skills/tree/main/stageshow)
 - `/no-ui-flash` - Prevent wrong-state flashes in SPA/SSR auth and state gates

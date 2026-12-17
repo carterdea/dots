@@ -15,7 +15,7 @@ Adapted from Emil Kowalski's `prototype` skill. See [PROVENANCE.md](PROVENANCE.m
 2. **Real materials, worst content.** The project's fonts, tokens, and components where they exist. Fill every variant with the content that breaks it: the longest real name, two-line titles, forty rows, the empty state. No lorem ipsum.
 3. **Diverge on a named axis.** Layout, density, interaction model, motion, information hierarchy, personality. If two variants differ only in color or copy, they are one variant; replace one. Sharing the project's tokens is not convergence.
 4. **Every variant works.** Real interactions, real motion, real states. No dead buttons.
-5. **Every variant meets the craft bar.** `emil-design-eng` plus the AGENTS.md standing constraints: information-dense, no decorative chrome, minimal copy, no em dashes, the client's brand rather than an invented palette, no continuously repainting animation.
+5. **Every variant meets the craft bar.** Check each one against `emil-ui-review` and the AGENTS.md standing constraints: information-dense, no decorative chrome, minimal copy, no em dashes, the client's brand rather than an invented palette, no continuously repainting animation.
 6. **The picker is chrome, not a contestant.** Build it from [PICKER.md](PICKER.md) verbatim. It never takes the project's look.
 
 ## Workflow

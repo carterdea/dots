@@ -137,6 +137,7 @@ remove_deprecated_skill_symlinks() {
         "clean-coder"
         "clean-gone"
         "emil-design-engineering"
+        "design-rules"
         "code-review-prompt"
         "garry-tan-code-review"
         "iterate-forever"
