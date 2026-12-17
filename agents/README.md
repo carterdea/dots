@@ -26,6 +26,7 @@ agents/
     ├── de-slop/                          # Clean AI-shaped code before PR
     ├── design-doc/                       # Create technical design documents
     ├── dogfood/                          # Exploratory test web app, structured bug report
+    ├── gemini-review/                    # Second opinion via Gemini 4 Neon (Antigravity CLI)
     ├── emil-design-eng/                  # Emil Kowalski's design engineering philosophy
     ├── design-rules/                     # Paired right/wrong UI design calls
     ├── execute-plan/                     # Work through plan file task-by-task
@@ -98,6 +99,7 @@ Run from repo root:
 ./install.sh --cursor             # Cursor global
 ./install.sh --cursor-project     # Cursor project-local
 ./install.sh --pi                 # pi coding agent
+./install.sh --antigravity        # Antigravity (~/.gemini)
 ./install.sh --all --dry-run      # preview
 ```
 
@@ -158,6 +160,9 @@ The core usage guide ships with the installed CLI and always matches its version
 - `/rams` — Accessibility and visual design review against WCAG
 - `/codex-review` — Second opinion via OpenAI Codex CLI
 - `/claude-review` — Second opinion via Claude Code CLI
+- `/gemini-review` — Second opinion via Gemini 4 Neon through the Antigravity CLI
+
+Each review skill installs everywhere except its own agent: `claude-review` skips Claude, `codex-review` skips Codex and goes to Antigravity through `~/.gemini/config/skills`, and `gemini-review` is hidden from Antigravity by `agents/antigravity/skills.json`, because Antigravity also reads `~/.agents/skills`.
 - `/code-simplifier` — Simplify recently modified code
 - `/database-schema-designer` — Design robust SQL and NoSQL schemas
 - `/baseline` — Install quality baseline (linter, formatter, hooks, dead-code scan)

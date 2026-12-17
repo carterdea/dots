@@ -97,6 +97,7 @@ cd ~/dots
 - `--cursor-project` - Install skills to Cursor project (.cursor)
 - `--pi` - Install skills and packages to pi coding agent (~/.pi/agent)
 - `--pi-packages` - Install pi packages listed in `agents/pi-packages.txt`
+- `--antigravity` - Install AGENTS.md, the skills manifest, and `codex-review` to Antigravity (~/.gemini). Shared skills come from `--codex` through `~/.agents/skills`
 - `--no-backup` - Skip backing up existing files
 - `--dry-run` - Preview changes without applying them
 
@@ -246,6 +247,7 @@ Some shared skills include a `package.json` for local validation helpers. Any ag
 - `/rams` - Accessibility and visual design review
 - `/codex-review` - Second opinion via OpenAI Codex CLI
 - `/claude-review` - Second opinion via Claude Code CLI
+- `/gemini-review` - Second opinion via Gemini 4 Neon through the Antigravity CLI
 - `/code-simplifier` - Simplify recently modified code
 - `/database-schema-designer` - Design robust SQL and NoSQL schemas
 - `/baseline` - Install quality baseline (linter, hooks, dead-code scan)
@@ -343,6 +345,9 @@ The `emil-*` skills come from Emil Kowalski's paid [AI for UI](https://aiforui.d
 
 # Install only pi packages
 ./install.sh --pi-packages
+
+# Install to Antigravity
+./install.sh --antigravity
 
 # Install to OpenCode
 ./install.sh --opencode

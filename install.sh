@@ -27,6 +27,7 @@ INSTALL_OPENCODE=false
 INSTALL_CURSOR=false
 INSTALL_CURSOR_PROJECT=false
 INSTALL_PI=false
+INSTALL_ANTIGRAVITY=false
 INSTALL_PI_PACKAGES=false
 
 # Helper functions
@@ -61,6 +62,7 @@ OPTIONS:
     --cursor        Install skills to Cursor global (~/.cursor)
     --cursor-project Install skills to Cursor project (.cursor)
     --pi            Install skills and packages to pi coding agent (~/.pi/agent)
+    --antigravity   Install config to Antigravity (~/.gemini); shared skills come from --codex
     --pi-packages   Install pi packages listed in agents/pi-packages.txt
     --no-backup     Skip backing up existing files
     --dry-run       Show what would be done without making changes
@@ -184,6 +186,22 @@ remove_deprecated_skill_symlinks() {
             fi
         elif [[ -e "$target" ]]; then
             warn "Deprecated skill path is not a symlink; leaving unchanged: $target"
+        fi
+    done
+}
+
+remove_skipped_skill_symlinks() {
+    local skills_dir=$1
+    shift
+    for skill_name in "$@"; do
+        local target="$skills_dir/$skill_name"
+        [[ -L "$target" ]] || continue
+        [[ "$(readlink "$target")" == */agents/skills/"$skill_name" ]] || continue
+        if [[ "$DRY_RUN" == true ]]; then
+            info "[DRY RUN] Would remove skipped skill symlink: $target"
+        else
+            rm "$target"
+            info "Removed skipped skill symlink: $target"
         fi
     done
 }
@@ -450,7 +468,8 @@ install_codex() {
     fi
 
     # Install skills (skip skills meant for other agents)
-    local CODEX_SKIP_SKILLS=("codex-computer-use")
+    # Antigravity also reads ~/.agents/skills; install_antigravity hides gemini-review there
+    local CODEX_SKIP_SKILLS=("codex-computer-use" "codex-review")
     remove_deprecated_skill_symlinks "$HOME/.agents/skills"
     if [[ -d "$DOTFILES_DIR/agents/skills" ]]; then
         for skill_dir in "$DOTFILES_DIR/agents/skills"/*; do
@@ -461,6 +480,7 @@ install_codex() {
             fi
         done
     fi
+    remove_skipped_skill_symlinks "$HOME/.agents/skills" "${CODEX_SKIP_SKILLS[@]}"
 
     remove_deprecated_subagents "$HOME/.codex/agents" "toml"
     install_codex_agents
@@ -578,6 +598,19 @@ install_cursor() {
             fi
         done
     fi
+}
+
+install_antigravity() {
+    info "Installing Antigravity configuration..."
+
+    create_symlink "$DOTFILES_DIR/agents/AGENTS.md" "$HOME/.gemini/AGENTS.md"
+    create_symlink "$DOTFILES_DIR/agents/antigravity/skills.json" "$HOME/.gemini/config/skills.json"
+
+    local ANTIGRAVITY_ONLY_SKILLS=("codex-review")
+    remove_deprecated_skill_symlinks "$HOME/.gemini/config/skills"
+    for skill_name in "${ANTIGRAVITY_ONLY_SKILLS[@]}"; do
+        create_symlink "$DOTFILES_DIR/agents/skills/$skill_name" "$HOME/.gemini/config/skills/$skill_name"
+    done
 }
 
 install_pi() {
@@ -749,6 +782,10 @@ while [[ $# -gt 0 ]]; do
             INSTALL_PI=true
             shift
             ;;
+        --antigravity)
+            INSTALL_ANTIGRAVITY=true
+            shift
+            ;;
         --pi-packages)
             INSTALL_PI_PACKAGES=true
             shift
@@ -790,6 +827,7 @@ if [[ "$INSTALL_ALL" == true ]]; then
     install_opencode
     install_cursor
     install_pi
+    install_antigravity
 else
     [[ "$INSTALL_SHELL" == true ]] && install_shell
     [[ "$INSTALL_GIT" == true ]] && install_git
@@ -803,6 +841,7 @@ else
     [[ "$INSTALL_CURSOR_PROJECT" == true ]] && install_cursor_project
     [[ "$INSTALL_PI" == true ]] && install_pi
     [[ "$INSTALL_PI_PACKAGES" == true && "$INSTALL_PI" == false ]] && install_pi_packages
+    [[ "$INSTALL_ANTIGRAVITY" == true ]] && install_antigravity
 fi
 
 if [[ "$INSTALL_ALL" == true ]] || [[ "$INSTALL_CLAUDE" == true ]] || [[ "$INSTALL_CODEX" == true ]] || [[ "$INSTALL_OPENCODE" == true ]] || [[ "$INSTALL_CURSOR" == true ]] || [[ "$INSTALL_CURSOR_PROJECT" == true ]] || [[ "$INSTALL_PI" == true ]]; then

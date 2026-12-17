@@ -12,7 +12,7 @@ Personal dotfiles and shared agent skills for macOS.
 - `config/` — ripgrep, gh, ghostty
 - `ssh/` — SSH config
 - `agents/` — shared agent instructions and skills
-  - `AGENTS.md` — installed to Claude, Codex, OpenCode, pi, and other agent configs via symlink
+  - `AGENTS.md` — installed to Claude, Codex, OpenCode, pi, Antigravity, and other agent configs via symlink
   - `skills/` — shared user-invocable skills (Agent Skills standard: `SKILL.md` + frontmatter), compatible with Claude Code, Codex CLI, OpenCode, Cursor, and pi
   - `subagents/` — subagent definitions
 - `.opencode/` — OpenCode config examples
@@ -20,11 +20,12 @@ Personal dotfiles and shared agent skills for macOS.
 ## Install
 
 ```bash
-./install.sh --all          # everything (claude, codex, opencode, cursor, pi)
+./install.sh --all          # everything (claude, codex, opencode, cursor, pi, antigravity)
 ./install.sh --claude       # just Claude Code config
 ./install.sh --codex        # just Codex config
 ./install.sh --opencode     # just OpenCode config
 ./install.sh --pi           # just pi coding agent config
+./install.sh --antigravity  # just Antigravity config (~/.gemini)
 ./install.sh --all --dry-run # preview
 ```
 
