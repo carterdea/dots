@@ -83,7 +83,7 @@ def retire(inv, row, settled, apply):
     wt = Path(row["worktree"])
     why = reason(inv, row, settled)
     if why:
-        print(wt.name, why)
+        print(wt if why == "needs settled thread" else wt.name, why)
         return
     dirs = inv.dirs[wt]
     whole = ignored_safe(inv.repo, wt, dirs)
@@ -126,8 +126,8 @@ def run(repo, settled, apply):
         wt = Path(row["worktree"])
         if not inv.owned[wt]:
             continue
-        if ("locked" in row or "prunable" in row or retention.in_use(wt)
-                or (apply and wt not in settled)):
+        if ("locked" in row or "prunable" in row or (apply and wt not in settled)
+                or (eve.merged(repo, row["head"]) and retention.in_use(wt))):
             print(wt.name, "protected sandbox owner")
             continue
         allowed.append(row)

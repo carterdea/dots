@@ -70,6 +70,16 @@ class Fixture(unittest.TestCase):
         with tarfile.open(backup) as tar:
             self.assertEqual(tar.extractfile(str(self.record.relative_to(self.wt))).read(), original)
 
+    def test_nightly_requires_explicit_settled_path_and_defaults_to_read_only(self):
+        with patch.object(templates, "image", return_value="") as image:
+            self.assertEqual(nightly.run(self.repo, set(), False), 0)
+            self.assertIn(f"{self.wt} needs settled thread", nightly.sys.stdout.getvalue())
+            self.assertEqual(nightly.run(self.repo, set(), True), 0)
+            self.assertTrue(self.record.exists())
+            self.assertEqual(nightly.run(self.repo, self.settled, True), 0)
+            self.assertFalse(self.wt.exists())
+            self.assertTrue(all(c.args[0] == "ls" for c in image.call_args_list))
+
     def test_protects_unsettled_locked_dirty_active_recent(self):
         self.assertTrue(nightly.reason(self.inv, self.row, set()))
         self.assertTrue(nightly.reason(self.inv, dict(self.row, locked="true"), self.settled))

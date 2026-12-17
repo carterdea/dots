@@ -125,6 +125,9 @@ def sweep(inv, settled, apply):
     previous = json.loads(path.read_bytes()) if path.exists() else {}
     refs = image("ls", "--filter", "label=eve.sandbox.role=template", "--format",
                  "{{.Repository}}:{{.Tag}}").splitlines()
+    if not settled and not previous:
+        print(f"templates={len(refs)} no verified retiring owners")
+        return
     state = inventory(inv)
     pending = {}
     removed = 0
