@@ -110,6 +110,25 @@ function observeShifts(outline) {
   }).observe({ type: "layout-shift", buffered: true });
 }
 
+const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+const box = (r) => r && { x: Math.round(num(r.x)), y: Math.round(num(r.y)), w: Math.round(num(r.w)), h: Math.round(num(r.h)) };
+
+function cleanShift(s, phase) {
+  const sources = Array.isArray(s?.sources) ? s.sources.slice(0, 10) : [];
+  return {
+    t: num(s?.t),
+    phase,
+    value: num(s?.value),
+    afterInput: Boolean(s?.afterInput),
+    sources: sources.map((x) => ({
+      node: String(x?.node ?? "").split(" > ").slice(-3).map((p) => p.replace(/[^\w:\/\[\]%.#="-]/g, "").slice(0, 80)).join(" > "),
+      interactive: Boolean(x?.interactive),
+      from: box(x?.from),
+      to: box(x?.to),
+    })),
+  };
+}
+
 // CLS as Chrome scores it: the largest session window of shifts without recent
 // input, where shifts are under 1s apart and the window is at most 5s long.
 function cls(shifts) {
@@ -134,7 +153,9 @@ async function measure(browser, config, { name, route, steps }, [widthName, [wid
   const page = await ctx.newPage();
   const shifts = [];
   let phase = "load";
-  await page.exposeFunction("__recordShift", (shift) => shifts.push({ ...shift, phase }));
+  await page.exposeBinding("__recordShift", ({ frame }, shift) => {
+    if (frame === page.mainFrame()) shifts.push(cleanShift(shift, phase));
+  });
   await page.addInitScript(observeShifts, process.env.NO_OUTLINES !== "1");
 
   const cdp = await ctx.newCDPSession(page);
