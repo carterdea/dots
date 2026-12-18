@@ -240,6 +240,7 @@ Some shared skills include a `package.json` for local validation helpers. Any ag
 - `/gh-address-pr-comments` - Watch PR comments and fix valid review feedback
 - `/gh-fix-ci` - Fix first failing CI check
 - `/clean-worktrees` - Audit and clean agent worktrees and gone branches safely
+- `/catch-up` - Catch up on an old thread: drop the work if it is no longer needed, or rebase it and summarize where it stands. Vendored from [t3dotgg/tstack](https://github.com/t3dotgg/tstack/tree/main/skills/catch-up)
 - `/trello-delivery` - Ship a Trello ticket end to end as a reviewable PR (non-Shopify web apps). Requires the `trello-cli` binary from [Scale-Flow/trello-cli](https://github.com/Scale-Flow/trello-cli)
 
 **Code Quality and Review:**
