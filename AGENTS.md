@@ -12,19 +12,16 @@ Personal dotfiles and shared agent skills for macOS.
 - `config/` — ripgrep, gh, ghostty
 - `ssh/` — SSH config
 - `agents/` — shared agent instructions and skills
-  - `AGENTS.md` — installed to Claude, Codex, OpenCode, pi, Antigravity, and other agent configs via symlink
-  - `skills/` — shared user-invocable skills (Agent Skills standard: `SKILL.md` + frontmatter), compatible with Claude Code, Codex CLI, OpenCode, Cursor, and pi
+  - `AGENTS.md` — installed to Claude, Codex, and Antigravity via symlink
+  - `skills/` — shared user-invocable skills (Agent Skills standard: `SKILL.md` + frontmatter), compatible with Claude Code, Codex CLI, and Antigravity
   - `subagents/` — subagent definitions
-- `.opencode/` — OpenCode config examples
 
 ## Install
 
 ```bash
-./install.sh --all          # everything (claude, codex, opencode, cursor, pi, antigravity)
+./install.sh --all          # everything (claude, codex, antigravity)
 ./install.sh --claude       # just Claude Code config
 ./install.sh --codex        # just Codex config
-./install.sh --opencode     # just OpenCode config
-./install.sh --pi           # just pi coding agent config
 ./install.sh --antigravity  # just Antigravity config and skills (~/.gemini)
 ./install.sh --all --dry-run # preview
 ```
@@ -34,5 +31,4 @@ Personal dotfiles and shared agent skills for macOS.
 - Use `--dry-run` before real installs
 - After Claude install, verify: `ls -la ~/.claude/CLAUDE.md`
 - After Codex install, verify: `ls -la ~/.codex/AGENTS.md`
-- After OpenCode install, verify: `ls -la ~/.config/opencode/AGENTS.md`
 - Shell changes need `exec zsh` or a new terminal; `source ~/.zshrc` skips `.zshenv`

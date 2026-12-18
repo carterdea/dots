@@ -42,19 +42,6 @@ setup() {
     [[ "$output" == *".codex"* ]]
 }
 
-@test "install.sh --dry-run --pi-packages shows package installs" {
-    run "$INSTALL_SCRIPT" --dry-run --pi-packages
-    [ "$status" -eq 0 ]
-    [[ "$output" == *"pi-manual-compact"* ]]
-    [[ "$output" == *"pi-autoresearch"* ]]
-}
-
-@test "install.sh --dry-run --pi --pi-packages installs packages once" {
-    run "$INSTALL_SCRIPT" --dry-run --pi --pi-packages
-    [ "$status" -eq 0 ]
-    [ "$(grep -c "pi-manual-compact" <<< "$output")" -eq 1 ]
-}
-
 @test "re-running install does not back up unchanged generated agents" {
     export HOME="$BATS_TEST_TMPDIR/home"
     mkdir -p "$HOME" "$BATS_TEST_TMPDIR/bin"

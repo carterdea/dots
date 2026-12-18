@@ -68,10 +68,6 @@ export PATH="${ASDF_DATA_DIR:-$HOME/.asdf}/shims:$PATH"
 # Load local configuration (API keys, secrets, machine-specific settings)
 [ -f "$HOME/.zshrc.local" ] && source "$HOME/.zshrc.local"
 
-# Pi worktree support
-PI_WORKTREE_SH="$HOME/.pi/agent/git/github.com/carterdea/pi-worktrees/shell/pi.zsh"
-[ -f "$PI_WORKTREE_SH" ] && source "$PI_WORKTREE_SH"
-
 # dcg: warn if hook was silently removed from Claude Code settings
 if command -v dcg &>/dev/null && command -v jq &>/dev/null; then
   (
