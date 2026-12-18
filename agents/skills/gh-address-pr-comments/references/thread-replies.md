@@ -1,6 +1,6 @@
 # Reply and resolve
 
-When asked to address comments or babysit a PR, reply autonomously on known bot threads and Carter's own threads. For other humans' threads, or threads another human has joined, fix valid code issues but draft the reply and leave resolution pending until Carter approves the wording and closure. Do not let a bot-owned opening comment override later human participation.
+When asked to address PR comments, reply autonomously on known bot threads and Carter's own threads. For other humans' threads, or threads another human has joined, fix valid code issues but draft the reply and leave resolution pending until Carter approves the wording and closure. Do not let a bot-owned opening comment override later human participation.
 
 Use the actual executing model identifier from the session; never invent a version. If only the model family is available, use that and say the exact version is unavailable.
 

@@ -30,7 +30,6 @@ agents/
     ├── emil-design-eng/                  # Emil Kowalski's design engineering philosophy
     ├── execute-plan/                     # Work through plan file task-by-task
     ├── frontend/                         # UI build guided by past design feedback
-    ├── babysit-pr/                      # User-only wrapper for PR comments and CI fixes
     ├── gh-address-pr-comments/           # Watch PR review, reply and resolve threads
     ├── gh-fix-ci/                        # Fix first failing CI check
     ├── gh-review-pr/                     # Review GitHub PR
@@ -141,7 +140,6 @@ The core usage guide ships with the installed CLI and always matches its version
 ### GitHub Workflow
 
 - `/gh-review-pr` — Thorough PR review (correctness, tests, risk)
-- `/babysit-pr` — Run PR comment handling and CI fixes together, only when invoked
 - `/gh-address-pr-comments` — Watch PR review, fix feedback, reply and resolve eligible threads
 - `/gh-fix-ci` — Debug and fix first failing CI check
 - `/clean-worktrees` — Audit and clean agent worktrees and gone branches safely
