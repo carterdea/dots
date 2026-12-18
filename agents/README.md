@@ -145,6 +145,9 @@ The core usage guide ships with the installed CLI and always matches its version
 - `/gh-address-pr-comments` — Watch PR review, fix feedback, reply and resolve eligible threads
 - `/gh-fix-ci` — Debug and fix first failing CI check
 - `/clean-worktrees` — Audit and clean agent worktrees and gone branches safely
+- `/catch-up` — Catch up on an old thread: drop the work if it is no longer needed, or rebase it and summarize where it stands. Vendored from [t3dotgg/tstack](https://github.com/t3dotgg/tstack/tree/main/skills/catch-up)
+- `/modernize` — Rebase an old PR and decide whether it should be modernized, reworked, or closed. Vendored from [t3dotgg/tstack](https://github.com/t3dotgg/tstack/tree/main/skills/modernize)
+- `/takeover` — Take over another PR, branch, or agent thread and finish it while keeping the original authors' credit. Vendored from [t3dotgg/tstack](https://github.com/t3dotgg/tstack/tree/main/skills/takeover)
 - `/trello-delivery` — Ship a Trello ticket end to end as a reviewable PR (non-Shopify web apps). Requires the `trello-cli` binary from [Scale-Flow/trello-cli](https://github.com/Scale-Flow/trello-cli)
 
 ### Code Quality and Review
