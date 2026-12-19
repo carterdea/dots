@@ -42,3 +42,7 @@ if command -v dcg &>/dev/null && command -v jq &>/dev/null; then
     fi
   )
 fi
+
+
+# Added by Antigravity CLI installer
+export PATH="/Users/zimmybot/.local/bin:$PATH"

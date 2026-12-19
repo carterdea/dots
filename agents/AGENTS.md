@@ -79,6 +79,7 @@ Lefthook runs the heavy gates on commit and push through a machine-wide queue sh
 - When making technical decisions, weigh quality, simplicity, robustness, scalability, and long-term maintainability above development cost in time or effort
 - If a problem can be solved in a simpler way, propose it
 - Keep it small: small files, small functions, small interfaces — split or extract before a file or API surface grows large
+- Don't add environment variables. Pick one default in code that works everywhere; reserve env vars for secrets and values that truly differ per deployment. When setup seems to need one, change the default or the setup instead
 
 ## Comments
 - Don't write code comments
