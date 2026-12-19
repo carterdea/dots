@@ -151,7 +151,7 @@ fleet up              # upgrade every host
 fleet 'brew bundle'   # or any other command
 ```
 
-Each host needs SSH access without a password (Remote Login on macOS, `tailscale set --ssh` on Linux) and `gh auth login` once so night fetches can authenticate. Omarchy's updater needs passwordless sudo.
+Each host needs SSH access without a password (Remote Login on macOS, `tailscale set --ssh` on Linux) and a GitHub SSH key without a passphrase, since nightly fetches run with no keychain or agent. If that key is not `~/.ssh/id_ed25519`, name it in `~/.ssh/config.local` (`Host github.com` / `IdentityFile ~/.ssh/<key>`). Omarchy's updater needs passwordless sudo.
 
 On Omarchy, install leaves `~/.bashrc`, `~/.bash_profile`, and the ghostty config alone; Omarchy owns them.
 
