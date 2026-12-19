@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -uo pipefail
 
-HOSTS_FILE="${FLEET_HOSTS_FILE:-${XDG_CONFIG_HOME:-$HOME/.config}/fleet/hosts}"
+HOSTS_FILE="${FLEET_HOSTS_FILE:-$HOME/.config/fleet/hosts}"
 
 if [ $# -eq 0 ]; then
     echo "usage: fleet <command> [args...]" >&2
@@ -12,7 +12,9 @@ if [ ! -f "$HOSTS_FILE" ]; then
     exit 64
 fi
 
-remote_command="export PATH=\"\$HOME/.local/bin:\$PATH\"; $*"
+cmd="export PATH=\"\$HOME/.local/bin:\$PATH\"; $*"
+local_host="$(uname -n | cut -d. -f1 | tr '[:upper:]' '[:lower:]')"
+local_user="$(id -un)"
 output_dir="$(mktemp -d)"
 trap 'rm -rf "$output_dir"' EXIT
 
@@ -20,7 +22,12 @@ hosts=()
 pids=()
 while read -r host || [ -n "$host" ]; do
     case "$host" in '' | \#*) continue ;; esac
-    ssh -n -o BatchMode=yes -o ConnectTimeout=10 "$host" "$remote_command" >"$output_dir/${#hosts[@]}" 2>&1 &
+    if [ "$host" = "$local_host" ] || [ "$host" = "$local_user@$local_host" ]; then
+        "${SHELL:-/bin/sh}" -lc "$cmd" </dev/null >"$output_dir/${#hosts[@]}" 2>&1 &
+    else
+        ssh -n -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new \
+            "$host" "exec \"\$SHELL\" -lc $(printf '%q' "$cmd")" >"$output_dir/${#hosts[@]}" 2>&1 &
+    fi
     pids+=("$!")
     hosts+=("$host")
 done <"$HOSTS_FILE"

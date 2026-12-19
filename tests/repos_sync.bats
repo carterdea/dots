@@ -31,6 +31,13 @@ push_upstream_commit() {
     git -C "$SEED" push -q origin main
 }
 
+@test "succeeds when the root has no repos" {
+    export REPOS_SYNC_ROOT="$BATS_TEST_TMPDIR/empty"
+    mkdir "$REPOS_SYNC_ROOT"
+    run "$REPOS_SYNC"
+    [ "$status" -eq 0 ]
+}
+
 @test "fast-forwards a clean checkout of main" {
     push_upstream_commit
     run "$REPOS_SYNC"

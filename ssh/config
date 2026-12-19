@@ -1,3 +1,5 @@
+IgnoreUnknown UseKeychain
+
 Host github.com
   ServerAliveInterval 15
 

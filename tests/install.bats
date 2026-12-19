@@ -52,19 +52,36 @@ setup() {
     ! compgen -G "$HOME/.dotfiles-backup-*"
 }
 
-@test "install.sh --sync adds one nightly cron job on Linux" {
+@test "install.sh --sync enables a nightly systemd user timer on Linux" {
     export HOME="$BATS_TEST_TMPDIR/home"
     shims="$BATS_TEST_TMPDIR/bin"
     mkdir -p "$HOME" "$shims"
     printf '#!/bin/sh\necho Linux\n' > "$shims/uname"
-    printf '#!/bin/sh\nf="%s"\nif [ "$1" = -l ]; then cat "$f"; else cat > "$f"; fi\n' "$BATS_TEST_TMPDIR/crontab" > "$shims/crontab"
-    chmod +x "$shims/uname" "$shims/crontab"
-    echo "@reboot keep-me" > "$BATS_TEST_TMPDIR/crontab"
+    printf '#!/bin/sh\necho "$*" >> "%s"\n' "$BATS_TEST_TMPDIR/systemctl.log" > "$shims/systemctl"
+    chmod +x "$shims/uname" "$shims/systemctl"
 
     PATH="$shims:$PATH" "$INSTALL_SCRIPT" --sync
-    PATH="$shims:$PATH" "$INSTALL_SCRIPT" --sync
 
-    [ "$(grep -c 'bin/repos-sync' "$BATS_TEST_TMPDIR/crontab")" -eq 1 ]
-    grep -q '^0 3 \* \* \* ' "$BATS_TEST_TMPDIR/crontab"
-    grep -qx '@reboot keep-me' "$BATS_TEST_TMPDIR/crontab"
+    units="$HOME/.config/systemd/user"
+    grep -qx "ExecStart=$DOTFILES_DIR/bin/repos-sync" "$units/repos-sync.service"
+    grep -qx 'OnCalendar=\*-\*-\* 03:00:00' "$units/repos-sync.timer"
+    grep -qx -- '--user enable --now repos-sync.timer' "$BATS_TEST_TMPDIR/systemctl.log"
+}
+
+@test "on Omarchy, install leaves the bash and ghostty configs Omarchy owns" {
+    export HOME="$BATS_TEST_TMPDIR/home"
+    shims="$BATS_TEST_TMPDIR/bin"
+    mkdir -p "$HOME/.local/share/omarchy" "$HOME/.config/ghostty" "$shims"
+    printf '#!/bin/sh\necho Linux\n' > "$shims/uname"
+    chmod +x "$shims/uname"
+    echo omarchy > "$HOME/.bashrc"
+    echo omarchy > "$HOME/.config/ghostty/config"
+
+    PATH="$shims:$PATH" "$INSTALL_SCRIPT" --shell --config --no-backup
+
+    [ "$(cat "$HOME/.bashrc")" = omarchy ]
+    [ "$(cat "$HOME/.config/ghostty/config")" = omarchy ]
+    [ -L "$HOME/.zshrc" ]
+    [ -L "$HOME/.local/bin/up" ]
+    [ -L "$HOME/.config/fleet/hosts" ]
 }
