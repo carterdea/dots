@@ -139,7 +139,7 @@ exec zsh
 
 `repos-sync` fast-forwards the default branch of every repo in `~/Sites` to origin. It skips any repo with uncommitted changes on that branch, local commits, or the branch checked out in another worktree, and never stashes, merges, or resets. If `dots` moved, it re-runs `install.sh --all` (override with `REPOS_SYNC_INSTALL_ARGS`).
 
-`install.sh --sync` (part of `--all`) runs it nightly: launchd on macOS, a systemd user timer on Linux. Logs go to `~/.local/state/repos-sync.log`.
+`install.sh --sync` (part of `--all`) runs it nightly: launchd on macOS, a systemd user timer on Linux. Logs go to `~/.local/state/repos-sync.log`. Over ssh on macOS, `repos-sync` starts that launchd job instead of syncing in the ssh session, because only the login session can unlock the keychain and ssh agent that private repos need. It waits for the job and prints its log.
 
 `up` runs `repos-sync`, then upgrades the machine: on macOS `brew bundle` from the Brewfile and `brew upgrade`; on Omarchy `omarchy-update -y`; everywhere `uv tool`, `bun -g`, `gh` extensions, and `claude`. It keeps going past a failed step and exits non-zero at the end. It is manual on purpose; upgrades can break things.
 
