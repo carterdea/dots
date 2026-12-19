@@ -31,6 +31,26 @@ push_upstream_commit() {
     git -C "$SEED" push -q origin main
 }
 
+@test "over ssh on macOS, runs the launchd job in the login session and prints its new log lines" {
+    export HOME="$BATS_TEST_TMPDIR/home" SSH_CONNECTION="10.0.0.1 22 10.0.0.2 22"
+    bin="$HOME/.local/bin"
+    mkdir -p "$bin" "$HOME/.local/state"
+    echo "app: last night" > "$HOME/.local/state/repos-sync.log"
+    printf '#!/bin/sh\necho Darwin\n' > "$bin/uname"
+    cat > "$bin/launchctl" << 'EOF'
+#!/bin/sh
+case "$1" in
+    kickstart) echo "$2" > "$HOME/kicked"; echo "app: updated main" >> "$HOME/.local/state/repos-sync.log" ;;
+    list) [ $# -eq 2 ] || printf -- '-\t3\tcom.dots.repos-sync\n' ;;
+esac
+EOF
+    chmod +x "$bin/uname" "$bin/launchctl"
+    run "$REPOS_SYNC"
+    [ "$status" -eq 3 ]
+    [ "$output" = "app: updated main" ]
+    [ "$(cat "$HOME/kicked")" = "gui/$(id -u)/com.dots.repos-sync" ]
+}
+
 @test "succeeds when the root has no repos" {
     export REPOS_SYNC_ROOT="$BATS_TEST_TMPDIR/empty"
     mkdir "$REPOS_SYNC_ROOT"
