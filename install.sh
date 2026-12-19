@@ -95,7 +95,7 @@ replace_generated() {
 }
 
 is_omarchy() {
-    [[ -d "$HOME/.local/share/omarchy" ]]
+    [[ -d "$HOME/.local/share/omarchy" || -d /usr/share/omarchy ]]
 }
 
 create_symlink() {
@@ -398,8 +398,10 @@ Persistent=true
 WantedBy=timers.target
 EOF
 
-    systemctl --user daemon-reload
-    systemctl --user enable --now repos-sync.timer
+    if ! systemctl --user daemon-reload || ! systemctl --user enable --now repos-sync.timer; then
+        warn "systemd user manager unreachable; enable repos-sync.timer from a login session"
+        return
+    fi
     info "Enabled repos-sync.timer (daily 03:00, log: $log)"
 }
 

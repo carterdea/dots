@@ -18,7 +18,6 @@ if [ "$(uname -s)" = Darwin ]; then
     run brew bundle --file "$DOTS_DIR/Brewfile"
     run brew upgrade
     run brew cleanup
-    has tailscale && run tailscale update --yes
 elif has omarchy-update; then
     run omarchy-update -y
 fi

@@ -9,7 +9,7 @@ setup() {
     export REPOS_SYNC_ROOT="$BATS_TEST_TMPDIR/Sites"
     export REPOS_SYNC_DOTS_DIR="$BATS_TEST_TMPDIR/no-dots"
     mkdir -p "$SHIMS" "$REPOS_SYNC_ROOT"
-    for tool in brew tailscale omarchy-update uv bun gh claude; do
+    for tool in brew omarchy-update uv bun gh claude; do
         printf '#!/bin/sh\necho "%s $*" >> "%s"\n' "$tool" "$LOG" > "$SHIMS/$tool"
         chmod +x "$SHIMS/$tool"
     done
