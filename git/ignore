@@ -33,6 +33,7 @@ __pycache__/
 
 # Claude
 **/.claude/settings.local.json
+**/.claude/.cc-writes/
 
 # Prototype skill harness files
 .prototypes/
