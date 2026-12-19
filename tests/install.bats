@@ -85,3 +85,29 @@ setup() {
     [ -L "$HOME/.local/bin/up" ]
     [ -L "$HOME/.config/fleet/hosts" ]
 }
+
+@test "codex and antigravity load each dots skill once" {
+    export HOME="$BATS_TEST_TMPDIR/home"
+    shims="$BATS_TEST_TMPDIR/bin"
+    mkdir -p "$HOME/.codex/skills/emil-color" "$HOME/.gemini/config/skills" "$shims"
+    printf '#!/bin/sh\n' > "$shims/bun"
+    chmod +x "$shims/bun"
+    echo stale > "$HOME/.codex/skills/emil-color/SKILL.md"
+    ln -s "$DOTFILES_DIR/agents/skills/dogfood" "$HOME/.codex/skills/dogfood"
+    ln -s "$DOTFILES_DIR/agents/skills/emil-color" "$HOME/.gemini/config/skills/emil-color"
+    ln -s /elsewhere/omarchy "$HOME/.codex/skills/omarchy"
+
+    PATH="$shims:$PATH" "$INSTALL_SCRIPT" --codex --antigravity
+
+    [ -L "$HOME/.agents/skills/emil-color" ]
+    [ ! -e "$HOME/.agents/skills/skill-creator" ]
+    [ ! -e "$HOME/.agents/skills/codex-review" ]
+    [ ! -e "$HOME/.codex/skills/emil-color" ]
+    [ ! -L "$HOME/.codex/skills/dogfood" ]
+    [ -L "$HOME/.codex/skills/omarchy" ]
+    grep -qx stale "$HOME"/.dotfiles-backup-*/emil-color/SKILL.md
+    [ ! -L "$HOME/.gemini/config/skills/emil-color" ]
+    [ -L "$HOME/.gemini/config/skills/codex-review" ]
+    [ -L "$HOME/.gemini/config/skills/skill-creator" ]
+    [ ! -e "$HOME/.gemini/config/skills/gemini-review" ]
+}

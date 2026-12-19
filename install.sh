@@ -53,7 +53,7 @@ OPTIONS:
     --sync          Schedule nightly bin/repos-sync (launchd on macOS, systemd timer on Linux)
     --claude        Install skills to Claude Code (~/.claude)
     --codex         Install skills (~/.agents) and subagents (~/.codex/agents) to Codex
-    --antigravity   Install AGENTS.md and skills to Antigravity (~/.gemini)
+    --antigravity   Install AGENTS.md and skills for Antigravity (~/.gemini, ~/.agents/skills)
     --no-backup     Skip backing up existing files
     --dry-run       Show what would be done without making changes
     -h, --help      Show this help message
@@ -199,6 +199,39 @@ remove_skipped_skill_symlinks() {
         else
             rm "$target"
             info "Removed skipped skill symlink: $target"
+        fi
+    done
+}
+
+CODEX_SKIP_SKILLS=("codex-computer-use" "codex-review" "skill-creator")
+
+is_codex_skipped() {
+    [[ " ${CODEX_SKIP_SKILLS[*]} " == *" $1 "* ]]
+}
+
+remove_codex_skill_copy() {
+    local target="$HOME/.codex/skills/$1"
+    [[ -e "$target" || -L "$target" ]] || return 0
+    if [[ "$DRY_RUN" == true ]]; then
+        info "[DRY RUN] Would remove duplicate Codex skill: $target"
+        return
+    fi
+    backup_file "$target"
+    rm -rf "$target"
+    info "Removed duplicate Codex skill: $target"
+}
+
+install_shared_skills() {
+    remove_deprecated_skill_symlinks "$HOME/.agents/skills"
+    remove_deprecated_skill_symlinks "$HOME/.codex/skills"
+    for skill_dir in "$DOTFILES_DIR/agents/skills"/*/; do
+        local skill_name
+        skill_name="$(basename "$skill_dir")"
+        if is_codex_skipped "$skill_name"; then
+            remove_skipped_skill_symlinks "$HOME/.agents/skills" "$skill_name"
+        else
+            create_symlink "${skill_dir%/}" "$HOME/.agents/skills/$skill_name"
+            remove_codex_skill_copy "$skill_name"
         fi
     done
 }
@@ -487,20 +520,7 @@ install_codex() {
         fi
     fi
 
-    # Install skills (skip skills meant for other agents)
-    # Antigravity also reads ~/.agents/skills; install_antigravity hides gemini-review there
-    local CODEX_SKIP_SKILLS=("codex-computer-use" "codex-review")
-    remove_deprecated_skill_symlinks "$HOME/.agents/skills"
-    if [[ -d "$DOTFILES_DIR/agents/skills" ]]; then
-        for skill_dir in "$DOTFILES_DIR/agents/skills"/*; do
-            local skill_name
-            skill_name="$(basename "$skill_dir")"
-            if [[ -d "$skill_dir" ]] && [[ "$skill_name" != ".gitkeep" ]] && [[ " ${CODEX_SKIP_SKILLS[*]} " != *" $skill_name "* ]]; then
-                create_symlink "$skill_dir" "$HOME/.agents/skills/$skill_name"
-            fi
-        done
-    fi
-    remove_skipped_skill_symlinks "$HOME/.agents/skills" "${CODEX_SKIP_SKILLS[@]}"
+    install_shared_skills
 
     remove_deprecated_subagents "$HOME/.codex/agents" "toml"
     install_codex_agents
@@ -577,14 +597,17 @@ install_antigravity() {
     create_symlink "$DOTFILES_DIR/agents/AGENTS.md" "$HOME/.gemini/AGENTS.md"
     create_symlink "$DOTFILES_DIR/agents/antigravity/skills.json" "$HOME/.gemini/config/skills.json"
 
-    # skills.json hides gemini-review from the copy --codex puts in ~/.agents/skills
-    local ANTIGRAVITY_SKIP_SKILLS=("gemini-review")
+    # Antigravity reads ~/.agents/skills, so only the skills Codex skips go in its own folder.
+    # skills.json hides gemini-review.
+    install_shared_skills
     remove_deprecated_skill_symlinks "$HOME/.gemini/config/skills"
-    for skill_dir in "$DOTFILES_DIR/agents/skills"/*; do
+    for skill_dir in "$DOTFILES_DIR/agents/skills"/*/; do
         local skill_name
         skill_name="$(basename "$skill_dir")"
-        if [[ -d "$skill_dir" ]] && [[ " ${ANTIGRAVITY_SKIP_SKILLS[*]} " != *" $skill_name "* ]]; then
-            create_symlink "$skill_dir" "$HOME/.gemini/config/skills/$skill_name"
+        if is_codex_skipped "$skill_name"; then
+            create_symlink "${skill_dir%/}" "$HOME/.gemini/config/skills/$skill_name"
+        else
+            remove_skipped_skill_symlinks "$HOME/.gemini/config/skills" "$skill_name"
         fi
     done
 }
