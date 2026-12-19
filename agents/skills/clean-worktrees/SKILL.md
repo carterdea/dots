@@ -100,6 +100,7 @@ Add `--apply` for the scheduled daily pass. It waits 24 hours after container ex
 - Find private backups under `~/.docker-sandbox-backups/eve/`. Each archive contains added and modified files from Docker's writable layer. Its manifest contains the structured Docker Engine change list, including deletions, and the SHA-256 digest. Keep these files private. Review old backups manually before discarding them.
 - Before deleting a container, the script compares changed file contents against the backup and rechecks ownership across the current Git worktrees. Each Docker export has a ten-minute deadline. A timeout leaves the container in place.
 - The container archive excludes host files. Preserve important ignored checkout data, including local workflow history, separately before worktree removal. A failed backup or changed session blocks removal. Never substitute a global Docker prune.
+- For other Docker leftovers, such as Compose and portless stacks from merged or deleted checkouts, unused images and orphaned anonymous volumes, run the `clean-docker` skill after worktree cleanup.
 
 ## Nightly storage maintenance on the Mac mini
 

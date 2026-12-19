@@ -243,6 +243,7 @@ Some shared skills include a `package.json` for local validation helpers. Any ag
 - `/gh-address-pr-comments` - Watch PR comments and fix valid review feedback
 - `/gh-fix-ci` - Fix first failing CI check
 - `/clean-worktrees` - Audit and clean agent worktrees and gone branches safely
+- `/clean-docker` - Remove Docker containers, images and anonymous volumes left by deleted or merged checkouts
 - `/catch-up` - Catch up on an old thread: drop the work if it is no longer needed, or rebase it and summarize where it stands. Vendored from [t3dotgg/tstack](https://github.com/t3dotgg/tstack/tree/main/skills/catch-up)
 - `/modernize` - Rebase an old PR and decide whether it should be modernized, reworked, or closed. Vendored from [t3dotgg/tstack](https://github.com/t3dotgg/tstack/tree/main/skills/modernize)
 - `/takeover` - Take over another PR, branch, or agent thread and finish it while keeping the original authors' credit. Vendored from [t3dotgg/tstack](https://github.com/t3dotgg/tstack/tree/main/skills/takeover)
