@@ -20,11 +20,10 @@ os() {
     chmod +x "$SHIMS/uname"
 }
 
-@test "on macOS installs the Brewfile, upgrades brew, then global tools" {
+@test "on macOS upgrades brew, then global tools" {
     os Darwin
     run env PATH="$SHIMS:/usr/bin:/bin" "$UP"
     [ "$status" -eq 0 ]
-    grep -qx "brew bundle --file $DOTS/Brewfile" "$LOG"
     grep -qx "brew upgrade" "$LOG"
     grep -qx "bun update -g" "$LOG"
     ! grep -q omarchy-update "$LOG"

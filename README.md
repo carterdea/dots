@@ -141,7 +141,7 @@ exec zsh
 
 `install.sh --sync` (part of `--all`) runs it nightly: launchd on macOS, a systemd user timer on Linux. Logs go to `~/.local/state/repos-sync.log`.
 
-`up` runs `repos-sync`, then upgrades the machine: on macOS `brew bundle` from the Brewfile and `brew upgrade`; on Omarchy `omarchy-update -y`; everywhere `uv tool`, `bun -g`, `gh` extensions, and `claude`. It keeps going past a failed step and exits non-zero at the end. It is manual on purpose; upgrades can break things.
+`up` runs `repos-sync`, then upgrades the machine: on macOS `brew upgrade` (it does not install new Brewfile entries; run `brew bundle` for that); on Omarchy `omarchy-update -y`; everywhere `uv tool`, `bun -g`, `gh` extensions, and `claude`. It keeps going past a failed step and exits non-zero at the end. It is manual on purpose; upgrades can break things.
 
 `fleet` runs a command in a login shell on every host in `config/fleet/hosts` (linked to `~/.config/fleet/hosts`). The host it runs on executes locally; the rest go over ssh.
 
@@ -151,7 +151,7 @@ fleet up              # upgrade every host
 fleet 'brew bundle'   # or any other command
 ```
 
-Each host needs SSH access without a password (Remote Login on macOS, `tailscale set --ssh` on Linux) and `gh auth login` once so night fetches can authenticate. Omarchy's updater needs passwordless sudo.
+Each host needs SSH access without a password (Remote Login on macOS, `tailscale set --ssh` on Linux) and a GitHub SSH key without a passphrase, since nightly fetches run with no keychain or agent. If that key is not `~/.ssh/id_ed25519`, name it in `~/.ssh/config.local` (`Host github.com` / `IdentityFile ~/.ssh/<key>`). Omarchy's updater needs passwordless sudo.
 
 On Omarchy, install leaves `~/.bashrc`, `~/.bash_profile`, and the ghostty config alone; Omarchy owns them.
 

@@ -1,4 +1,5 @@
 IgnoreUnknown UseKeychain
+Include ~/.ssh/config.local
 
 Host github.com
   ServerAliveInterval 15
