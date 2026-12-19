@@ -15,8 +15,7 @@ still belongs.
 - Use a disposable worktree if the active checkout is dirty or in use.
 - Modernizing authorizes rebasing and updating the PR branch with
   `--force-with-lease` against the pre-rebase head SHA only. Never merge,
-  close, retarget, or post unasked PR comments (`leaving-pr-comments` if
-  asked).
+  close, retarget, or post unasked PR comments.
 
 ## Check intent and drift
 

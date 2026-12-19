@@ -11,7 +11,7 @@ clear it out if the work is no longer needed.
 A "catch up" request authorizes closing this thread's own PRs/issues, posting
 the teammate handoff comment, rebasing with `--force-with-lease`, cleaning up
 task-started resources, and settling on Drop. Never merge or close a teammate's
-PR. Use `leaving-pr-comments` for every GitHub comment.
+PR.
 
 ## 1. Check if the work is still needed
 

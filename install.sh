@@ -170,6 +170,7 @@ remove_deprecated_skill_symlinks() {
         "remove-animations"
         "review-animations"
         "gh-commit"
+        "babysit-pr"
     )
 
     for skill_name in "${deprecated_skills[@]}"; do
