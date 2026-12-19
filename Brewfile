@@ -3,7 +3,6 @@ tap "cloudflare/cloudflare"
 tap "elastic/tap"
 tap "hashicorp/tap"
 tap "heroku/brew"
-tap "homebrew/services"
 tap "ngrok/ngrok"
 tap "oven-sh/bun"
 tap "pleaseai/tap"
@@ -67,9 +66,6 @@ brew "git-filter-repo"
 # Database tools
 brew "goose"
 
-# AI/API tools
-brew "gemini-cli"
-
 # Build tools
 brew "xcodegen"
 
@@ -84,7 +80,6 @@ brew "withgraphite/tap/graphite"
 brew "telnet"
 
 # Casks
-cask "chromedriver"
 cask "ngrok"
 
 # VSCode/Cursor extensions

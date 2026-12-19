@@ -141,7 +141,7 @@ exec zsh
 
 `install.sh --sync` (part of `--all`) runs it nightly: launchd on macOS, a systemd user timer on Linux. Logs go to `~/.local/state/repos-sync.log`.
 
-`up` runs `repos-sync`, then upgrades the machine: on macOS `brew bundle` from the Brewfile and `brew upgrade`; on Omarchy `omarchy-update -y`; everywhere `uv tool`, `bun -g`, `gh` extensions, and `claude`. It keeps going past a failed step and exits non-zero at the end. It is manual on purpose; upgrades can break things.
+`up` runs `repos-sync`, then upgrades the machine: on macOS `brew upgrade` (it does not install new Brewfile entries; run `brew bundle` for that); on Omarchy `omarchy-update -y`; everywhere `uv tool`, `bun -g`, `gh` extensions, and `claude`. It keeps going past a failed step and exits non-zero at the end. It is manual on purpose; upgrades can break things.
 
 `fleet` runs a command in a login shell on every host in `config/fleet/hosts` (linked to `~/.config/fleet/hosts`). The host it runs on executes locally; the rest go over ssh.
 
