@@ -85,3 +85,38 @@ setup() {
     [ -L "$HOME/.local/bin/up" ]
     [ -L "$HOME/.config/fleet/hosts" ]
 }
+
+skill_names() {
+    local dir path
+    for dir in "$@"; do
+        for path in "$dir"/*; do
+            if [ -e "$path" ] || [ -L "$path" ]; then
+                basename "$path"
+            fi
+        done
+    done
+}
+
+@test "codex and antigravity see each skill at most once, and every dots skill reaches one of them" {
+    export HOME="$BATS_TEST_TMPDIR/home"
+    shims="$BATS_TEST_TMPDIR/bin"
+    mkdir -p "$HOME/.codex/skills/emil-color" "$HOME/.codex/skills/.system/skill-creator" "$HOME/.gemini/config/skills" "$shims"
+    printf '#!/bin/sh\n' > "$shims/bun"
+    chmod +x "$shims/bun"
+    echo stale > "$HOME/.codex/skills/emil-color/SKILL.md"
+    ln -s "$DOTFILES_DIR/agents/skills/dogfood" "$HOME/.codex/skills/dogfood"
+    ln -s "$DOTFILES_DIR/agents/skills/emil-color" "$HOME/.gemini/config/skills/emil-color"
+
+    PATH="$shims:$PATH" "$INSTALL_SCRIPT" --codex --antigravity
+
+    excluded="$(sed -n 's/.*"exclude": *\[\(.*\)\].*/\1/p' "$HOME/.gemini/config/skills.json" | tr -d '" ' | tr ',' '\n')"
+    codex="$(skill_names "$HOME/.codex/skills" "$HOME/.codex/skills/.system" "$HOME/.agents/skills")"
+    antigravity="$(skill_names "$HOME/.gemini/config/skills"; skill_names "$HOME/.agents/skills" | grep -vxF "$excluded")"
+
+    [ -z "$(sort <<< "$codex" | uniq -d)" ]
+    [ -z "$(sort <<< "$antigravity" | uniq -d)" ]
+    for skill in "$DOTFILES_DIR"/agents/skills/*/; do
+        grep -qxF "$(basename "$skill")" <<< "$codex"$'\n'"$antigravity"
+    done
+    grep -qx stale "$HOME"/.dotfiles-backup-*/emil-color/SKILL.md
+}

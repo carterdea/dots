@@ -22,7 +22,7 @@ Personal dotfiles and shared agent skills for macOS.
 ./install.sh --all          # everything (claude, codex, antigravity)
 ./install.sh --claude       # just Claude Code config
 ./install.sh --codex        # just Codex config
-./install.sh --antigravity  # just Antigravity config and skills (~/.gemini)
+./install.sh --antigravity  # just Antigravity config and skills (~/.gemini, ~/.agents/skills)
 ./install.sh --all --dry-run # preview
 ```
 
