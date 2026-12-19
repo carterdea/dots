@@ -151,7 +151,10 @@ fleet up              # upgrade every host
 fleet 'brew bundle'   # or any other command
 ```
 
-Each host needs SSH access without a password (Remote Login on macOS, `tailscale set --ssh` on Linux) and `gh auth login` once so night fetches can authenticate. Omarchy's updater needs passwordless sudo.
+Each host needs SSH from every other host with no prompt, and `gh auth login` once so night fetches can authenticate. Omarchy's updater needs passwordless sudo.
+
+- macOS: turn on Remote Login and add each other host's public key to `~/.ssh/authorized_keys`. The key ssh offers must work unattended: no passphrase, or already loaded in the agent.
+- Linux: `tailscale set --ssh`, and the tailnet policy's `ssh` rule needs `"action": "accept"`. With `"check"`, each connection waits for a browser login and `fleet` hangs until it times out.
 
 On Omarchy, install leaves `~/.bashrc`, `~/.bash_profile`, and the ghostty config alone; Omarchy owns them.
 
