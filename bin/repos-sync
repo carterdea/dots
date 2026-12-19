@@ -57,6 +57,23 @@ if [ "${1:-}" = "--repo" ]; then
     exit "$status"
 fi
 
+LAUNCHD_LABEL="com.dots.repos-sync"
+
+run_in_login_session() {
+    local log="$HOME/.local/state/repos-sync.log" start row
+    start="$(wc -l <"$log" 2>/dev/null || echo 0)"
+    launchctl kickstart "gui/$(id -u)/$LAUNCHD_LABEL" >/dev/null || exit 1
+    until row="$(launchctl list | awk -v label="$LAUNCHD_LABEL" '$3 == label')" && [ "${row%%[[:space:]]*}" = "-" ]; do
+        sleep 2
+    done
+    tail -n "+$((start + 1))" "$log"
+    exit "$(awk '{print $2}' <<<"$row")"
+}
+
+if [ -n "${SSH_CONNECTION:-}" ] && [ "$(uname -s)" = Darwin ] && launchctl list "$LAUNCHD_LABEL" >/dev/null 2>&1; then
+    run_in_login_session
+fi
+
 dots_before="$(git -C "$DOTS_DIR" rev-parse HEAD 2>/dev/null)"
 status=0
 for git_dir in "$ROOT"/*/.git; do
