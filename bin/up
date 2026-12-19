@@ -17,7 +17,6 @@ run "$DOTS_DIR/bin/repos-sync"
 
 if [ "$(uname -s)" = Darwin ]; then
     run brew update
-    run brew bundle --file "$DOTS_DIR/Brewfile"
     run brew upgrade
     run brew cleanup
 elif has omarchy-update; then
