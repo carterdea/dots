@@ -91,7 +91,7 @@ if command -v dcg &>/dev/null && command -v jq &>/dev/null; then
 fi
 
 # bun completions
-[ -s "/Users/carterdeangelis/.bun/_bun" ] && source "/Users/carterdeangelis/.bun/_bun"
+[ -s "$HOME/.bun/_bun" ] && source "$HOME/.bun/_bun"
 
 # pnpm
 export PNPM_HOME="$HOME/Library/pnpm"
@@ -103,4 +103,4 @@ esac
 
 
 # Added by Antigravity CLI installer
-export PATH="/Users/zimmybot/.local/bin:$PATH"
+export PATH="$HOME/.local/bin:$PATH"
