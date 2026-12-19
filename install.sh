@@ -306,14 +306,8 @@ install_git() {
     create_symlink "$DOTFILES_DIR/git/.gitconfig" "$HOME/.gitconfig"
     create_symlink "$DOTFILES_DIR/git/ignore" "$HOME/.config/git/ignore"
 
-    # Create local gitconfig if it doesn't exist
-    if [[ ! -f "$HOME/.gitconfig.local" ]]; then
-        if [[ "$DRY_RUN" == false ]]; then
-            cp "$DOTFILES_DIR/git/.gitconfig.local.example" "$HOME/.gitconfig.local"
-            warn "Created ~/.gitconfig.local - please edit with your name and email"
-        else
-            info "[DRY RUN] Would create ~/.gitconfig.local from example"
-        fi
+    if ! git config --get user.email >/dev/null; then
+        warn "Set your git name and email in ~/.gitconfig.local (see git/.gitconfig.local.example)"
     fi
 }
 
@@ -712,7 +706,6 @@ if [[ "$DRY_RUN" == false ]]; then
     if [[ "$BACKUP" == true ]] && [[ -d "$BACKUP_DIR" ]]; then
         info "Backups saved to: $BACKUP_DIR"
     fi
-    warn "Don't forget to edit ~/.gitconfig.local with your name and email!"
 else
     info "Dry run complete - no changes were made"
 fi

@@ -52,6 +52,18 @@ setup() {
     ! compgen -G "$HOME/.dotfiles-backup-*"
 }
 
+@test "install keeps the git identity a machine already has" {
+    export HOME="$BATS_TEST_TMPDIR/home"
+    unset XDG_CONFIG_HOME GIT_CONFIG_GLOBAL GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL
+    mkdir -p "$HOME/.config/git"
+    printf '[user]\n\tname = Real Name\n\temail = real@example.org\n' > "$HOME/.config/git/config"
+
+    "$INSTALL_SCRIPT" --git
+
+    [ "$(git config user.email)" = real@example.org ]
+    [ "$(git config user.name)" = "Real Name" ]
+}
+
 @test "install.sh --sync enables a nightly systemd user timer on Linux" {
     export HOME="$BATS_TEST_TMPDIR/home"
     shims="$BATS_TEST_TMPDIR/bin"
