@@ -12,7 +12,8 @@ if [ ! -f "$HOSTS_FILE" ]; then
     exit 64
 fi
 
-remote_command="export PATH=\"\$HOME/.local/bin:\$PATH\"; $*"
+cmd="$*"
+local_host="$(hostname -s | tr '[:upper:]' '[:lower:]')"
 output_dir="$(mktemp -d)"
 trap 'rm -rf "$output_dir"' EXIT
 
@@ -20,7 +21,12 @@ hosts=()
 pids=()
 while read -r host || [ -n "$host" ]; do
     case "$host" in '' | \#*) continue ;; esac
-    ssh -n -o BatchMode=yes -o ConnectTimeout=10 "$host" "$remote_command" >"$output_dir/${#hosts[@]}" 2>&1 &
+    if [ "${host#*@}" = "$local_host" ]; then
+        "${SHELL:-/bin/sh}" -lc "$cmd" </dev/null >"$output_dir/${#hosts[@]}" 2>&1 &
+    else
+        ssh -n -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new \
+            "$host" "exec \"\$SHELL\" -lc $(printf '%q' "$cmd")" >"$output_dir/${#hosts[@]}" 2>&1 &
+    fi
     pids+=("$!")
     hosts+=("$host")
 done <"$HOSTS_FILE"

@@ -50,7 +50,7 @@ OPTIONS:
     --git           Install git configurations
     --config        Install tool configs (ripgrep, gh, ghostty)
     --ssh           Install SSH config
-    --sync          Schedule nightly bin/repos-sync (launchd on macOS, cron on Linux)
+    --sync          Schedule nightly bin/repos-sync (launchd on macOS, systemd timer on Linux)
     --claude        Install skills to Claude Code (~/.claude)
     --codex         Install skills (~/.agents) and subagents (~/.codex/agents) to Codex
     --antigravity   Install AGENTS.md and skills to Antigravity (~/.gemini)
@@ -76,7 +76,7 @@ backup_file() {
             if [[ "$DRY_RUN" == true ]]; then
                 info "[DRY RUN] Would backup: $file -> $backup_path"
             else
-                cp -r "$file" "$backup_path"
+                cp -R "$file" "$backup_path"
                 info "Backed up: $file -> $backup_path"
             fi
         fi
@@ -92,6 +92,10 @@ replace_generated() {
     fi
     backup_file "$dest"
     mv -f "$tmp" "$dest"
+}
+
+is_omarchy() {
+    [[ -d "$HOME/.local/share/omarchy" ]]
 }
 
 create_symlink() {
@@ -249,8 +253,12 @@ install_shell() {
     create_symlink "$DOTFILES_DIR/shell/.zshenv" "$HOME/.zshenv"
     create_symlink "$DOTFILES_DIR/shell/.zshrc" "$HOME/.zshrc"
     create_symlink "$DOTFILES_DIR/shell/.zprofile" "$HOME/.zprofile"
-    create_symlink "$DOTFILES_DIR/shell/.bashrc" "$HOME/.bashrc"
-    create_symlink "$DOTFILES_DIR/shell/.bash_profile" "$HOME/.bash_profile"
+    if is_omarchy; then
+        info "Omarchy owns ~/.bashrc and ~/.bash_profile; leaving them"
+    else
+        create_symlink "$DOTFILES_DIR/shell/.bashrc" "$HOME/.bashrc"
+        create_symlink "$DOTFILES_DIR/shell/.bash_profile" "$HOME/.bash_profile"
+    fi
 
     info "Installing bin scripts..."
     local script
@@ -280,9 +288,10 @@ install_config() {
     create_symlink "$DOTFILES_DIR/config/.ripgreprc" "$HOME/.ripgreprc"
     create_symlink "$DOTFILES_DIR/config/gh" "$HOME/.config/gh"
     create_symlink "$DOTFILES_DIR/config/dcg/config.toml" "$HOME/.config/dcg/config.toml"
+    create_symlink "$DOTFILES_DIR/config/fleet/hosts" "$HOME/.config/fleet/hosts"
     if [[ "$(uname -s)" == Darwin ]]; then
         create_symlink "$DOTFILES_DIR/config/ghostty/config" "$HOME/Library/Application Support/com.mitchellh.ghostty/config"
-    else
+    elif ! is_omarchy; then
         create_symlink "$DOTFILES_DIR/config/ghostty/config" "$HOME/.config/ghostty/config"
     fi
 }
@@ -293,7 +302,7 @@ install_sync() {
     if [[ "$(uname -s)" == Darwin ]]; then
         install_sync_launchd "$log"
     else
-        install_sync_cron "$log"
+        install_sync_systemd "$log"
     fi
 }
 
@@ -352,30 +361,46 @@ EOF
     fi
 }
 
-install_sync_cron() {
+install_sync_systemd() {
     local log=$1
-    local job="$DOTFILES_DIR/bin/repos-sync"
-    local line="0 3 * * * \"$job\" >> \"$log\" 2>&1"
+    local dir="$HOME/.config/systemd/user"
 
-    if ! command -v crontab >/dev/null 2>&1; then
-        warn "crontab not found; skipping nightly repos-sync"
-        return
-    fi
-
-    local current
-    current="$(crontab -l 2>/dev/null || true)"
-    if grep -qxF "$line" <<< "$current"; then
+    if ! command -v systemctl >/dev/null 2>&1; then
+        warn "systemctl not found; skipping nightly repos-sync"
         return
     fi
 
     if [[ "$DRY_RUN" == true ]]; then
-        info "[DRY RUN] Would add cron job: $line"
+        info "[DRY RUN] Would write $dir/repos-sync.{service,timer} (daily 03:00) and enable it"
         return
     fi
 
-    mkdir -p "$(dirname "$log")"
-    { grep -vF "/bin/repos-sync\"" <<< "$current" || true; echo "$line"; } | grep -v '^$' | crontab -
-    info "Added cron job: $line"
+    mkdir -p "$dir" "$(dirname "$log")"
+    cat > "$dir/repos-sync.service" << EOF
+[Unit]
+Description=Fast-forward repos in ~/Sites
+
+[Service]
+Type=oneshot
+ExecStart=$DOTFILES_DIR/bin/repos-sync
+StandardOutput=append:$log
+StandardError=append:$log
+EOF
+    cat > "$dir/repos-sync.timer" << EOF
+[Unit]
+Description=Nightly repos-sync
+
+[Timer]
+OnCalendar=*-*-* 03:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+
+    systemctl --user daemon-reload
+    systemctl --user enable --now repos-sync.timer
+    info "Enabled repos-sync.timer (daily 03:00, log: $log)"
 }
 
 install_ssh() {

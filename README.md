@@ -90,7 +90,7 @@ cd ~/dots
 - `--git` - Install git configurations
 - `--config` - Install tool configs (ripgrep, gh, ghostty)
 - `--ssh` - Install SSH config
-- `--sync` - Schedule nightly `repos-sync` at 03:00 (launchd on macOS, cron on Linux)
+- `--sync` - Schedule nightly `repos-sync` at 03:00 (launchd on macOS, systemd timer on Linux)
 - `--claude` - Install skills to Claude Code (~/.claude)
 - `--codex` / `--openai` - Install skills to Codex (~/.agents)
 - `--antigravity` - Install AGENTS.md and skills to Antigravity (~/.gemini)
@@ -139,16 +139,21 @@ exec zsh
 
 `repos-sync` fast-forwards the default branch of every repo in `~/Sites` to origin. It skips any repo with uncommitted changes on that branch, local commits, or the branch checked out in another worktree, and never stashes, merges, or resets. If `dots` moved, it re-runs `install.sh --all` (override with `REPOS_SYNC_INSTALL_ARGS`).
 
-`install.sh --sync` (part of `--all`) runs it nightly. Logs go to `~/.local/state/repos-sync.log`.
+`install.sh --sync` (part of `--all`) runs it nightly: launchd on macOS, a systemd user timer on Linux. Logs go to `~/.local/state/repos-sync.log`.
 
-To push now instead of waiting for the night run, list one ssh host per line in `~/.config/fleet/hosts` and run:
+`up` runs `repos-sync`, then upgrades the machine: on macOS `brew bundle` from the Brewfile, `brew upgrade`, and `tailscale update`; on Omarchy `omarchy-update -y`; everywhere `uv tool`, `bun -g`, `gh` extensions, and `claude`. It keeps going past a failed step and exits non-zero at the end. It is manual on purpose; upgrades can break things.
+
+`fleet` runs a command in a login shell on every host in `config/fleet/hosts` (linked to `~/.config/fleet/hosts`). The host it runs on executes locally; the rest go over ssh.
 
 ```bash
 fleet repos-sync      # sync every host now
+fleet up              # upgrade every host
 fleet 'brew bundle'   # or any other command
 ```
 
-Each host needs SSH access without a password (Remote Login on macOS, `tailscale set --ssh` on Linux) and `gh auth login` once so night fetches can authenticate.
+Each host needs SSH access without a password (Remote Login on macOS, `tailscale set --ssh` on Linux) and `gh auth login` once so night fetches can authenticate. Omarchy's updater needs passwordless sudo.
+
+On Omarchy, install leaves `~/.bashrc`, `~/.bash_profile`, and the ghostty config alone; Omarchy owns them.
 
 ## Brewfile
 

@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+DOTS_DIR="$(dirname "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")")"
+status=0
+
+has() { command -v "$1" >/dev/null 2>&1; }
+
+run() {
+    echo "== $*"
+    "$@" || { echo "failed: $*"; status=1; }
+}
+
+run "$DOTS_DIR/bin/repos-sync"
+
+if [ "$(uname -s)" = Darwin ]; then
+    run brew update
+    run brew bundle --file "$DOTS_DIR/Brewfile"
+    run brew upgrade
+    run brew cleanup
+    has tailscale && run tailscale update --yes
+elif has omarchy-update; then
+    run omarchy-update -y
+fi
+
+has uv && run uv tool upgrade --all
+has bun && run bun update -g
+has gh && run gh extension upgrade --all
+has claude && run claude update
+
+exit "$status"

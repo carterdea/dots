@@ -13,6 +13,16 @@ HOST=$host sh -c "$arg"
 SH
     chmod +x "$BATS_TEST_TMPDIR/bin/ssh"
     export PATH="$BATS_TEST_TMPDIR/bin:$PATH"
+    export SHELL=/bin/sh
+}
+
+@test "runs the command for the local host without ssh" {
+    local_host="$(hostname -s | tr '[:upper:]' '[:lower:]')"
+    printf 'me@%s\n' "$local_host" > "$FLEET_HOSTS_FILE"
+    printf '#!/bin/sh\nexit 99\n' > "$BATS_TEST_TMPDIR/bin/ssh"
+    run "$FLEET" 'echo local'
+    [ "$status" -eq 0 ]
+    [ "$output" = "== me@$local_host"$'\n'"local" ]
 }
 
 @test "runs the command on every host in file order" {
