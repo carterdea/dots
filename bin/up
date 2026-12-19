@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -uo pipefail
 
+export PATH="$PATH:$HOME/.local/bin:$HOME/.local/share/omarchy/bin:$HOME/.bun/bin:/opt/homebrew/bin"
+
 DOTS_DIR="$(dirname "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")")"
 status=0
 

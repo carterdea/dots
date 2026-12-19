@@ -19,7 +19,7 @@ SH
 }
 
 @test "runs the command for the local host without ssh" {
-    local_host="$(hostname -s | tr '[:upper:]' '[:lower:]')"
+    local_host="$(uname -n | cut -d. -f1 | tr '[:upper:]' '[:lower:]')"
     printf '%s@%s\n' "$(id -un)" "$local_host" > "$FLEET_HOSTS_FILE"
     printf '#!/bin/sh\nexit 99\n' > "$BATS_TEST_TMPDIR/bin/ssh"
     run "$FLEET" 'echo local'
@@ -28,7 +28,7 @@ SH
 }
 
 @test "uses ssh for this machine under another user" {
-    local_host="$(hostname -s | tr '[:upper:]' '[:lower:]')"
+    local_host="$(uname -n | cut -d. -f1 | tr '[:upper:]' '[:lower:]')"
     printf 'someone-else@%s\n' "$local_host" > "$FLEET_HOSTS_FILE"
     run "$FLEET" 'echo "via $HOST"'
     [ "$status" -eq 0 ]

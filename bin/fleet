@@ -13,7 +13,7 @@ if [ ! -f "$HOSTS_FILE" ]; then
 fi
 
 cmd="export PATH=\"\$HOME/.local/bin:\$PATH\"; $*"
-local_host="$(hostname -s | tr '[:upper:]' '[:lower:]')"
+local_host="$(uname -n | cut -d. -f1 | tr '[:upper:]' '[:lower:]')"
 local_user="$(id -un)"
 output_dir="$(mktemp -d)"
 trap 'rm -rf "$output_dir"' EXIT
