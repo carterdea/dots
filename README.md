@@ -101,11 +101,7 @@ cd ~/dots
 
 ### Git Configuration
 
-Edit `~/.gitconfig.local` with your personal information:
-
-```bash
-cursor ~/.gitconfig.local
-```
+If git doesn't already know your name and email, the installer warns. Put them in `~/.gitconfig.local`:
 
 ```ini
 [user]
