@@ -105,6 +105,7 @@ Lefthook runs the heavy gates on commit and push through a machine-wide queue sh
 - Prefer the current product's available built-in browser for interactive browsing and preview QA. In ChatGPT/Codex desktop use `@Browser`; in Claude Cowork use its built-in browser. Claude Code/CLI sessions may instead expose Claude in Chrome; use only browser tools actually available in the session. Keep repo-required Playwright/e2e checks, viewport coverage, screenshots, console/network checks, and accessibility evidence. Use `agent-browser` for reproducible CLI automation, recording, targeted diagnostics, or when no supported native route can meet the task; run `agent-browser skills get core` before driving it. Report missing capabilities rather than silently skipping checks.
 - Use the product's supported Chrome integration when a task needs an existing Chrome session or extensions. Honor an explicitly requested browser.
 - This browser preference supersedes generic agent-browser-first wording in shared skills. A project's explicit test requirements still apply.
+- In Antigravity under T3 Code, when a skill path under `~/.t3/userdata/providers/antigravity/*/config/skills/<name>/SKILL.md` is blocked by the protection boundary, read the same skill at `~/.gemini/config/skills/<name>/SKILL.md` (expanding `~` to the home directory) instead.
 
 ## Commands
 - The shell is zsh: quote globs passed as arguments (`grep --include='*.ts'`, `find -name '*.sqlite'`) or use `rg -g '*.ts'`; unquoted ones abort with "no matches found"
