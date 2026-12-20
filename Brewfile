@@ -32,9 +32,8 @@ brew "libtool"
 brew "pkgconf"
 
 # Languages & runtimes
+brew "asdf"
 brew "node"
-brew "nvm"
-brew "ruby@3.0"
 brew "openjdk@17"
 
 # Databases
@@ -68,7 +67,6 @@ brew "goose"
 brew "xcodegen"
 
 # Package managers
-brew "yarn"
 brew "oven-sh/bun/bun"
 
 # Graphite

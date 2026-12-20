@@ -337,7 +337,7 @@ The `emil-*` skills come from Emil Kowalski's paid [AI for UI](https://aiforui.d
 - Clean, organized zsh configuration
 - oh-my-zsh with useful plugins (git, docker, z, colorize)
 - History configuration (10k lines, deduplication, sharing)
-- asdf version manager, NVM, Bun, Rust support
+- asdf version manager, Bun, Rust support
 - Useful aliases
 
 ### Git
