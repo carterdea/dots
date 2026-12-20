@@ -202,4 +202,4 @@ If asked to review animation code, output a single markdown table — never a "B
 | `hover:scale-105` | `hover:scale-[1.02]` | 5% inflates; 1–2% is enough |
 | `transform-origin: center` on popover | `var(--radix-popover-content-transform-origin)` | Popovers scale from their trigger (modals stay centered) |
 
-For a dedicated, exhaustive reviewer with a strict block/approve verdict, use the `emil-review-animations` skill. To name an effect, use `emil-animation-vocabulary`.
+For a dedicated, exhaustive reviewer with a strict block/approve verdict, use the `emil-review-animations` skill.

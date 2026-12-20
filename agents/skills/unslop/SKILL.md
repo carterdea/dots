@@ -1,6 +1,6 @@
 ---
 name: unslop
-description: Cut AI tells from prose a person will read (docs, READMEs, PR descriptions, release notes, UI and marketing copy, messages). Apply it when writing or editing that kind of text. For citation checks, detector concerns, or leaked tokens in AI-drafted text, use humanize-ai-text.
+description: Cut AI tells from prose a person will read (docs, READMEs, PR descriptions, release notes, UI and marketing copy, messages). Apply it when writing or editing that kind of text.
 ---
 
 # Unslop

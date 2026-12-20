@@ -230,7 +230,6 @@ Some shared skills include a `package.json` for local validation helpers. Any ag
 - `/execute-plan` - Work through a plan file task-by-task
 - `/qa` - Browser-based QA against a plan file
 - `/de-slop` - Remove AI artifacts and clean AI-shaped code before PRs
-- `/make-tests` - Generate tests for current changes
 - `/dogfood` - Exploratory test web app, structured bug report
 - `/merge-conflicts` - Rebase onto main, resolve conflicts, force-push
 
@@ -269,16 +268,13 @@ Some shared skills include a `package.json` for local validation helpers. Any ag
 - `/thermo-nuclear-code-quality-review` - Extremely strict maintainability review
 
 **Planning and Thinking:**
-- `/grill-me` - Stress-test plan via relentless interview
 - `/zoom-out` - Higher-level perspective on a section of code
 - `/prove-it-bug-fix` - Failing reproduction test before fix
 
 **Frontend and Design:**
 - `/emil-design-eng` - Emil Kowalski's broad design engineering skill, for tasks wider than any focused `emil-*` skill. From [emilkowalski/skills](https://github.com/emilkowalski/skills/tree/main/skills/emil-design-eng)
-- `/interface-details` - Crafted UI micro-interactions and details
 - `/stageshow` - Product UI illustrations and animated cursor demos. Vendored from [benjitaylor/skills](https://github.com/benjitaylor/skills/tree/main/stageshow)
 - `/no-ui-flash` - Prevent wrong-state flashes in SPA/SSR auth and state gates
-- `/shopify-liquid-patterns` - Liquid code patterns
 - `/vertical-feature-architect` - Add net-new product workflows across a stack
 
 **Emil Kowalski UI Skills:**
@@ -288,28 +284,23 @@ The `emil-*` skills come from Emil Kowalski's paid [AI for UI](https://aiforui.d
 - Visual foundations: `/emil-design-foundations`, `/emil-typography`, `/emil-color`, `/emil-surfaces`, `/emil-interaction-details`, `/emil-ui-polish`
 - Design systems: `/emil-design-system-setup`, `/emil-design-system-review`, `/emil-kitchen-sink`
 - Before shipping: `/emil-ui-review`, `/emil-break-ui`, `/emil-interrupt-ui`, `/emil-fix-layout-shift`, `/emil-review-animations`, `/emil-touch-and-accessibility`, `/emil-performance`, `/animation-performance`, `/emil-prep-for-prod`
-- Fix an existing app: `/emil-improve-animations`, `/emil-find-animation-opportunities`, `/emil-remove-animations`, `/emil-unslop-design`, `/emil-unslop-writing`
+- Fix an existing app: `/emil-improve-animations`, `/emil-find-animation-opportunities`, `/emil-remove-animations`, `/emil-unslop-design`
 - Build for mobile: `/emil-mobile-native`, `/emil-animate-expo`, `/write-swift`
-- References: `/emil-apple-design`, `/emil-animation-vocabulary`, `/emil-design-vocabulary`, `/emil-engineering-vocabulary`, `/emil-ask-lapse`
-- Thinking and output: `/emil-product-thinking`, `/emil-borrow-a-brain`, `/emil-package-my-work`, `/emil-writing-skills`
+- References: `/emil-apple-design`, `/emil-ask-lapse`
+- Thinking and output: `/emil-product-thinking`, `/emil-borrow-a-brain`, `/emil-package-my-work`
 - End of session: `/emil-learn-taste` turns your design corrections into `DESIGN.md` rules
 
 **Shopify:**
 - `/shopify-app-store-review` - Shopify App Store review requirements
 - `/shopify-baseline` - Shopify theme/app quality baseline
 - `/shopify-dev-theme` - Dev theme from current branch
-- `/shopify-payments-apps` - Shopify payments app APIs and validation
-- `/shopify-polaris-admin-extensions` - Polaris Admin UI extension code and validation
-- `/shopify-polaris-app-home` - Polaris app home code and validation
-- `/shopify-storefront-graphql` - Storefront GraphQL queries, mutations, and validation
 - `/shopify-theme-pull` - Pull merchant content from live theme
 - `/shopify-trello-delivery` - Ship Shopify Trello tickets through PR, preview theme, screenshots, and Trello handoff. Requires the `trello-cli` binary from [Scale-Flow/trello-cli](https://github.com/Scale-Flow/trello-cli)
 - `/shopify-trello-qa` - Verify finished Shopify Trello ticket work
 - `/shopify-use-shopify-cli` - Shopify CLI operational workflows
 
 **Writing:**
-- `/humanize-ai-text` - Humanize AI-shaped writing, audit LLM residue, and triage citations
-- `/smart-brevity` - Smart Brevity rewriting
+- `/unslop` - Cut AI tells from prose people will read
 - `/write-better-error-messages` - Product error message review and rewrite
 - `/writing-great-skills` - Reference for writing and editing skills
 
@@ -321,8 +312,6 @@ The `emil-*` skills come from Emil Kowalski's paid [AI for UI](https://aiforui.d
 
 **Meta:**
 - `/skill-creator` - Create, edit, evaluate, benchmark skills
-- `/self-improve` - Codex session-driven self-improvement
-- `/teach` - Teach a skill or concept with workspace-local lessons
 - `/wizard` - Generate interactive bash wizards
 
 ### Installation Options

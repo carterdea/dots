@@ -80,21 +80,17 @@ The screen works. Now it has to feel built.
 
 Run beneath the others. Reach for them when the **words**, not the work, are the problem.
 
-- **`/emil-design-vocabulary`** — name a *visual* concept from a loose description ("the space between two specific letters" → kerning). Also settles near-synonyms: badge vs tag, tooltip vs popover.
-- **`/emil-engineering-vocabulary`** — name a *behavior* from a loose description ("the UI updates before the server confirms" → optimistic update).
-- The vocabulary skills exist because a vague prompt gets a vague interface. Getting the term right before asking for the thing is the cheapest quality win available.
-- **`/emil-animation-vocabulary`** — name a *motion* from a loose description ("one shape turning into another" → morph).
 - **`/emil-pick-ui-library`** — pick the library for a task from a curated list (primitives, toasts, drawers, command menus, numbers, virtualization), or say when to build it yourself.
-- **`/emil-unslop-writing`** — strip the tells that mark prose as AI-written, then put a human voice back in. Reach for it when drafting or reviewing any text a person will read (READMEs, docs, release notes, commit messages, marketing copy, UI microcopy), or when it "sounds like AI".
+- **`/unslop`** — cut the tells that mark prose as AI-written. Reach for it when drafting or reviewing any text a person will read (READMEs, docs, release notes, commit messages, marketing copy, UI microcopy), or when it "sounds like AI".
 
 ## Standalone
 
 Off the flow entirely.
 
 - **`/emil-ask-lapse`** — Lapse, the animation inspector: installing it, driving the panel, takes, named moments, diffs, jank reports, the MCP and Playwright integrations. Reach for it when you need to *see* what an animation is doing frame by frame. `/emil-animate` decides what the motion should be; `/emil-ask-lapse` is how you look at what it currently is. They pair: inspect with Lapse, fix with `/emil-animate`.
-- **`/emil-writing-skills`** — write skill files that actually change what an agent does. Reach for it when the user is packaging their own taste, or when a skill they wrote is being ignored.
+- **`/writing-great-skills`** — write skill files that actually change what an agent does. Reach for it when the user is packaging their own taste, or when a skill they wrote is being ignored.
 - **`/emil-learn-taste`** — turn the design corrections from a session (said out loud, silent edits to files the agent wrote, repeated nudges, reverts) into rules with reasons in DESIGN.md, or a lint check when one would catch it. Reach for it at the end of a session where the user corrected the agent more than once. It records the user's taste; `/emil-design-system-setup` builds the system it adds to.
-- **`/emil-borrow-a-brain`** — turn a person's or company's published work into a skill that answers the way they would: collect the whole corpus, extract sourced claims, cluster them into references, write the skill, test it. Reach for it when the user says "make a skill out of X's essays / talks / blog". `/emil-writing-skills` packages the user's own taste; this one packages someone else's published thinking.
+- **`/emil-borrow-a-brain`** — turn a person's or company's published work into a skill that answers the way they would: collect the whole corpus, extract sourced claims, cluster them into references, write the skill, test it. Reach for it when the user says "make a skill out of X's essays / talks / blog". `/writing-great-skills` packages the user's own taste; this one packages someone else's published thinking.
 - **`/emil-product-thinking`** — interview the user about a product or feature idea, one question at a time, against twenty principles, and end with a verdict. Reach for it when the user says "should I build this", "grill me on this idea", or asks whether something is worth building. It is about the idea, not the interface; once the idea holds, hand off to the building skills.
 - **`/emil-build-a-tool`** — when prompting for an artifact directly keeps landing on "closer, but not quite", stop iterating on the output: diagnose why the direct path fails, build the small tool that closes that gap with the taste decisions on live controls, and export exactly what the project needs. Reach for it after a round or two of re-prompting the same artifact, or when the user says "build me a tool for this".
 - **`/emil-design-system-setup`** — build a design system an agent can build from: a DESIGN.md as the one source of truth, metadata on every reusable component, lint rules, and a validator. Reach for it when an agent keeps hardcoding colors, inventing variants, or picking the wrong component. `/emil-design-system-review` finds what an existing system is missing first.
@@ -125,7 +121,6 @@ The routes that get confused. Each pair is one question, not two skills to read.
 | `emil-mobile-native` / `emil-animate` | Does it feel wrong only on the phone? | Yes → mobile-native first. A tap delay or a stuck hover reads as bad motion and isn't. |
 | `emil-design-system-review` / `emil-kitchen-sink` | Do agents drift from it, or do you not know what it looks like? | Drift → review. Looks → kitchen-sink. |
 | `prototype` / any building skill | Has the decision been made? | No → prototype. Yes → build the one thing. |
-| `emil-design-vocabulary` / `emil-engineering-vocabulary` | Can you see it, or does it happen? | See → design. Happens → engineering. |
 
 ## Stacking
 
