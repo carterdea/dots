@@ -123,6 +123,17 @@ create_symlink() {
     info "Linked: $target -> $source"
 }
 
+remove_skill_symlink() {
+    local target=$1
+    local reason=$2
+    if [[ "$DRY_RUN" == true ]]; then
+        info "[DRY RUN] Would remove $reason skill symlink: $target"
+        return
+    fi
+    rm "$target"
+    info "Removed $reason skill symlink: $target"
+}
+
 remove_deprecated_skill_symlinks() {
     local skills_dir=$1
     local deprecated_skills=(
@@ -176,15 +187,16 @@ remove_deprecated_skill_symlinks() {
     for skill_name in "${deprecated_skills[@]}"; do
         local target="$skills_dir/$skill_name"
         if [[ -L "$target" ]]; then
-            if [[ "$DRY_RUN" == true ]]; then
-                info "[DRY RUN] Would remove deprecated skill symlink: $target"
-            else
-                rm "$target"
-                info "Removed deprecated skill symlink: $target"
-            fi
+            remove_skill_symlink "$target" deprecated
         elif [[ -e "$target" ]]; then
             warn "Deprecated skill path is not a symlink; leaving unchanged: $target"
         fi
+    done
+
+    for target in "$skills_dir"/*; do
+        [[ -L "$target" && ! -e "$target" ]] || continue
+        [[ "$(readlink "$target")" == "$DOTFILES_DIR/agents/skills/"* ]] || continue
+        remove_skill_symlink "$target" removed
     done
 }
 
@@ -195,12 +207,7 @@ remove_skipped_skill_symlinks() {
         local target="$skills_dir/$skill_name"
         [[ -L "$target" ]] || continue
         [[ "$(readlink "$target")" == */agents/skills/"$skill_name" ]] || continue
-        if [[ "$DRY_RUN" == true ]]; then
-            info "[DRY RUN] Would remove skipped skill symlink: $target"
-        else
-            rm "$target"
-            info "Removed skipped skill symlink: $target"
-        fi
+        remove_skill_symlink "$target" skipped
     done
 }
 
@@ -486,7 +493,7 @@ install_claude() {
     fi
 
     # Install skills (skip skills meant for other agents)
-    local CLAUDE_SKIP_SKILLS=("claude-review" "self-improve")
+    local CLAUDE_SKIP_SKILLS=("claude-review")
     remove_deprecated_skill_symlinks "$HOME/.claude/skills"
     if [[ -d "$DOTFILES_DIR/agents/skills" ]]; then
         for skill_dir in "$DOTFILES_DIR/agents/skills"/*; do

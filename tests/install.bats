@@ -132,3 +132,19 @@ skill_names() {
     done
     grep -qx stale "$HOME"/.dotfiles-backup-*/emil-color/SKILL.md
 }
+
+@test "rerunning claude install leaves exactly the current dots skills plus links from other sources" {
+    export HOME="$BATS_TEST_TMPDIR/home"
+    skills="$HOME/.claude/skills"
+    shims="$BATS_TEST_TMPDIR/bin"
+    mkdir -p "$skills" "$shims"
+    printf '#!/bin/sh\n' > "$shims/bun"
+    chmod +x "$shims/bun"
+    ln -s "$DOTFILES_DIR/agents/skills/retired-skill" "$skills/retired-skill"
+    ln -s /usr/share/omarchy/default/agents/skills/omarchy "$skills/omarchy"
+
+    PATH="$shims:$PATH" "$INSTALL_SCRIPT" --claude
+
+    expected="$(skill_names "$DOTFILES_DIR/agents/skills" | grep -vx claude-review; echo omarchy)"
+    [ "$(skill_names "$skills" | sort)" = "$(sort <<< "$expected")" ]
+}
