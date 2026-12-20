@@ -245,6 +245,7 @@ Some shared skills include a `package.json` for local validation helpers. Any ag
 - `/trello-delivery` - Ship a Trello ticket end to end as a reviewable PR (non-Shopify web apps). Requires the `trello-cli` binary from [Scale-Flow/trello-cli](https://github.com/Scale-Flow/trello-cli)
 
 **Code Quality and Review:**
+- `/rams` - Accessibility and visual design review
 - `/codex-review` - Second opinion via the OpenAI Codex CLI
 - `/claude-review` - Second opinion via Claude Code CLI
 - `/gemini-review` - Second opinion via Gemini 4 Neon through the Antigravity CLI
@@ -293,6 +294,7 @@ The `emil-*` skills come from Emil Kowalski's paid [AI for UI](https://aiforui.d
 - `/shopify-app-store-review` - Shopify App Store review requirements
 - `/shopify-baseline` - Shopify theme/app quality baseline
 - `/shopify-dev-theme` - Dev theme from current branch
+- `/shopify-theme-pull` - Pull merchant content from live theme
 - `/shopify-trello-delivery` - Ship Shopify Trello tickets through PR, preview theme, screenshots, and Trello handoff. Requires the `trello-cli` binary from [Scale-Flow/trello-cli](https://github.com/Scale-Flow/trello-cli)
 - `/shopify-trello-qa` - Verify finished Shopify Trello ticket work
 - `/shopify-use-shopify-cli` - Shopify CLI operational workflows
