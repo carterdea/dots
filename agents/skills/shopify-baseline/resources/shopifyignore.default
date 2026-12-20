@@ -4,9 +4,8 @@
 #
 # NOTE: .shopifyignore is bidirectional — it blocks both push AND pull. Don't
 # list config/settings_data.json here: it would also block pulling the live
-# store's customizer settings (e.g. the shopify-theme-pull workflow). To keep a
-# push from clobbering merchant settings, pass `--ignore config/settings_data.json`
-# on the push command instead.
+# store's customizer settings. To keep a push from clobbering merchant settings,
+# pass `--ignore config/settings_data.json` on the push command instead.
 
 # Repo tooling and source that aren't theme files — keep the CLI from pushing
 # them to the live theme (or touching them on pull). Reconcile to your repo's

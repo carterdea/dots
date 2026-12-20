@@ -33,12 +33,8 @@ agents/
     ├── gh-address-pr-comments/           # Watch PR review, reply and resolve threads
     ├── gh-fix-ci/                        # Fix first failing CI check
     ├── gh-review-pr/                     # Review GitHub PR
-    ├── grill-me/                         # Stress-test plan via relentless interview
-    ├── humanize-ai-text/                 # Humanize AI-shaped writing and citation cleanup
     ├── improve/                          # Senior codebase survey and improvement plan
     ├── improve-codebase-architecture/    # Find deepening opportunities
-    ├── interface-details/                # Crafted UI micro-interactions and details
-    ├── make-tests/                       # Add tests for current change
     ├── merge-conflicts/                  # Rebase, resolve conflicts, force-push
     ├── nestjs-best-practices/            # NestJS architecture and API patterns
     ├── no-ui-flash/                      # Prevent wrong-state UI flashes
@@ -49,28 +45,18 @@ agents/
     ├── quality-react/                    # React structure, state, effects, and a11y
     ├── quality-ruby/                     # Ruby/Rails structure, AR, errors, and specs
     ├── quality-typescript/               # Strong TypeScript domain modeling
-    ├── rams/                             # Accessibility / visual design review
     ├── react-doctor/                     # Catch React issues early
     ├── react-native-skills/              # React Native and Expo performance patterns
     ├── react-router/                     # React Router patterns and modes
     ├── security-audit/                   # Multi-phase security audit (Cloudflare)
-    ├── self-improve/                     # Codex session-driven self-improvement
     ├── shopify-app-store-review/         # Shopify App Store review requirements
     ├── shopify-baseline/                 # Shopify quality baseline
     ├── shopify-dev-theme/                # Dev theme from current branch
-    ├── shopify-liquid-patterns/          # Liquid code patterns
-    ├── shopify-payments-apps/            # Shopify payments app APIs and validation
-    ├── shopify-polaris-admin-extensions/ # Polaris Admin UI extension code and validation
-    ├── shopify-polaris-app-home/         # Polaris app home code and validation
-    ├── shopify-storefront-graphql/       # Storefront GraphQL queries and validation
-    ├── shopify-theme-pull/               # Pull merchant content from live theme
     ├── shopify-trello-delivery/          # Shopify Trello ticket delivery workflow
     ├── shopify-trello-qa/                # Verify finished Shopify Trello work
     ├── shopify-use-shopify-cli/          # Shopify CLI operational workflows
     ├── skill-creator/                    # Create/edit/measure skills
-    ├── smart-brevity/                    # Smart Brevity rewriting
     ├── stageshow/                        # Product UI illustrations and animated demos
-    ├── teach/                            # Teach skills or concepts with lessons
     ├── thermo-nuclear-code-quality-review/ # Harsh maintainability review
     ├── trello-cli/                       # Drive Trello through the `trello-cli`
     ├── trello-delivery/                  # Trello ticket → reviewable PR (non-Shopify)
@@ -132,7 +118,6 @@ The core usage guide ships with the installed CLI and always matches its version
 - `/execute-plan` — Work through a plan file task-by-task (`--commit-per-task`, `--commit-end-only`)
 - `/qa` — Browser-based QA against `- [ ] QA:` items in a plan file
 - `/de-slop` — Remove AI artifacts and clean AI-shaped code before PR
-- `/make-tests` — Generate tests for current changes
 - `/dogfood` — Systematic bug hunt with structured repro evidence
 - `/merge-conflicts` — Rebase onto main, resolve conflicts, force-push
 - `/prototype` — Divergent, working UI variants behind a live picker; pick one to promote
@@ -150,7 +135,6 @@ The core usage guide ships with the installed CLI and always matches its version
 
 ### Code Quality and Review
 
-- `/rams` — Accessibility and visual design review against WCAG
 - `/codex-review` — Second opinion via OpenAI Codex CLI
 - `/claude-review` — Second opinion via Claude Code CLI
 - `/gemini-review` — Second opinion via Gemini 4 Neon through the Antigravity CLI
@@ -177,7 +161,6 @@ Each review skill installs everywhere except its own agent. Antigravity also rea
 
 ### Planning and Thinking
 
-- `/grill-me` — Stress-test a plan via relentless interview until each branch resolves
 - `/zoom-out` — Higher-level perspective on a section of code
 - `/prove-it-bug-fix` — Failing reproduction test before fixing
 
@@ -185,10 +168,8 @@ Each review skill installs everywhere except its own agent. Antigravity also rea
 
 - `/emil-design-eng` — Emil Kowalski's broad design engineering skill, for tasks wider than any focused `emil-*` skill
 - `/frontend` — Build UI after pulling your own past design feedback, then check four widths. Vendored from [adamholter/frontend-skill](https://github.com/adamholter/frontend-skill); run its `SETUP.md` per machine to build the feedback library
-- `/interface-details` — Crafted UI micro-interactions and details
 - `/stageshow` — Product UI illustrations and animated cursor demos. Vendored from [benjitaylor/skills](https://github.com/benjitaylor/skills/tree/main/stageshow)
 - `/no-ui-flash` — Prevent wrong-state flashes in SPA/SSR auth and state gates
-- `/shopify-liquid-patterns` — Liquid code patterns
 - `/vertical-feature-architect` — Add net-new product workflows across a stack
 
 ### Emil Kowalski UI Skills
@@ -199,10 +180,10 @@ The `emil-*` skills come from Emil Kowalski's paid [AI for UI](https://aiforui.d
 - Visual foundations: `/emil-design-foundations`, `/emil-typography`, `/emil-color`, `/emil-surfaces`, `/emil-interaction-details`, `/emil-ui-polish`
 - Design systems: `/emil-design-system-setup`, `/emil-design-system-review`, `/emil-kitchen-sink`
 - Before shipping: `/emil-ui-review`, `/emil-break-ui`, `/emil-interrupt-ui`, `/emil-fix-layout-shift`, `/emil-review-animations`, `/emil-touch-and-accessibility`, `/emil-performance`, `/animation-performance`, `/emil-prep-for-prod`
-- Fix an existing app: `/emil-improve-animations`, `/emil-find-animation-opportunities`, `/emil-remove-animations`, `/emil-unslop-design`, `/emil-unslop-writing`
+- Fix an existing app: `/emil-improve-animations`, `/emil-find-animation-opportunities`, `/emil-remove-animations`, `/emil-unslop-design`
 - Build for mobile: `/emil-mobile-native`, `/emil-animate-expo`, `/write-swift`
-- References: `/emil-apple-design`, `/emil-animation-vocabulary`, `/emil-design-vocabulary`, `/emil-engineering-vocabulary`, `/emil-ask-lapse`
-- Thinking and output: `/emil-product-thinking`, `/emil-borrow-a-brain`, `/emil-package-my-work`, `/emil-writing-skills`
+- References: `/emil-apple-design`, `/emil-ask-lapse`
+- Thinking and output: `/emil-product-thinking`, `/emil-borrow-a-brain`, `/emil-package-my-work`
 - End of session: `/emil-learn-taste` turns your design corrections into `DESIGN.md` rules
 
 ### Shopify
@@ -210,19 +191,13 @@ The `emil-*` skills come from Emil Kowalski's paid [AI for UI](https://aiforui.d
 - `/shopify-app-store-review` — Shopify App Store review requirements
 - `/shopify-baseline` — Shopify theme/app quality baseline
 - `/shopify-dev-theme` — Dev theme from current git branch
-- `/shopify-payments-apps` — Shopify payments app APIs and validation
-- `/shopify-polaris-admin-extensions` — Polaris Admin UI extension code and validation
-- `/shopify-polaris-app-home` — Polaris app home code and validation
-- `/shopify-storefront-graphql` — Storefront GraphQL queries, mutations, and validation
-- `/shopify-theme-pull` — Pull merchant content from live theme
 - `/shopify-trello-delivery` — Ship Shopify Trello tickets through PR, preview theme, screenshots, and Trello handoff. Requires the `trello-cli` binary from [Scale-Flow/trello-cli](https://github.com/Scale-Flow/trello-cli)
 - `/shopify-trello-qa` — Verify finished Shopify Trello ticket work
 - `/shopify-use-shopify-cli` — Shopify CLI operational workflows
 
 ### Writing
 
-- `/humanize-ai-text` — Humanize AI-shaped writing, audit LLM residue, and triage citations
-- `/smart-brevity` — Smart Brevity rewriting
+- `/unslop` — Cut AI tells from prose people will read
 - `/write-better-error-messages` — Product error message review and rewrite
 - `/writing-great-skills` — Reference for writing and editing skills
 
@@ -236,8 +211,6 @@ The `emil-*` skills come from Emil Kowalski's paid [AI for UI](https://aiforui.d
 ### Meta
 
 - `/skill-creator` — Create, edit, evaluate, and benchmark skills
-- `/self-improve` — Codex session-driven self-improvement
-- `/teach` — Teach a skill or concept with workspace-local lessons
 - `/wizard` — Generate interactive bash wizards
 
 ## Available Subagents
