@@ -23,7 +23,6 @@ export EDITOR="cursor -w"
 
 # Environment variables
 export SHOPIFY_CLI_STACKTRACE=1
-export NVM_DIR="$HOME/.nvm"
 
 # PATH configuration
 export PATH="$HOME/.local/bin:$PATH"
@@ -40,10 +39,6 @@ alias pip='python -m pip'
 alias cat='bat'
 alias grep='rg'
 alias find='fd'
-
-# NVM
-[ -s "$(brew --prefix)/opt/nvm/nvm.sh" ] && \. "$(brew --prefix)/opt/nvm/nvm.sh"
-[ -s "$(brew --prefix)/opt/nvm/etc/bash_completion.d/nvm" ] && \. "$(brew --prefix)/opt/nvm/etc/bash_completion.d/nvm"
 
 # Rust (Cargo)
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"

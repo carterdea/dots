@@ -137,7 +137,7 @@ exec zsh
 
 `install.sh --sync` (part of `--all`) runs it nightly: launchd on macOS, a systemd user timer on Linux. Logs go to `~/.local/state/repos-sync.log`. Over ssh on macOS, `repos-sync` starts that launchd job instead of syncing in the ssh session, because only the login session can unlock the keychain and ssh agent that private repos need. It waits for the job and prints its log.
 
-`up` runs `repos-sync`, then upgrades the machine: on macOS `brew bundle` from the Brewfile and `brew upgrade`; on Omarchy `omarchy-update -y`; everywhere `uv tool`, `bun -g`, `gh` extensions, and `claude`. It keeps going past a failed step and exits non-zero at the end. It is manual on purpose; upgrades can break things.
+`up` runs `repos-sync`, then upgrades the machine: on macOS `brew upgrade` (it does not install new Brewfile entries; run `brew bundle` for that); on Omarchy `omarchy-update -y`; everywhere `uv tool`, `bun -g`, `gh` extensions, and `claude`. It keeps going past a failed step and exits non-zero at the end. It is manual on purpose; upgrades can break things.
 
 `fleet` runs a command in a login shell on every host in `config/fleet/hosts` (linked to `~/.config/fleet/hosts`). The host it runs on executes locally; the rest go over ssh.
 
@@ -337,7 +337,7 @@ The `emil-*` skills come from Emil Kowalski's paid [AI for UI](https://aiforui.d
 - Clean, organized zsh configuration
 - oh-my-zsh with useful plugins (git, docker, z, colorize)
 - History configuration (10k lines, deduplication, sharing)
-- asdf version manager, NVM, Bun, Rust support
+- asdf version manager, Bun, Rust support
 - Useful aliases
 
 ### Git
