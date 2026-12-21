@@ -1,13 +1,6 @@
 # Taps
-tap "cloudflare/cloudflare"
-tap "elastic/tap"
-tap "hashicorp/tap"
 tap "heroku/brew"
-tap "ngrok/ngrok"
 tap "oven-sh/bun"
-tap "pleaseai/tap"
-tap "shopify/shopify"
-tap "snyk/tap"
 tap "withgraphite/tap"
 
 # Essential CLI tools
@@ -53,9 +46,7 @@ brew "heroku/brew/heroku"
 
 # Security & infrastructure
 brew "gnupg"
-brew "hashicorp/tap/vault"
 brew "shellcheck"
-brew "snyk/tap/snyk"
 
 # Git utilities
 brew "git-filter-repo"
@@ -71,9 +62,6 @@ brew "oven-sh/bun/bun"
 
 # Graphite
 brew "withgraphite/tap/graphite"
-
-# Miscellaneous
-brew "telnet"
 
 # Casks
 cask "ngrok"
