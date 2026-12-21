@@ -218,7 +218,7 @@ dots/
 
 Your dotfiles include skills that work across Claude Code, Codex, and Antigravity.
 
-Each agent loads each skill once. Claude reads `~/.claude/skills`. Codex and Antigravity share `~/.agents/skills`; Antigravity's own `~/.gemini/config/skills` holds only the skills Codex skips, and `agents/antigravity/skills.json` hides `gemini-review` from it. Codex also reads `~/.codex/skills`, so install removes any copy of a dots skill found there, backing up real folders first. Codex skips `skill-creator` because it ships its own.
+Each agent loads each skill once. Claude reads `~/.claude/skills`. Codex and Antigravity share `~/.agents/skills`; Antigravity's own `~/.gemini/config/skills` holds only the skills Codex skips, and `agents/antigravity/skills.json` registers `~/.agents/skills` (so custom `--gemini-dir` hosts like T3 Code load them too) while hiding `gemini-review`. Codex also reads `~/.codex/skills`, so install removes any copy of a dots skill found there, backing up real folders first. Codex skips `skill-creator` because it ships its own.
 
 Some shared skills include a `package.json` for local validation helpers. Any agent install target (`--claude`, `--codex`, `--antigravity`, or `--all`) runs `bun install` in those skill directories so their scripts work through the symlinks.
 

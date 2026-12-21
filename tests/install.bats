@@ -121,6 +121,8 @@ skill_names() {
 
     PATH="$shims:$PATH" "$INSTALL_SCRIPT" --codex --antigravity
 
+    [ -L "$HOME/.gemini/config/skills.json" ]
+    grep -q '"path": *"~/.agents/skills"' "$HOME/.gemini/config/skills.json"
     excluded="$(sed -n 's/.*"exclude": *\[\(.*\)\].*/\1/p' "$HOME/.gemini/config/skills.json" | tr -d '" ' | tr ',' '\n')"
     codex="$(skill_names "$HOME/.codex/skills" "$HOME/.codex/skills/.system" "$HOME/.agents/skills")"
     antigravity="$(skill_names "$HOME/.gemini/config/skills"; skill_names "$HOME/.agents/skills" | grep -vxF "$excluded")"
