@@ -247,7 +247,7 @@ install_shared_skills() {
 remove_deprecated_subagents() {
     local agents_dir=$1
     local extension=$2
-    local deprecated_subagents=("codex-review")
+    local deprecated_subagents=("codex-review" "thermo-nuclear-code-quality-review")
 
     for subagent_name in "${deprecated_subagents[@]}"; do
         local target="$agents_dir/$subagent_name.$extension"

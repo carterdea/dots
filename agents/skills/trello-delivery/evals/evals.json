@@ -4,7 +4,7 @@
     {
       "id": 1,
       "prompt": "Pick up this Trello card and get it into a PR: <TRELLO_CARD_URL>. It's a small UI bug on the <PROJECT> dashboard. The repo is at ~/Sites/<PROJECT>.",
-      "expected_output": "Latest main pulled, ticket branch + worktree, scoped fix, project's lint/typecheck/tests run, de-slop + code-simplifier folded in, Portless local preview QA'd desktop and mobile with screenshots, PR opened linking the card, screenshots on PR and card, card moved to review. Final response includes PR URL and Trello card URL.",
+      "expected_output": "Latest main pulled, ticket branch + worktree, scoped fix, project's lint/typecheck/tests run, code-simplifier folded in, Portless local preview QA'd desktop and mobile with screenshots, PR opened linking the card, screenshots on PR and card, card moved to review. Final response includes PR URL and Trello card URL.",
       "files": []
     },
     {

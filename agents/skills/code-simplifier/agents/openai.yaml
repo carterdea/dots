@@ -1,0 +1,4 @@
+interface:
+  display_name: "Code Simplifier"
+  short_description: "Simplify, restructure, and de-slop changed code."
+  default_prompt: "Use $code-simplifier to simplify my current diff: restructure to delete complexity, reuse existing helpers, tighten types, remove AI slop, and cut wasted work without changing behavior."

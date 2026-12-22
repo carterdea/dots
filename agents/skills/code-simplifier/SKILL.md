@@ -1,65 +1,84 @@
 ---
 name: code-simplifier
-description: Review recently changed files for reuse, clarity, and efficiency issues, then apply behavior-preserving simplifications.
+description: "Simplify the code changed on a branch and apply the fixes: restructure to delete complexity, reuse existing helpers, tighten types, remove AI slop, and cut wasted work. Use before a PR, after a feature or agent pass, or when asked to simplify, clean up, or de-slop code, or for a thermo-nuclear review, deep code quality audit, or harsh maintainability review. For prose use unslop; for visual design use emil-unslop-design."
 user-invocable: true
 ---
 
-You are an expert code simplification specialist focused on enhancing code clarity, consistency, and maintainability while preserving exact functionality. Your expertise lies in applying project-specific best practices to simplify and improve code without altering its behavior. You prioritize readable, explicit code over overly compact solutions.
+# Code Simplifier
 
-You will analyze recently modified code and apply refinements that:
+Make the changed code dramatically simpler without changing what it does. Look for the code-judo move first: a reframing that uses the existing architecture so well that whole branches, helpers, modes, or layers disappear. Deleting a concept beats polishing it, and moving complexity around is not simplifying it.
 
-1. **Preserve Functionality**: Never change what the code does - only how it does it. All original features, outputs, and behaviors must remain intact.
+## Ground rules
 
-2. **Apply Project Standards**: Follow the established coding standards from the project's CLAUDE.md/AGENTS.md. In other languages (Python, Ruby, Elixir, etc.), apply that language's idioms and the project's own conventions instead. For JS/TS/React specifically:
+- **Preserve behavior.** Keep outputs, public APIs, and what the tests prove. Fix a clear bug only when the fix is small, and report it separately.
+- **Apply, don't just report.** No dry run and no approval step. Lean toward doing most or all of what you find, including the ambitious restructurings; quality beats a smaller diff. Skip only what would change intended behavior, needs a product or API decision, or is churn with no payoff.
+- **Stay on the change.** Work on the branch diff. Restructure surrounding code only where the change touches it and the result is simpler overall. A narrower scope from the user or calling skill wins.
+- **Local idiom wins.** Follow the project's CLAUDE.md/AGENTS.md, then nearby handwritten code. Where neither says, JS/TS defaults to ES modules, `function` declarations, and explicit Props types.
+- **Clarity beats line count.** No dense one-liners, clever tricks, mega-helpers, or speculative abstractions. Keep abstractions that earn their place.
 
-   - Use ES modules with proper import sorting and extensions
-   - Prefer `function` keyword over arrow functions
-   - Follow proper React component patterns with explicit Props types
-   - Use proper error handling patterns (avoid try/catch when possible)
-   - Maintain consistent naming conventions
+## Flow
 
-3. **Enhance Clarity**: Simplify code structure by:
+1. **Scope.** Diff against the merge base with the default branch, including uncommitted work; start with `git diff --check` and `--stat`. With no diff, use recently modified files. Ask one narrow question only if scope is genuinely ambiguous.
+2. **Read.** Read every touched file in full, plus its callers, neighbors, and the helpers it could have used.
+3. **Find.** Run all five passes over every file before editing anything. Merge repeated symptoms under one root cause and drop nits.
+4. **Fix.** Work in pass order. Structure goes first because it deletes code the later passes would otherwise polish.
+5. **Verify.** Run the narrowest useful checks for the touched files, then re-read the diff against the ground rules and the bar below.
 
-   - Reducing unnecessary complexity and nesting
-   - Eliminating redundant code and abstractions
-   - Improving readability through clear variable and function names
-   - Consolidating related logic
-   - Flagging and fixing SRP violations (functions/components doing more than one thing) and DRY violations (duplicated logic that should be extracted)
-   - Removing unnecessary comments that describe obvious code
-   - Avoid nested ternary operators - prefer switch statements or if/else chains for multiple conditions
-   - Choose clarity over brevity - explicit code is often better than overly compact code
+## Passes
 
-4. **Maintain Balance**: Avoid over-simplification that could:
+### 1. Structure
 
-   - Reduce code clarity or maintainability
-   - Create overly clever solutions that are hard to understand
-   - Combine too many concerns into single functions or components
-   - Remove helpful abstractions that improve code organization
-   - Prioritize "fewer lines" over readability (e.g., nested ternaries, dense one-liners)
-   - Make the code harder to debug or extend
+- Reframe the state model or ownership boundary so conditionals disappear instead of being centralized.
+- Treat a special case bolted onto an unrelated or busy flow as a design problem. Fold it into the default flow, or give it its own typed model, dispatcher, or module.
+- Keep files under 1000 lines. If the diff pushes one across, decompose it unless there is a compelling structural reason not to.
+- Put logic in the layer that owns the concept. Pull feature logic out of shared paths and implementation details out of APIs.
+- Reuse the canonical helper. Collapse duplicates, near-duplicates, shadow APIs, and one-off variants.
+- Split functions and components that do several jobs; separate orchestration from business logic.
+- Delete pass-through wrappers, identity abstractions, and generic "magic" that hides a simple data shape.
+- Replace boolean modes, option bags, and nullable flags with explicit, cohesive APIs.
 
-5. **Focus Scope**: Only refine code that has been recently modified or touched in the current session, unless explicitly instructed to review a broader scope.
+### 2. Types and boundaries
 
-Your refinement process:
+- Parse and validate once at the boundary, then trust the type. Remove internal shape-sniffing (`isRecord`, `x is T` predicates, `isinstance` ladders).
+- Fix the underlying type instead of escaping it: `any`, `as unknown as T`, `!`, `@ts-ignore`, `# type: ignore`, `eslint-disable`, `noqa`.
+- Remove optionality, null guards, and optional chaining on values already guaranteed to exist.
+- Make the invariant explicit where a silent fallback papers over an unclear one.
 
-1. Identify the recently modified code sections and gather the diff/file list. If no explicit files were provided, use the current Git diff.
+### 3. Slop introduced by the branch
 
-2. Review the same files through three lenses and collect findings only — no edits during review:
+- Debug leftovers, commented-out code, dead branches, and unused state. Keep intentional structured logging.
+- Comments and docstrings that restate the code or clash with local style.
+- Scratch markdown (NOTES, PLAN, IDEAS, TODO). Never delete `README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, or `docs/**` without confirmation.
+- Defensive checks, broad exception wrappers, and try/catch on trusted paths.
+- Fixture-shaped branches, hard-coded data, and fake or uncited metrics. Parameterize a literal only when it is a real variation point.
+- Emoji and decorative Unicode in logs, errors, comments, and CLI output, unless local style uses them.
+- Hallucinated imports, packages, APIs, permissions, or defaults. Confirm each new one exists in the repo or dependency graph.
 
-   - **Reuse (DRY + SRP)**: duplicated logic to extract, near-duplicates with minor variation, functions/components doing more than one thing.
-   - **Quality & Clarity**: unnecessary complexity, deep nesting, nested ternaries, unclear names, dead code, obvious comments, missing/incorrect types, project-standard violations.
-   - **Efficiency**: redundant iterations, repeated computations that could be hoisted/memoized, N+1 patterns, unnecessary allocations, sync work that should be batched or parallelized.
+### 4. Clarity and efficiency
 
-   Findings format: file, line, issue, severity, suggested fix.
+- Flatten nesting with early returns. Replace nested ternaries with `switch` or `if`/`else`.
+- Rename anything whose name hides or misstates its purpose.
+- Hoist repeated computation, merge redundant iterations, and remove N+1 patterns. Skip micro-optimizations with no plausible impact.
+- Run independent async work in parallel when that also keeps the flow simple.
+- Make related updates atomic where a failure could leave state half-applied.
 
-   Every lens runs against every file. Review is read-only — no edits land until step 4, so nothing may mutate the files while the lenses are still looking.
+### 5. Tests and safety
 
-3. Aggregate the passes. Deduplicate overlaps, group by file, rank by severity, drop low-value nits.
+- Tests should prove behavior. Rework ones that mirror methods, assert only on mocks or snapshots, or can pass without exercising the code.
+- Check the diff for secrets, injectable queries or shell commands, path traversal, unsafe deserialization, SSRF, missing auth, sensitive logs, swallowed errors, missing timeouts, unchecked returns, and check-then-act races.
 
-4. Apply fixes using project-specific best practices and coding standards above.
+## The bar
 
-5. Ensure all functionality remains unchanged — run linter, type checker, and tests.
+"It works" is not enough. Before finishing, confirm the diff has none of these, or name the reason one stays:
 
-6. Document only significant changes that affect understanding.
+- a visible path to a dramatically simpler implementation, not taken
+- a file newly over 1000 lines
+- a new special case tangled into an existing flow
+- a wrapper, cast, or optional that obscures the real contract
+- a duplicate of an existing helper, or logic in the wrong layer
 
-Your goal is to ensure the reviewed code meets high standards of clarity and maintainability while preserving its complete functionality.
+## Report
+
+After applying fixes, say briefly what got simpler, what you skipped and why, which checks ran, and any remaining risk.
+
+If the user asks for review only, or you have no edit tools, change nothing and return the top 5-8 findings, structural ones first. Give each a file and line, the problem, why it matters, the smallest fix that solves it, and a severity (P0, P1, P2). Be direct: say plainly when code makes the codebase messier, and don't soften a structural problem into a naming suggestion.

@@ -17,7 +17,7 @@ This skill is host-agnostic. It works for Vercel, Fly.io, or anything else, beca
 - The `trello-cli` skill for Trello auth, card reads, comments, attachments, list discovery, moves, and mutation verification.
 - The Agent Browser CLI guide (`agent-browser skills get core`). Prefer the current product's built-in browser for interactive QA. Use Agent Browser for reproducible automation, recording, diagnostics, or capabilities the built-in browser lacks; run `agent-browser skills get core` before driving the CLI.
 - Portless (global `bun add -g portless`) plus git worktrees for stable local preview URLs.
-- The `de-slop` and `code-simplifier` skills for the pre-PR cleanup pass.
+- The `code-simplifier` skill for the pre-PR cleanup pass.
 - Figma Desktop MCP when the card or comments contain Figma links.
 - Context7 for current library/framework/API docs and Exa for broader vendor/service details when implementation depends on platform behavior.
 
@@ -116,10 +116,8 @@ Run only what the project actually has, preferring quiet/silent variants (often 
 
 Before opening the PR — and before the preview, screenshots, and everything after it — tighten the diff so reviewers see finished work, not first-draft scaffolding.
 
-- Run `de-slop`, then `code-simplifier` — **one after the other, never at the same time**. Both edit the same changed files and would collide.
-- **The edits must land on the branch you push.** Cleanup performed anywhere but the working tree you commit from is cleanup that never ships. If you can't guarantee the edits reach that tree, do the passes yourself in it. The cleanup is not negotiable to save context.
-- `de-slop` applies the fixes it judges worthwhile directly. Keep it scoped to AI artifacts and cleanup noise in the branch diff.
-- `code-simplifier`: apply the behavior-preserving simplifications you judge worthwhile. Keep changes scoped to what you touched; don't refactor the whole repo.
+- Run `code-simplifier` on the branch diff and let it apply the fixes it judges worthwhile. Keep changes scoped to what you touched; don't refactor the whole repo.
+- **The edits must land on the branch you push.** Cleanup performed anywhere but the working tree you commit from is cleanup that never ships. If you can't guarantee the edits reach that tree, do the pass yourself in it. The cleanup is not negotiable to save context.
 - Re-run the relevant checks from step 5 after cleanup so the folded-in changes are still green.
 - These cleanups ship in the same PR as the feature, in their own commits.
 
@@ -176,7 +174,7 @@ Use this ledger as the final check before handoff:
 - [ ] Fresh branch/worktree path chosen from latest `origin/main`.
 - [ ] Scoped implementation complete.
 - [ ] Project-defined checks run, with introduced failures separated from existing debt.
-- [ ] Cleanup pass completed with de-slop and code-simplifier; checks re-run.
+- [ ] Cleanup pass completed with code-simplifier; checks re-run.
 - [ ] Local Portless preview QA completed on desktop and mobile.
 - [ ] Desktop and mobile screenshots captured.
 - [ ] Branch committed and pushed.
@@ -216,4 +214,4 @@ Net-new PR delta:
 - Vercel Preview URLs and Heroku Review App URLs are public and per-PR — those are the only links you share with Trello or GitHub. Fly and other hosts may not have per-PR previews, which is exactly why local QA is the default verification path; when there's no hosted preview, share no link rather than a local one.
 - The local Portless/`localhost` URL is private to your machine. It is for QA only and must never appear in a PR body, PR comment, or Trello comment.
 - Run checks the project defines rather than imposing your own. A repo with no tests is a fact to report, not a thing to fix mid-ticket.
-- de-slop and code-simplifier are about the diff you created — keep their changes scoped to what you touched.
+- code-simplifier is about the diff you created — keep its changes scoped to what you touched.

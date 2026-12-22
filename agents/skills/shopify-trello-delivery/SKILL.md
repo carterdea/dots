@@ -16,7 +16,7 @@ Use this skill to keep Shopify/Trello delivery work complete rather than stoppin
 - The `shopify-dev-theme` skill for creating unpublished dev themes when the ticket has no existing preview theme.
 - The Shopify dev / AI Toolkit skills (`shopify-dev`, `shopify-liquid`, `shopify-admin`, `shopify-storefront-graphql`, and the matching API skills) for authoritative Shopify docs, schemas, and code validation. See the [Shopify AI Toolkit](https://shopify.dev/docs/apps/build/ai-toolkit).
 - The `trello-cli` skill for Trello auth, Shopify Projects board verification, card reads, comments, attachment listing/download/inspection, list discovery, moves, and mutation verification.
-- The `de-slop` and `code-simplifier` skills for the pre-PR cleanup pass.
+- The `code-simplifier` skill for the pre-PR cleanup pass.
 - Figma Desktop MCP when the Trello ticket or comments contain Figma design links.
 - The Agent Browser CLI guide (`agent-browser skills get core`). Prefer the current product's built-in browser for interactive QA. Use Agent Browser for reproducible automation, recording, diagnostics, or capabilities the built-in browser lacks; run `agent-browser skills get core` before driving the CLI.
 
@@ -141,10 +141,8 @@ Git mutations, Shopify deploys, GitHub PR updates, Trello comments and moves, an
 
 5. Cleanup pass (folded into this PR).
    - Run this before deploying the preview theme — and before the PR, screenshots, and everything after it — so the cleaned-up code is what gets QA'd and shipped.
-   - Run `de-slop`, then `code-simplifier` — **one after the other, never at the same time**. Both edit the same changed files and would collide.
-   - **The edits must land on the branch you push.** Cleanup performed anywhere but the working tree you commit from is cleanup that never ships. If you can't guarantee the edits reach that tree, do the passes yourself in it. The cleanup is not negotiable to save context.
-   - `de-slop` applies the fixes it judges worthwhile directly. Keep it scoped to AI artifacts and cleanup noise in the branch diff; preserve Shopify generated JSON headers (they are not slop).
-   - `code-simplifier`: apply the behavior-preserving simplifications you judge worthwhile. Keep changes scoped to the files you touched; don't refactor the whole theme.
+   - Run `code-simplifier` on the branch diff and let it apply the fixes it judges worthwhile. Keep changes scoped to the files you touched; don't refactor the whole theme. Preserve Shopify generated JSON headers (they are not slop).
+   - **The edits must land on the branch you push.** Cleanup performed anywhere but the working tree you commit from is cleanup that never ships. If you can't guarantee the edits reach that tree, do the pass yourself in it. The cleanup is not negotiable to save context.
    - Re-run the relevant step 4 checks after cleanup — `git diff --check`, `shopify theme check`, and any package checks the touched files require — so the folded-in changes are still green.
    - These cleanups ship in the same PR as the feature, in their own commits.
 
@@ -244,7 +242,7 @@ Use this ledger as the final check before handoff:
 - [ ] Branch path chosen.
 - [ ] Scoped implementation complete.
 - [ ] Local checks run, with touched-file results separated from existing theme debt.
-- [ ] Cleanup pass completed with de-slop and code-simplifier; checks re-run.
+- [ ] Cleanup pass completed with code-simplifier; checks re-run.
 - [ ] Correct preview/dev theme deployed or updated.
 - [ ] Deployed preview QA completed on desktop and mobile.
 - [ ] Desktop and mobile preview screenshots captured from the deployed preview URL.
