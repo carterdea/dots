@@ -19,8 +19,8 @@ Use `opus` unless the user asks for `fable` or `sonnet`. A review can take sever
 
 ## Handle the findings
 
-Verify each finding against the code, then fix every confirmed one that makes sense to handle now, improvements included. Don't skip or defer one because it is small or will take a while; the codebase should be as good as it can be. Run the checks that cover what you changed.
+Verify each finding against the code, then fix every confirmed one that makes sense to handle now, improvements included. Don't stop to ask which ones to address. Don't skip or defer one because it is small or will take a while; the codebase should be as good as it can be. Run the checks that cover what you changed.
 
-Report what you fixed, what you rejected or could not confirm and why, and anything that needs the user's decision. If the user asked for findings only, or the PR is someone else's, report the findings without editing.
+Report what you fixed, what you rejected or could not confirm and why, and any finding you left because it needs a product decision or a risky, hard-to-undo change. If the user asked for findings only, or the PR is someone else's, report the findings without editing.
 
 If `claude` is missing or fails, report the error and offer to review the changes yourself.
