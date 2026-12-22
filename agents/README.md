@@ -19,11 +19,10 @@ agents/
     ├── baseline/                         # Install quality baseline (linter, hooks, dead-code)
     ├── claude-review/                    # Second opinion via Claude Code CLI
     ├── clean-worktrees/                  # Audit/clean agent worktrees and gone branches safely
-    ├── code-simplifier/                  # Simplify recently modified code
+    ├── code-simplifier/                  # Simplify, restructure, de-slop changed code
     ├── codex-review/                     # Second opinion via OpenAI Codex CLI
     ├── refactor-campaigns/               # Collapse orchestration-heavy code
     ├── database-schema-designer/         # SQL/NoSQL schema design patterns
-    ├── de-slop/                          # Clean AI-shaped code before PR
     ├── design-doc/                       # Create technical design documents
     ├── dogfood/                          # Exploratory test web app, structured bug report
     ├── gemini-review/                    # Second opinion via Gemini 4 Neon (Antigravity CLI)
@@ -59,7 +58,6 @@ agents/
     ├── shopify-use-shopify-cli/          # Shopify CLI operational workflows
     ├── skill-creator/                    # Create/edit/measure skills
     ├── stageshow/                        # Product UI illustrations and animated demos
-    ├── thermo-nuclear-code-quality-review/ # Harsh maintainability review
     ├── trello-cli/                       # Drive Trello through the `trello-cli`
     ├── trello-delivery/                  # Trello ticket → reviewable PR (non-Shopify)
     ├── trello-qa/                        # Verify finished Trello ticket work
@@ -119,7 +117,6 @@ The core usage guide ships with the installed CLI and always matches its version
 - `/design-doc` — Technical design document with implementation tasks and open questions
 - `/execute-plan` — Work through a plan file task-by-task (`--commit-per-task`, `--commit-end-only`)
 - `/qa` — Browser-based QA against `- [ ] QA:` items in a plan file
-- `/de-slop` — Remove AI artifacts and clean AI-shaped code before PR
 - `/dogfood` — Systematic bug hunt with structured repro evidence
 - `/merge-conflicts` — Rebase onto main, resolve conflicts, force-push
 - `/prototype` — Divergent, working UI variants behind a live picker; pick one to promote
@@ -143,7 +140,7 @@ The core usage guide ships with the installed CLI and always matches its version
 - `/gemini-review` — Second opinion via Gemini 4 Neon through the Antigravity CLI
 
 Each review skill installs everywhere except its own agent. `agents/antigravity/skills.json` registers `~/.agents/skills` for Antigravity (including custom `--gemini-dir` sessions such as T3 Code) and hides `gemini-review` there.
-- `/code-simplifier` — Simplify recently modified code
+- `/code-simplifier` — Simplify, restructure, and de-slop changed code before a PR
 - `/database-schema-designer` — Design robust SQL and NoSQL schemas
 - `/baseline` — Install quality baseline (linter, formatter, hooks, dead-code scan)
 - `/quality-python` — Python structure, typing, error handling, IO, and tests
@@ -160,7 +157,6 @@ Each review skill installs everywhere except its own agent. `agents/antigravity/
 - `/improve` — Senior codebase survey and improvement plan
 - `/improve-codebase-architecture` — Find deepening opportunities toward deep modules
 - `/refactor-campaigns` — Refactor orchestration-heavy code toward smaller modules
-- `/thermo-nuclear-code-quality-review` — Extremely strict maintainability review
 
 ### Planning and Thinking
 

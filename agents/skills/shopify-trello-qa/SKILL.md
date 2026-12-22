@@ -35,7 +35,7 @@ Before the first Trello mutation in this workflow, read `../trello-cli/reference
 - **Be regression-aware.** Exercise adjacent sections/templates the change could break (shared snippet, shared section settings, global CSS), not just the changed surface.
 - **Evidence or it didn't happen.** PASS produces desktop + mobile screenshots from the preview theme URL showing the criteria met. FAIL produces a full `dogfood`-style reproduction per failing criterion: numbered steps, before/after screenshots, repro video for interaction bugs.
 - **PASS and FAIL are the only verdicts.** "Couldn't verify" is not a PASS or FAIL — it is a blocked handoff with a verified Trello comment explaining the reason.
-- **Code-hygiene notes are non-blocking.** When you have GitHub repo access, note diff evidence that the developer skipped `code-simplifier` / `de-slop` (duplicated Liquid/JS, nested ternaries, slop comments, stray scratch files, etc.) as inline PR comments — but never let them change the PASS/FAIL verdict. Without GitHub access, fold them into the Trello comment. You observe these; you never run those skills or edit the theme. (Shopify-generated JSON headers are not slop — don't flag them.)
+- **Code-hygiene notes are non-blocking.** When you have GitHub repo access, note diff evidence that the developer skipped `code-simplifier` (duplicated Liquid/JS, nested ternaries, slop comments, stray scratch files, etc.) as inline PR comments — but never let them change the PASS/FAIL verdict. Without GitHub access, fold them into the Trello comment. You observe these; you never run that skill or edit the theme. (Shopify-generated JSON headers are not slop — don't flag them.)
 - **Always use the Shopify Projects board.** Its board ID is `60ec9752cc991401c1c7c327`; verify that ID still resolves to the open board named `Shopify Projects`, confirm the card belongs to it, and use that board ID for list discovery and moves.
 - **Always inspect Trello card attachments before QA.** Download every accessible attachment to a per-card directory under `/tmp`, inspect the downloaded files or linked resources, and use relevant briefs, screenshots, PDFs, zips, and image references as source material for the verdict.
 - **Discover the board's real column names; never assume them.** Shopify boards use different list names than Node boards (see Board Column Reference). Fetch list IDs from the Shopify Projects board and move by ID.
@@ -113,12 +113,12 @@ The browser QA session, the verdict, the GitHub PR review, and every Trello comm
 
 Only run this when the QA has GitHub access to the repo (confirm with `gh auth status` and a successful `gh pr view`). With no access, skip GitHub and record any observations for the Trello comment instead.
 
-**Do not run `code-simplifier` or `de-slop`, and do not edit the theme.** You are only noting *evidence in the diff* that the developer skipped those passes. These observations are **never a reason to FAIL** — they're a courtesy heads-up kept separate from the acceptance-criteria verdict, so an approved card can still carry them.
+**Do not run `code-simplifier`, and do not edit the theme.** You are only noting *evidence in the diff* that the developer skipped that pass. These observations are **never a reason to FAIL** — they're a courtesy heads-up kept separate from the acceptance-criteria verdict, so an approved card can still carry them.
 
-Scan `gh pr diff <number>` for the tells those skills exist to catch:
+Scan `gh pr diff <number>` for the tells that skill exists to catch:
 
-- **Simplifier tells:** duplicated/near-duplicate Liquid or JS (DRY), a snippet/section doing several jobs (SRP), deep nesting that wants early returns, nested ternaries, repeated `assign`/loops that could be hoisted, dead code, one-off inline styles where a theme token/class exists, unclear names.
-- **De-slop tells:** redundant comments or filler restating obvious code, comments inconsistent with the surrounding style, scratch files committed (`NOTES`/`PLAN`/`IDEAS`/`TODO.md`), `any` casts in theme JS that only paper over types, defensive guards on trusted paths, mock-heavy tests with no real assertions, fake/uncited metrics.
+- **Structure tells:** duplicated/near-duplicate Liquid or JS (DRY), a snippet/section doing several jobs (SRP), deep nesting that wants early returns, nested ternaries, repeated `assign`/loops that could be hoisted, dead code, one-off inline styles where a theme token/class exists, unclear names.
+- **Slop tells:** redundant comments or filler restating obvious code, comments inconsistent with the surrounding style, scratch files committed (`NOTES`/`PLAN`/`IDEAS`/`TODO.md`), `any` casts in theme JS that only paper over types, defensive guards on trusted paths, mock-heavy tests with no real assertions, fake/uncited metrics.
 
 Do **not** flag Shopify-generated JSON schema headers — those are expected, not slop. Keep the bar high: flag clear, line-locatable instances, not stylistic preference. A clean diff gets no note.
 
@@ -181,7 +181,7 @@ State the terminal state (PASS, FAIL, or blocked), which criteria passed and whi
 - [ ] List, download to `/tmp/shopify-trello-qa-<card-short-id>/`, and inspect attachments.
 - [ ] Open the developer's preview theme + Customizer URLs (blocked path if none opens).
 - [ ] Read the PR diff for scope (no checkout).
-- [ ] (GitHub access) Scan diff for skipped code-simplifier/de-slop tells; post inline non-blocking PR comments.
+- [ ] (GitHub access) Scan diff for skipped code-simplifier tells; post inline non-blocking PR comments.
 - [ ] Dogfood every acceptance criterion, desktop and mobile.
 - [ ] Console/network check; regression sweep; Figma compare where it applies.
 - [ ] All criteria met → capture desktop + mobile proof screenshots from the preview theme URL.
@@ -198,7 +198,7 @@ State the terminal state (PASS, FAIL, or blocked), which criteria passed and whi
 - [ ] List, download to `/tmp/shopify-trello-qa-<card-short-id>/`, and inspect attachments.
 - [ ] Open the developer's preview theme + Customizer URLs (blocked path if none opens).
 - [ ] Read the PR diff for scope (no checkout).
-- [ ] (GitHub access) Scan diff for skipped code-simplifier/de-slop tells; post inline non-blocking PR comments.
+- [ ] (GitHub access) Scan diff for skipped code-simplifier tells; post inline non-blocking PR comments.
 - [ ] Dogfood every acceptance criterion, desktop and mobile.
 - [ ] Capture a full repro bundle (steps + screenshots + video) per failing criterion.
 - [ ] Request changes on the PR (bundle hygiene comments into the review if any) summarizing failures.
@@ -226,7 +226,7 @@ PASS:
 No console errors introduced; no regressions in adjacent sections. Desktop and mobile screenshots attached. Approving the PR and moving to Ready for Release.
 
 <!-- Include only when you have no GitHub access and found hygiene tells: -->
-**Code hygiene (non-blocking)** — looks like code-simplifier/de-slop may not have been run:
+**Code hygiene (non-blocking)** — looks like code-simplifier may not have been run:
 - <file:line — note>
 ```
 
@@ -254,7 +254,7 @@ FAIL:
 Requested changes on the PR and moved back to Development in Progress, reassigned to @<developer>.
 
 <!-- Include only when you have no GitHub access and found hygiene tells: -->
-**Code hygiene (non-blocking)** — looks like code-simplifier/de-slop may not have been run:
+**Code hygiene (non-blocking)** — looks like code-simplifier may not have been run:
 - <file:line — note>
 ```
 

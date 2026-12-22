@@ -35,7 +35,7 @@ Before the first Trello mutation in this workflow, read `../trello-cli/reference
 - **Be regression-aware.** Don't only walk the happy path of the change; exercise the adjacent flows the change could plausibly break. This is where `dogfood` earns its keep.
 - **Evidence or it didn't happen.** PASS produces desktop + mobile screenshots showing the criteria met. FAIL produces a full `dogfood`-style reproduction for each failing criterion: numbered steps, before/after screenshots, and a repro video/gif for interaction bugs.
 - **PASS and FAIL are the only verdicts.** "Couldn't verify" is not a PASS or FAIL — it is a blocked handoff with a verified Trello comment explaining the reason.
-- **Code-hygiene notes are non-blocking.** When you have GitHub repo access, note diff evidence that the developer skipped `code-simplifier` / `de-slop` (duplication, nested ternaries, slop comments, stray scratch files, etc.) as inline PR comments — but never let them change the PASS/FAIL verdict. Without GitHub access, fold them into the Trello comment. You observe these; you never run those skills or edit the code.
+- **Code-hygiene notes are non-blocking.** When you have GitHub repo access, note diff evidence that the developer skipped `code-simplifier` (duplication, nested ternaries, slop comments, stray scratch files, etc.) as inline PR comments — but never let them change the PASS/FAIL verdict. Without GitHub access, fold them into the Trello comment. You observe these; you never run that skill or edit the code.
 - **Discover the board's real column names; never assume them.** Boards differ (see Board Column Reference). Fetch list IDs and move by ID.
 - Always include the Trello card URL in the final response.
 
@@ -108,12 +108,12 @@ The browser QA session, the verdict, the GitHub PR review, and every Trello comm
 
 Only run this when the QA has GitHub access to the repo (confirm with `gh auth status` and a successful `gh pr view`). With no access, skip GitHub and record any observations for the Trello comment instead.
 
-**Do not run `code-simplifier` or `de-slop`, and do not edit code.** You are only noting *evidence in the diff* that the developer skipped those passes. These observations are **never a reason to FAIL** — they're a courtesy heads-up kept separate from the acceptance-criteria verdict, so an approved card can still carry them.
+**Do not run `code-simplifier`, and do not edit code.** You are only noting *evidence in the diff* that the developer skipped that pass. These observations are **never a reason to FAIL** — they're a courtesy heads-up kept separate from the acceptance-criteria verdict, so an approved card can still carry them.
 
-Scan `gh pr diff <number>` for the tells those skills exist to catch:
+Scan `gh pr diff <number>` for the tells that skill exists to catch:
 
-- **Simplifier tells:** duplicated or near-duplicate logic (DRY), one function/component doing several jobs (SRP), deep nesting that wants early returns, nested ternaries, repeated computation or obvious N+1 loops, dead code, unclear names.
-- **De-slop tells:** redundant comments or filler docstrings restating obvious code, comments inconsistent with the surrounding style, scratch files committed (`NOTES`/`PLAN`/`IDEAS`/`TODO.md`), `any` casts that only paper over types, defensive try/catch on trusted paths, mock-heavy tests with no real assertions, fake/uncited metrics.
+- **Structure tells:** duplicated or near-duplicate logic (DRY), one function/component doing several jobs (SRP), deep nesting that wants early returns, nested ternaries, repeated computation or obvious N+1 loops, dead code, unclear names.
+- **Slop tells:** redundant comments or filler docstrings restating obvious code, comments inconsistent with the surrounding style, scratch files committed (`NOTES`/`PLAN`/`IDEAS`/`TODO.md`), `any` casts that only paper over types, defensive try/catch on trusted paths, mock-heavy tests with no real assertions, fake/uncited metrics.
 
 Keep the bar high: flag clear, line-locatable instances, not stylistic preference. A clean diff gets no note.
 
@@ -174,7 +174,7 @@ State the terminal state (PASS, FAIL, or blocked), which criteria passed and whi
 - [ ] Read card, comments, checklists; extract criteria, PR link, preview URL, Figma links, original developer.
 - [ ] Open the developer's preview URL (blocked path if none opens).
 - [ ] Read the PR diff for scope (no checkout).
-- [ ] (GitHub access) Scan diff for skipped code-simplifier/de-slop tells; post inline non-blocking PR comments.
+- [ ] (GitHub access) Scan diff for skipped code-simplifier tells; post inline non-blocking PR comments.
 - [ ] Dogfood every acceptance criterion, desktop and mobile.
 - [ ] Console/network check; regression sweep; Figma compare where it applies.
 - [ ] All criteria met → capture desktop + mobile proof screenshots.
@@ -189,7 +189,7 @@ State the terminal state (PASS, FAIL, or blocked), which criteria passed and whi
 - [ ] Read card, comments, checklists; extract criteria, PR link, preview URL, Figma links, original developer.
 - [ ] Open the developer's preview URL (blocked path if none opens).
 - [ ] Read the PR diff for scope (no checkout).
-- [ ] (GitHub access) Scan diff for skipped code-simplifier/de-slop tells; post inline non-blocking PR comments.
+- [ ] (GitHub access) Scan diff for skipped code-simplifier tells; post inline non-blocking PR comments.
 - [ ] Dogfood every acceptance criterion, desktop and mobile.
 - [ ] Capture a full repro bundle (steps + screenshots + video) per failing criterion.
 - [ ] Request changes on the PR (bundle hygiene comments into the review if any) summarizing failures.
@@ -216,7 +216,7 @@ PASS:
 No console errors introduced; no regressions found in adjacent flows. Desktop and mobile screenshots attached. Approving the PR and moving to Ready for Release.
 
 <!-- Include only when you have no GitHub access and found hygiene tells: -->
-**Code hygiene (non-blocking)** — looks like code-simplifier/de-slop may not have been run:
+**Code hygiene (non-blocking)** — looks like code-simplifier may not have been run:
 - <file:line — note>
 ```
 
@@ -243,7 +243,7 @@ FAIL:
 Requested changes on the PR and moved back to Development In Progress, reassigned to @<developer>.
 
 <!-- Include only when you have no GitHub access and found hygiene tells: -->
-**Code hygiene (non-blocking)** — looks like code-simplifier/de-slop may not have been run:
+**Code hygiene (non-blocking)** — looks like code-simplifier may not have been run:
 - <file:line — note>
 ```
 

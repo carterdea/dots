@@ -44,7 +44,7 @@ This codebase is yours: what it's for and how it's built are your call, and you'
 - If the actual app cannot be run or captured, say what blocked the screenshot in the PR. Do not substitute a prototype. If there is truly nothing visible to show, say so.
 
 ## Checks and pushes
-Lefthook runs the heavy gates on commit and push through a machine-wide queue shared by every agent. Each extra full run blocks everyone else.
+The goal is less CI spend: every push to a PR pays for a full CI run. Lefthook also runs the heavy gates on commit and push through a machine-wide queue shared by every agent, so each extra full run blocks everyone else.
 - While iterating, run only the test file or name filter for the code you touched, plus the project's quiet typecheck/lint. Nothing broader
 - Never run the full test suite, e2e suite, a repo-wide `check`/`baseline` script, or `lefthook run pre-push` yourself. The pre-push hook owns the full gate; running it by hand and then pushing runs it twice
 - Run something broader only when I ask, or to reproduce a failure the hook or CI already reported, and then only the failing file or job
@@ -52,6 +52,9 @@ Lefthook runs the heavy gates on commit and push through a machine-wide queue sh
 - Commit locally as you go. Commits are cheap; pushes are not
 - Push only when opening a PR, when a batch of review or CI fixes is complete, or when I ask. One push per batch, never one per commit or per fix
 - Finish every change planned for the batch before pushing; a push followed by a "one more tweak" push is two full gates
+- Open the PR as late as possible: work finished, review passes done, fixes committed. No early or draft PRs for visibility; drafts can run CI too
+- Right before opening a PR, run `git fetch origin` and `git rebase origin/<base>`, where `<base>` is the branch the PR targets. Resolve conflicts locally, rerun the narrow checks for what the rebase touched, then push once. If someone else has commits on the branch, merge the base in instead of rebasing
+- Before pushing to an open PR, fetch and run `git merge-tree --write-tree origin/<base> HEAD`; exit code 1 means conflicts. If it conflicts, rebase and send that in the same push, with `--force-with-lease`. If it doesn't, leave the branch alone: never push only to catch up with the base unless branch protection requires it or I ask
 - Never push to see whether CI passes; reproduce the failing check locally and narrowly instead
 - If the pre-push hook fails, fix it, rerun only the failing check, then push once
 - A check printing "waiting in queue" is queued, not hung; never kill it

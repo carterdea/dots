@@ -229,7 +229,6 @@ Some shared skills include a `package.json` for local validation helpers. Any ag
 - `/design-doc` - Technical design documents
 - `/execute-plan` - Work through a plan file task-by-task
 - `/qa` - Browser-based QA against a plan file
-- `/de-slop` - Remove AI artifacts and clean AI-shaped code before PRs
 - `/dogfood` - Exploratory test web app, structured bug report
 - `/merge-conflicts` - Rebase onto main, resolve conflicts, force-push
 
@@ -249,7 +248,7 @@ Some shared skills include a `package.json` for local validation helpers. Any ag
 - `/codex-review` - Second opinion via the OpenAI Codex CLI
 - `/claude-review` - Second opinion via Claude Code CLI
 - `/gemini-review` - Second opinion via Gemini 4 Neon through the Antigravity CLI
-- `/code-simplifier` - Simplify recently modified code
+- `/code-simplifier` - Simplify, restructure, and de-slop changed code before a PR
 - `/database-schema-designer` - Design robust SQL and NoSQL schemas
 - `/baseline` - Install quality baseline (linter, hooks, dead-code scan)
 - `/quality-python` - Python structure, typing, error handling, IO, and tests
@@ -265,7 +264,6 @@ Some shared skills include a `package.json` for local validation helpers. Any ag
 - `/improve` - Senior codebase survey and improvement plan
 - `/improve-codebase-architecture` - Find deepening opportunities toward deep modules
 - `/refactor-campaigns` - Refactor orchestration-heavy code toward smaller modules
-- `/thermo-nuclear-code-quality-review` - Extremely strict maintainability review
 
 **Planning and Thinking:**
 - `/zoom-out` - Higher-level perspective on a section of code
