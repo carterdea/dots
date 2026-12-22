@@ -83,25 +83,9 @@ Run from repo root:
 
 Skills with `package.json` get their local dependencies installed with `bun install` during any agent skill install target, so validation scripts run through the symlinked skill paths.
 
-### AI for UI course skills
-
-The `emil-*` course skills are vendored in `skills/`. To update one, run the course installer with your personal token from [AI for UI](https://aiforui.dev/), selecting only Claude Code, then copy the new `~/.claude/skills/emil-<name>` over `skills/emil-<name>` and rerun `./install.sh --claude`. Keep `prototype` instead of `emil-prototype`, and keep course mentions of `emil-prototype` pointed at `prototype`.
-
-```bash
-printf 'AI for UI install token: '
-IFS= read -rs aiforui_token
-printf '\n'
-bunx --bun @aiforui/install@0.1.8 emil-prep-for-prod --global --keep-free --token="$aiforui_token"
-unset aiforui_token
-```
-
-The token stays outside this repository.
-
 ### Agent Browser skills
 
 The core usage guide ships with the installed CLI and always matches its version: agents run `agent-browser skills get core` (add `--full` for references and templates) before driving it. Local rules for Chrome, named sessions, and evidence live in `agents/AGENTS.md` under Local browser automation.
-
-`dogfood`, `webmcp-gen`, and `modern-web-guidance` are still vendored here from the CLI bundle. When updating them, check the [official release](https://github.com/vercel-labs/agent-browser/releases) and installed CLI version, then copy the matching `skill-data` directories and retain the local adaptations.
 
 ### What `--claude` installs
 
@@ -173,7 +157,7 @@ Each review skill installs everywhere except its own agent. `agents/antigravity/
 
 ### Emil Kowalski UI Skills
 
-The `emil-*` skills come from Emil Kowalski's paid [AI for UI](https://aiforui.dev/) course, copied from its installer output (2026-12-10). `emil-design-eng`, `animation-performance`, and `write-swift` come from his public [emilkowalski/skills](https://github.com/emilkowalski/skills), and `prototype` is a local adaptation; each keeps a `PROVENANCE.md`. Start with `/emil-ask-emil` to pick one.
+By Emil Kowalski: [AI for UI](https://aiforui.dev/) and [emilkowalski/skills](https://github.com/emilkowalski/skills). Start with `/emil-ask-emil` to pick one.
 
 - Build something new: `/prototype` or `/emil-get-creative` to find a direction, `/emil-pick-ui-library` before adding a dependency, then `/emil-animate`, `/emil-choreograph`, `/emil-gestures`, `/emil-component-design`, `/emil-forms-and-inputs`, `/emil-ask-sonner`, or `/emil-build-a-tool`
 - Visual foundations: `/emil-design-foundations`, `/emil-typography`, `/emil-color`, `/emil-surfaces`, `/emil-interaction-details`, `/emil-ui-polish`

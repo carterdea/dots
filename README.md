@@ -137,7 +137,7 @@ exec zsh
 
 `install.sh --sync` (part of `--all`) runs it nightly: launchd on macOS, a systemd user timer on Linux. Logs go to `~/.local/state/repos-sync.log`. Over ssh on macOS, `repos-sync` starts that launchd job instead of syncing in the ssh session, because only the login session can unlock the keychain and ssh agent that private repos need. It waits for the job and prints its log.
 
-`up` runs `repos-sync`, then upgrades the machine: on macOS `brew upgrade` (it does not install new Brewfile entries; run `brew bundle` for that); on Omarchy `omarchy-update -y`; everywhere `uv tool`, `bun -g`, `gh` extensions, and `claude`. It keeps going past a failed step and exits non-zero at the end. It is manual on purpose; upgrades can break things.
+`up` runs `repos-sync`, then upgrades the machine: on macOS `brew upgrade` (it does not install new Brewfile entries; run `brew bundle` for that); on Omarchy `omarchy-update -y`; everywhere `uv tool`, `bun -g`, `gh` extensions, and `claude`. It keeps going past a failed step and exits non-zero at the end.
 
 `fleet` runs a command in a login shell on every host in `config/fleet/hosts` (linked to `~/.config/fleet/hosts`). The host it runs on executes locally; the rest go over ssh.
 
@@ -276,7 +276,7 @@ Some shared skills include a `package.json` for local validation helpers. Any ag
 - `/vertical-feature-architect` - Add net-new product workflows across a stack
 
 **Emil Kowalski UI Skills:**
-The `emil-*` skills come from Emil Kowalski's paid [AI for UI](https://aiforui.dev/) course, copied from its installer output (2026-12-10). `emil-design-eng`, `animation-performance`, and `write-swift` come from his public [emilkowalski/skills](https://github.com/emilkowalski/skills), and `prototype` is a local adaptation; each keeps a `PROVENANCE.md`. Start with `/emil-ask-emil` to pick one.
+By Emil Kowalski: [AI for UI](https://aiforui.dev/) and [emilkowalski/skills](https://github.com/emilkowalski/skills). Start with `/emil-ask-emil` to pick one.
 
 - Build something new: `/prototype` or `/emil-get-creative` to find a direction, `/emil-pick-ui-library` before adding a dependency, then `/emil-animate`, `/emil-choreograph`, `/emil-gestures`, `/emil-component-design`, `/emil-forms-and-inputs`, `/emil-ask-sonner`, or `/emil-build-a-tool`
 - Visual foundations: `/emil-design-foundations`, `/emil-typography`, `/emil-color`, `/emil-surfaces`, `/emil-interaction-details`, `/emil-ui-polish`
