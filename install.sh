@@ -24,6 +24,7 @@ INSTALL_SYNC=false
 INSTALL_CLAUDE=false
 INSTALL_CODEX=false
 INSTALL_ANTIGRAVITY=false
+INSTALL_PI=false
 
 # Helper functions
 info() {
@@ -54,6 +55,7 @@ OPTIONS:
     --claude        Install skills to Claude Code (~/.claude)
     --codex         Install skills (~/.agents) and subagents (~/.codex/agents) to Codex
     --antigravity   Install AGENTS.md and skills for Antigravity (~/.gemini, ~/.agents/skills)
+    --pi            Install Pi APPEND_SYSTEM.md and opt-in skills config (~/.pi/agent)
     --no-backup     Skip backing up existing files
     --dry-run       Show what would be done without making changes
     -h, --help      Show this help message
@@ -614,6 +616,73 @@ install_antigravity() {
     done
 }
 
+install_pi() {
+    info "Installing Pi configuration..."
+
+    create_symlink "$DOTFILES_DIR/agents/pi/APPEND_SYSTEM.md" "$HOME/.pi/agent/APPEND_SYSTEM.md"
+
+    local skills_file="$DOTFILES_DIR/agents/pi/skills.json"
+    local settings_file="$HOME/.pi/agent/settings.json"
+
+    if ! command -v jq >/dev/null 2>&1; then
+        warn "jq command not found; skipping Pi settings update"
+        return
+    fi
+
+    if ! jq -e 'type == "array" and all(type == "string")' "$skills_file" >/dev/null 2>&1; then
+        error "Invalid Pi skills config: $skills_file"
+        return 1
+    fi
+
+    local -a pi_skills=("!~/.agents/skills/**" "!skills/**")
+    local entry resolved
+    while IFS= read -r entry; do
+        [[ -n "$entry" ]] || continue
+        case "$entry" in
+            /*|~*|+*|-*|!*)
+                resolved="$entry"
+                ;;
+            *)
+                if [[ -e "$HOME/.pi/agent/skills/$entry" ]]; then
+                    resolved="+skills/$entry"
+                elif [[ -e "$HOME/.agents/skills/$entry" ]]; then
+                    resolved="+~/.agents/skills/$entry"
+                elif [[ -d "$DOTFILES_DIR/agents/skills/$entry" ]]; then
+                    resolved="$DOTFILES_DIR/agents/skills/$entry"
+                else
+                    warn "Pi skill not found locally: $entry"
+                    resolved="+~/.agents/skills/$entry"
+                fi
+                ;;
+        esac
+        pi_skills+=("$resolved")
+    done < <(jq -r '.[]' "$skills_file")
+
+    local skills_json
+    skills_json="$(printf '%s\n' "${pi_skills[@]}" | jq -R . | jq -s .)"
+
+    if [[ "$DRY_RUN" == true ]]; then
+        info "[DRY RUN] Would set skills in $settings_file to: $(jq -c . <<< "$skills_json")"
+        return
+    fi
+
+    mkdir -p "$(dirname "$settings_file")"
+    local tmp
+    tmp="$(mktemp "$(dirname "$settings_file")/.settings.json.XXXXXX")"
+    if [[ -f "$settings_file" ]]; then
+        if ! jq --argjson skills "$skills_json" '.skills = $skills' "$settings_file" > "$tmp"; then
+            rm -f "$tmp"
+            error "Failed to update $settings_file (invalid JSON?)"
+            return 1
+        fi
+    else
+        jq -n --argjson skills "$skills_json" '{skills: $skills}' > "$tmp"
+    fi
+
+    replace_generated "$tmp" "$settings_file"
+    info "Updated Pi skills in $settings_file"
+}
+
 # Parse arguments
 if [[ $# -eq 0 ]]; then
     print_usage
@@ -658,6 +727,10 @@ while [[ $# -gt 0 ]]; do
             INSTALL_ANTIGRAVITY=true
             shift
             ;;
+        --pi)
+            INSTALL_PI=true
+            shift
+            ;;
         --no-backup)
             BACKUP=false
             shift
@@ -693,6 +766,7 @@ if [[ "$INSTALL_ALL" == true ]]; then
     install_claude
     install_codex
     install_antigravity
+    install_pi
 else
     [[ "$INSTALL_SHELL" == true ]] && install_shell
     [[ "$INSTALL_GIT" == true ]] && install_git
@@ -702,9 +776,10 @@ else
     [[ "$INSTALL_CLAUDE" == true ]] && install_claude
     [[ "$INSTALL_CODEX" == true ]] && install_codex
     [[ "$INSTALL_ANTIGRAVITY" == true ]] && install_antigravity
+    [[ "$INSTALL_PI" == true ]] && install_pi
 fi
 
-if [[ "$INSTALL_ALL" == true ]] || [[ "$INSTALL_CLAUDE" == true ]] || [[ "$INSTALL_CODEX" == true ]] || [[ "$INSTALL_ANTIGRAVITY" == true ]]; then
+if [[ "$INSTALL_ALL" == true ]] || [[ "$INSTALL_CLAUDE" == true ]] || [[ "$INSTALL_CODEX" == true ]] || [[ "$INSTALL_ANTIGRAVITY" == true ]] || [[ "$INSTALL_PI" == true ]]; then
     install_skill_dependencies
 fi
 

@@ -42,6 +42,19 @@ setup() {
     [[ "$output" == *".codex"* ]]
 }
 
+@test "install.sh --dry-run --pi shows pi settings without changing them" {
+    export HOME="$BATS_TEST_TMPDIR/home"
+    mkdir -p "$HOME/.pi/agent"
+    printf '{"theme":"omarchy-system"}\n' > "$HOME/.pi/agent/settings.json"
+
+    run "$INSTALL_SCRIPT" --dry-run --pi
+    [ "$status" -eq 0 ]
+    [[ "$output" == *".pi/agent/APPEND_SYSTEM.md"* ]]
+    [[ "$output" == *".pi/agent/settings.json"* ]]
+    [ ! -e "$HOME/.pi/agent/APPEND_SYSTEM.md" ]
+    [ "$(cat "$HOME/.pi/agent/settings.json")" = '{"theme":"omarchy-system"}' ]
+}
+
 @test "re-running install does not back up unchanged generated agents" {
     export HOME="$BATS_TEST_TMPDIR/home"
     mkdir -p "$HOME" "$BATS_TEST_TMPDIR/bin"
@@ -149,4 +162,47 @@ skill_names() {
 
     expected="$(skill_names "$DOTFILES_DIR/agents/skills" | grep -vx claude-review; echo omarchy)"
     [ "$(skill_names "$skills" | sort)" = "$(sort <<< "$expected")" ]
+}
+
+@test "install.sh --pi merges opt-in skills into existing settings, preserves other keys, and is idempotent" {
+    export HOME="$BATS_TEST_TMPDIR/home"
+    shims="$BATS_TEST_TMPDIR/bin"
+    mkdir -p "$HOME/.pi/agent" "$HOME/.agents/skills" "$shims"
+    printf '#!/bin/sh\n' > "$shims/bun"
+    chmod +x "$shims/bun"
+    ln -s "$DOTFILES_DIR/agents/skills/security-audit" "$HOME/.agents/skills/security-audit"
+    cat > "$HOME/.pi/agent/settings.json" <<'EOF'
+{
+  "collapseChangelog": true,
+  "quietStartup": true,
+  "theme": "omarchy-system"
+}
+EOF
+    printf '{"providers":{"ollama":{}}}\n' > "$HOME/.pi/agent/models.json"
+
+    PATH="$shims:$PATH" "$INSTALL_SCRIPT" --pi --no-backup
+
+    [ -L "$HOME/.pi/agent/APPEND_SYSTEM.md" ]
+    [ "$(readlink "$HOME/.pi/agent/APPEND_SYSTEM.md")" = "$DOTFILES_DIR/agents/pi/APPEND_SYSTEM.md" ]
+    [ "$(jq -r '.theme' "$HOME/.pi/agent/settings.json")" = "omarchy-system" ]
+    [ "$(jq -r '.collapseChangelog' "$HOME/.pi/agent/settings.json")" = "true" ]
+    [ "$(jq -r '.quietStartup' "$HOME/.pi/agent/settings.json")" = "true" ]
+    [ "$(jq -c '.skills' "$HOME/.pi/agent/settings.json")" = '["!~/.agents/skills/**","!skills/**","+~/.agents/skills/security-audit"]' ]
+    [ "$(cat "$HOME/.pi/agent/models.json")" = '{"providers":{"ollama":{}}}' ]
+
+    PATH="$shims:$PATH" "$INSTALL_SCRIPT" --pi
+    ! compgen -G "$HOME/.dotfiles-backup-*"
+}
+
+@test "install.sh --pi creates settings.json when absent and resolves pi-local skills via +skills/" {
+    export HOME="$BATS_TEST_TMPDIR/home"
+    shims="$BATS_TEST_TMPDIR/bin"
+    mkdir -p "$HOME/.pi/agent/skills/security-audit" "$shims"
+    printf '#!/bin/sh\n' > "$shims/bun"
+    chmod +x "$shims/bun"
+
+    PATH="$shims:$PATH" "$INSTALL_SCRIPT" --pi --no-backup
+
+    [ -f "$HOME/.pi/agent/settings.json" ]
+    [ "$(jq -c '.skills' "$HOME/.pi/agent/settings.json")" = '["!~/.agents/skills/**","!skills/**","+skills/security-audit"]' ]
 }
