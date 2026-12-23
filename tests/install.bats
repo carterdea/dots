@@ -42,6 +42,19 @@ setup() {
     [[ "$output" == *".codex"* ]]
 }
 
+@test "install.sh --dry-run --pi shows pi settings without changing them" {
+    export HOME="$BATS_TEST_TMPDIR/home"
+    mkdir -p "$HOME/.pi/agent"
+    printf '{"theme":"omarchy-system"}\n' > "$HOME/.pi/agent/settings.json"
+
+    run "$INSTALL_SCRIPT" --dry-run --pi
+    [ "$status" -eq 0 ]
+    [[ "$output" == *".pi/agent/APPEND_SYSTEM.md"* ]]
+    [[ "$output" == *".pi/agent/settings.json"* ]]
+    [ ! -e "$HOME/.pi/agent/APPEND_SYSTEM.md" ]
+    [ "$(cat "$HOME/.pi/agent/settings.json")" = '{"theme":"omarchy-system"}' ]
+}
+
 @test "re-running install does not back up unchanged generated agents" {
     export HOME="$BATS_TEST_TMPDIR/home"
     mkdir -p "$HOME" "$BATS_TEST_TMPDIR/bin"
@@ -132,7 +145,7 @@ skill_names() {
     for skill in "$DOTFILES_DIR"/agents/skills/*/; do
         grep -qxF "$(basename "$skill")" <<< "$codex"$'\n'"$antigravity"
     done
-    grep -qx stale "$HOME"/.dotfiles-backup-*/emil-color/SKILL.md
+    grep -qx stale "$HOME"/.dotfiles-backup-*/.codex/skills/emil-color/SKILL.md
 }
 
 @test "rerunning claude install leaves exactly the current dots skills plus links from other sources" {
@@ -149,4 +162,179 @@ skill_names() {
 
     expected="$(skill_names "$DOTFILES_DIR/agents/skills" | grep -vx claude-review; echo omarchy)"
     [ "$(skill_names "$skills" | sort)" = "$(sort <<< "$expected")" ]
+}
+
+@test "install.sh --pi merges opt-in skills, preserves other keys, custom skills, mode, and is idempotent" {
+    export HOME="$BATS_TEST_TMPDIR/home"
+    shims="$BATS_TEST_TMPDIR/bin"
+    mkdir -p "$HOME/.pi/agent" "$HOME/.agents/skills" "$shims"
+    printf '#!/bin/sh\n' > "$shims/bun"
+    chmod +x "$shims/bun"
+    ln -s "$DOTFILES_DIR/agents/skills/security-audit" "$HOME/.agents/skills/security-audit"
+    cat > "$HOME/.pi/agent/settings.json" <<'EOF'
+{
+  "collapseChangelog": true,
+  "quietStartup": true,
+  "theme": "omarchy-system",
+  "skills": [
+    "!skills/**",
+    "+~/.agents/skills/old-skill",
+    "~/my-custom-skills"
+  ]
+}
+EOF
+    chmod 644 "$HOME/.pi/agent/settings.json"
+    printf '{"providers":{"ollama":{}}}\n' > "$HOME/.pi/agent/models.json"
+
+    PATH="$shims:$PATH" "$INSTALL_SCRIPT" --pi --no-backup
+
+    [ -L "$HOME/.pi/agent/APPEND_SYSTEM.md" ]
+    [ "$(readlink "$HOME/.pi/agent/APPEND_SYSTEM.md")" = "$DOTFILES_DIR/agents/pi/APPEND_SYSTEM.md" ]
+    [ -L "$HOME/.pi/agent/dots-skills" ]
+    [ "$(readlink "$HOME/.pi/agent/dots-skills")" = "$DOTFILES_DIR/agents/skills" ]
+    [ "$(jq -r '.theme' "$HOME/.pi/agent/settings.json")" = "omarchy-system" ]
+    [ "$(jq -r '.collapseChangelog' "$HOME/.pi/agent/settings.json")" = "true" ]
+    [ "$(jq -r '.quietStartup' "$HOME/.pi/agent/settings.json")" = "true" ]
+    [ "$(jq -c '.skills' "$HOME/.pi/agent/settings.json")" = '["!~/.agents/skills/**","!~/.pi/agent/skills/**","+~/.agents/skills/security-audit","~/my-custom-skills"]' ]
+    [ "$(cat "$HOME/.pi/agent/models.json")" = '{"providers":{"ollama":{}}}' ]
+    mode="$(stat -c '%a' "$HOME/.pi/agent/settings.json" 2>/dev/null || stat -f '%Lp' "$HOME/.pi/agent/settings.json")"
+    [ "$mode" = "644" ]
+
+    PATH="$shims:$PATH" "$INSTALL_SCRIPT" --pi
+    ! compgen -G "$HOME/.dotfiles-backup-*"
+}
+
+@test "install.sh --pi resolves valid pi-local skills, ignores empty dirs, and falls back to dots-skills" {
+    export HOME="$BATS_TEST_TMPDIR/home"
+    shims="$BATS_TEST_TMPDIR/bin"
+    mkdir -p "$HOME/.pi/agent/skills/security-audit" "$shims"
+    printf '#!/bin/sh\n' > "$shims/bun"
+    chmod +x "$shims/bun"
+
+    PATH="$shims:$PATH" "$INSTALL_SCRIPT" --pi --no-backup
+    [ "$(jq -c '.skills' "$HOME/.pi/agent/settings.json")" = '["!~/.agents/skills/**","!~/.pi/agent/skills/**","~/.pi/agent/dots-skills/security-audit"]' ]
+
+    printf -- '---\nname: security-audit\ndescription: local\n---\n' > "$HOME/.pi/agent/skills/security-audit/SKILL.md"
+    PATH="$shims:$PATH" "$INSTALL_SCRIPT" --pi --no-backup
+    [ "$(jq -c '.skills' "$HOME/.pi/agent/settings.json")" = '["!~/.agents/skills/**","!~/.pi/agent/skills/**","+~/.pi/agent/skills/security-audit"]' ]
+}
+
+@test "install.sh --pi rejects invalid or multi-doc settings.json without modifying APPEND_SYSTEM.md, and initializes empty files" {
+    export HOME="$BATS_TEST_TMPDIR/home"
+    shims="$BATS_TEST_TMPDIR/bin"
+    mkdir -p "$HOME/.pi/agent" "$shims"
+    printf '#!/bin/sh\n' > "$shims/bun"
+    chmod +x "$shims/bun"
+    printf 'existing prompt\n' > "$HOME/.pi/agent/APPEND_SYSTEM.md"
+
+    printf '{broken\n' > "$HOME/.pi/agent/settings.json"
+    run env PATH="$shims:$PATH" "$INSTALL_SCRIPT" --pi --no-backup
+    [ "$status" -ne 0 ]
+    [ "$(cat "$HOME/.pi/agent/APPEND_SYSTEM.md")" = "existing prompt" ]
+    [ "$(cat "$HOME/.pi/agent/settings.json")" = "{broken" ]
+    ! compgen -G "$HOME/.pi/agent/.settings.json.*"
+
+    printf '{}{}\n' > "$HOME/.pi/agent/settings.json"
+    run env PATH="$shims:$PATH" "$INSTALL_SCRIPT" --pi --no-backup
+    [ "$status" -ne 0 ]
+    [ "$(cat "$HOME/.pi/agent/APPEND_SYSTEM.md")" = "existing prompt" ]
+
+    : > "$HOME/.pi/agent/settings.json"
+    PATH="$shims:$PATH" "$INSTALL_SCRIPT" --pi --no-backup
+    [ -L "$HOME/.pi/agent/APPEND_SYSTEM.md" ]
+    [ "$(jq -c '.skills' "$HOME/.pi/agent/settings.json")" = '["!~/.agents/skills/**","!~/.pi/agent/skills/**","~/.pi/agent/dots-skills/security-audit"]' ]
+}
+
+@test "install.sh --pi preserves symlinked settings.json and rejects broken symlinks" {
+    export HOME="$BATS_TEST_TMPDIR/home"
+    shims="$BATS_TEST_TMPDIR/bin"
+    managed="$BATS_TEST_TMPDIR/managed-pi-settings.json"
+    mkdir -p "$HOME/.pi/agent" "$shims"
+    printf '#!/bin/sh\n' > "$shims/bun"
+    chmod +x "$shims/bun"
+
+    ln -s "$BATS_TEST_TMPDIR/missing.json" "$HOME/.pi/agent/settings.json"
+    run env PATH="$shims:$PATH" "$INSTALL_SCRIPT" --pi --no-backup
+    [ "$status" -ne 0 ]
+    [ ! -e "$HOME/.pi/agent/APPEND_SYSTEM.md" ]
+
+    printf '{"theme":"dark"}\n' > "$managed"
+    ln -sf "$managed" "$HOME/.pi/agent/settings.json"
+    PATH="$shims:$PATH" "$INSTALL_SCRIPT" --pi --no-backup
+    [ -L "$HOME/.pi/agent/settings.json" ]
+    [ "$(readlink "$HOME/.pi/agent/settings.json")" = "$managed" ]
+    [ "$(jq -r '.theme' "$managed")" = "dark" ]
+    [ "$(jq -c '.skills' "$managed")" = '["!~/.agents/skills/**","!~/.pi/agent/skills/**","~/.pi/agent/dots-skills/security-audit"]' ]
+}
+
+@test "install.sh --claude --pi keeps separate backups for claude and pi settings.json" {
+    export HOME="$BATS_TEST_TMPDIR/home"
+    shims="$BATS_TEST_TMPDIR/bin"
+    mkdir -p "$HOME/.claude" "$HOME/.pi/agent" "$shims"
+    printf '#!/bin/sh\n' > "$shims/bun"
+    chmod +x "$shims/bun"
+    printf '{"claudeOnly":true}\n' > "$HOME/.claude/settings.json"
+    printf '{"piOnly":true}\n' > "$HOME/.pi/agent/settings.json"
+
+    PATH="$shims:$PATH" "$INSTALL_SCRIPT" --claude --pi
+
+    grep -q '"claudeOnly":true' "$HOME"/.dotfiles-backup-*/.claude/settings.json
+    grep -q '"piOnly":true' "$HOME"/.dotfiles-backup-*/.pi/agent/settings.json
+}
+
+@test "install.sh --codex --pi --dry-run predicts the same skills as a real install" {
+    export HOME="$BATS_TEST_TMPDIR/home"
+    shims="$BATS_TEST_TMPDIR/bin"
+    mkdir -p "$HOME" "$shims"
+    printf '#!/bin/sh\n' > "$shims/bun"
+    chmod +x "$shims/bun"
+
+    run env PATH="$shims:$PATH" "$INSTALL_SCRIPT" --codex --pi --dry-run
+    [ "$status" -eq 0 ]
+    predicted="$(sed -n 's/.*Would set skills in .* to: //p' <<< "$output")"
+
+    PATH="$shims:$PATH" "$INSTALL_SCRIPT" --codex --pi --no-backup
+    actual="$(jq -c '.skills' "$HOME/.pi/agent/settings.json")"
+    [ "$predicted" = "$actual" ]
+}
+
+@test "install.sh --all skips pi when neither pi binary nor ~/.pi exists" {
+    export HOME="$BATS_TEST_TMPDIR/home"
+    shims="$BATS_TEST_TMPDIR/bin"
+    mkdir -p "$HOME" "$shims"
+    for tool in bash sh basename dirname mkdir rm ln cp mv cmp stat readlink jq sed grep sort uniq tr cat printf mktemp date uname git; do
+        tool_path="$(command -v "$tool" || true)"
+        if [ -n "$tool_path" ]; then
+            ln -sf "$tool_path" "$shims/$tool"
+        fi
+    done
+    printf '#!/bin/sh\n' > "$shims/bun"
+    chmod +x "$shims/bun"
+
+    run env PATH="$shims" "$INSTALL_SCRIPT" --all --dry-run
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Pi not detected; skipping Pi configuration"* ]]
+    [[ "$output" != *".pi/agent/APPEND_SYSTEM.md"* ]]
+}
+
+@test "install.sh --pi leaves files untouched when jq is missing" {
+    export HOME="$BATS_TEST_TMPDIR/home"
+    shims="$BATS_TEST_TMPDIR/bin"
+    mkdir -p "$HOME/.pi/agent" "$shims"
+    for tool in bash sh basename dirname mkdir rm ln cp mv cmp stat readlink sed grep sort uniq tr cat printf mktemp date uname git; do
+        tool_path="$(command -v "$tool" || true)"
+        if [ -n "$tool_path" ]; then
+            ln -sf "$tool_path" "$shims/$tool"
+        fi
+    done
+    printf '#!/bin/sh\n' > "$shims/bun"
+    chmod +x "$shims/bun"
+    printf 'keep prompt\n' > "$HOME/.pi/agent/APPEND_SYSTEM.md"
+    printf '{"theme":"omarchy-system"}\n' > "$HOME/.pi/agent/settings.json"
+
+    run env PATH="$shims" "$INSTALL_SCRIPT" --pi --no-backup
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"jq command not found"* ]]
+    [ "$(cat "$HOME/.pi/agent/APPEND_SYSTEM.md")" = "keep prompt" ]
+    [ "$(cat "$HOME/.pi/agent/settings.json")" = '{"theme":"omarchy-system"}' ]
 }

@@ -13,16 +13,19 @@ Personal dotfiles and shared agent skills for macOS.
 - `ssh/` — SSH config
 - `agents/` — shared agent instructions and skills
   - `AGENTS.md` — installed to Claude, Codex, and Antigravity via symlink
+  - `pi/skills.json` — opt-in skill list merged into `~/.pi/agent/settings.json` by `--pi`
+  - `pi/APPEND_SYSTEM.md` — Pi-only system prompt addendum symlinked to `~/.pi/agent/APPEND_SYSTEM.md` by `--pi`
   - `skills/` — shared user-invocable skills (Agent Skills standard: `SKILL.md` + frontmatter), compatible with Claude Code, Codex CLI, and Antigravity
   - `subagents/` — subagent definitions
 
 ## Install
 
 ```bash
-./install.sh --all          # everything (claude, codex, antigravity)
+./install.sh --all          # everything (claude, codex, antigravity; plus pi when detected)
 ./install.sh --claude       # just Claude Code config
 ./install.sh --codex        # just Codex config
 ./install.sh --antigravity  # just Antigravity config and skills (~/.gemini, ~/.agents/skills)
+./install.sh --pi           # just Pi opt-in skills (~/.pi/agent/settings.json)
 ./install.sh --all --dry-run # preview
 ```
 

@@ -94,6 +94,7 @@ cd ~/dots
 - `--claude` - Install skills to Claude Code (~/.claude)
 - `--codex` / `--openai` - Install skills to Codex (~/.agents)
 - `--antigravity` - Install AGENTS.md and skills for Antigravity (~/.gemini, ~/.agents/skills)
+- `--pi` - Configure opt-in skills for Pi (~/.pi/agent/settings.json)
 - `--no-backup` - Skip backing up existing files
 - `--dry-run` - Preview changes without applying them
 
@@ -218,7 +219,7 @@ dots/
 
 Your dotfiles include skills that work across Claude Code, Codex, and Antigravity.
 
-Each agent loads each skill once. Claude reads `~/.claude/skills`. Codex and Antigravity share `~/.agents/skills`; Antigravity's own `~/.gemini/config/skills` holds only the skills Codex skips, and `agents/antigravity/skills.json` registers `~/.agents/skills` (so custom `--gemini-dir` hosts like T3 Code load them too) while hiding `gemini-review`. Codex also reads `~/.codex/skills`, so install removes any copy of a dots skill found there, backing up real folders first. Codex skips `skill-creator` because it ships its own.
+Each agent loads each skill once. Claude reads `~/.claude/skills`. Codex and Antigravity share `~/.agents/skills`; Antigravity's own `~/.gemini/config/skills` holds only the skills Codex skips, and `agents/antigravity/skills.json` registers `~/.agents/skills` (so custom `--gemini-dir` hosts like T3 Code load them too) while hiding `gemini-review`. Codex also reads `~/.codex/skills`, so install removes any copy of a dots skill found there, backing up real folders first. Codex skips `skill-creator` because it ships its own. Pi is opt-in: `install.sh --pi` (also run by `--all` when `pi` or `~/.pi` is present) symlinks `agents/pi/APPEND_SYSTEM.md` to `~/.pi/agent/APPEND_SYSTEM.md`, symlinks `agents/skills` to `~/.pi/agent/dots-skills` (an un-discovered fallback for on-demand `$<name>` skills), and updates `~/.pi/agent/settings.json` with `!~/.agents/skills/**`, `!~/.pi/agent/skills/**`, and the opt-in entries from `agents/pi/skills.json` while preserving other settings, custom `skills` paths, and `models.json`. Note that Pi lets a trusted project's `.pi/APPEND_SYSTEM.md` replace `~/.pi/agent/APPEND_SYSTEM.md` rather than combining them, so projects with their own `.pi/APPEND_SYSTEM.md` must repeat the `$<name>` line if they want on-demand skill loading there too.
 
 Some shared skills include a `package.json` for local validation helpers. Any agent install target (`--claude`, `--codex`, `--antigravity`, or `--all`) runs `bun install` in those skill directories so their scripts work through the symlinks.
 
@@ -332,7 +333,10 @@ Vendored from [expo/skills](https://github.com/expo/skills/tree/main/plugins/exp
 # Install to Antigravity
 ./install.sh --antigravity
 
-# Install to all (Claude, Codex, Antigravity)
+# Configure opt-in skills for Pi
+./install.sh --pi
+
+# Install to all (Claude, Codex, Antigravity, Pi)
 ./install.sh --all
 ```
 

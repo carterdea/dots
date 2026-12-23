@@ -78,6 +78,7 @@ Run from repo root:
 ./install.sh --claude             # Claude Code only
 ./install.sh --codex              # Codex (~/.agents)
 ./install.sh --antigravity        # Antigravity (~/.gemini)
+./install.sh --pi                 # Pi opt-in skills (~/.pi/agent/settings.json)
 ./install.sh --all --dry-run      # preview
 ```
 

@@ -38,3 +38,12 @@ setup() {
 @test "agents/skills directory exists" {
     [ -d "$DOTFILES_DIR/agents/skills" ]
 }
+
+@test "agents/pi/skills.json exists and is a JSON array of strings" {
+    [ -f "$DOTFILES_DIR/agents/pi/skills.json" ]
+    jq -e 'type == "array" and all(type == "string")' "$DOTFILES_DIR/agents/pi/skills.json"
+}
+
+@test "agents/pi/APPEND_SYSTEM.md exists" {
+    [ -f "$DOTFILES_DIR/agents/pi/APPEND_SYSTEM.md" ]
+}

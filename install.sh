@@ -24,6 +24,7 @@ INSTALL_SYNC=false
 INSTALL_CLAUDE=false
 INSTALL_CODEX=false
 INSTALL_ANTIGRAVITY=false
+INSTALL_PI=false
 
 # Helper functions
 info() {
@@ -54,6 +55,7 @@ OPTIONS:
     --claude        Install skills to Claude Code (~/.claude)
     --codex         Install skills (~/.agents) and subagents (~/.codex/agents) to Codex
     --antigravity   Install AGENTS.md and skills for Antigravity (~/.gemini, ~/.agents/skills)
+    --pi            Install Pi APPEND_SYSTEM.md and opt-in skills config (~/.pi/agent)
     --no-backup     Skip backing up existing files
     --dry-run       Show what would be done without making changes
     -h, --help      Show this help message
@@ -68,14 +70,19 @@ EOF
 
 backup_file() {
     local file=$1
-    local backup_path
+    local rel backup_path
     if [[ -e "$file" ]] && [[ ! -L "$file" ]]; then
         if [[ "$BACKUP" == true ]]; then
-            mkdir -p "$BACKUP_DIR"
-            backup_path="$BACKUP_DIR/$(basename "$file")"
+            if [[ "$file" == "$HOME/"* ]]; then
+                rel="${file#"$HOME/"}"
+            else
+                rel="$(basename "$file")"
+            fi
+            backup_path="$BACKUP_DIR/$rel"
             if [[ "$DRY_RUN" == true ]]; then
                 info "[DRY RUN] Would backup: $file -> $backup_path"
             else
+                mkdir -p "$(dirname "$backup_path")"
                 cp -R "$file" "$backup_path"
                 info "Backed up: $file -> $backup_path"
             fi
@@ -614,6 +621,162 @@ install_antigravity() {
     done
 }
 
+has_pi_skill() {
+    local path=$1
+    [[ -r "$path/SKILL.md" && -f "$path/SKILL.md" ]] || [[ -r "$path" && -f "$path" ]]
+}
+
+resolve_symlink_target() {
+    local path=$1
+    local dir link
+    while [[ -L "$path" ]]; do
+        dir="$(cd -P "$(dirname "$path")" && pwd)"
+        link="$(readlink "$path")"
+        if [[ "$link" == /* ]]; then
+            path="$link"
+        else
+            path="$dir/$link"
+        fi
+    done
+    dir="$(cd -P "$(dirname "$path")" && pwd)"
+    printf '%s/%s\n' "$dir" "$(basename "$path")"
+}
+
+file_mode() {
+    local path=$1
+    local mode
+    if mode="$(stat -c '%a' "$path" 2>/dev/null)"; then
+        printf '%s\n' "$mode"
+    elif mode="$(stat -f '%Lp' "$path" 2>/dev/null)"; then
+        printf '%s\n' "$mode"
+    else
+        printf '644\n'
+    fi
+}
+
+install_pi() {
+    info "Installing Pi configuration..."
+
+    local skills_file="$DOTFILES_DIR/agents/pi/skills.json"
+    local settings_file="$HOME/.pi/agent/settings.json"
+    local target_settings="$settings_file"
+
+    if ! command -v jq >/dev/null 2>&1; then
+        warn "jq command not found; skipping Pi configuration"
+        return 0
+    fi
+
+    if ! jq -e 'type == "array" and all(type == "string")' "$skills_file" >/dev/null 2>&1; then
+        error "Invalid Pi skills config: $skills_file"
+        return 1
+    fi
+
+    if [[ -L "$settings_file" ]]; then
+        if [[ ! -e "$settings_file" ]]; then
+            error "Pi settings symlink is broken: $settings_file"
+            return 1
+        fi
+        target_settings="$(resolve_symlink_target "$settings_file")"
+    fi
+
+    local shared_skills_planned=false
+    if [[ "$DRY_RUN" == true ]] && { [[ "$INSTALL_ALL" == true ]] || [[ "$INSTALL_CODEX" == true ]] || [[ "$INSTALL_ANTIGRAVITY" == true ]]; }; then
+        shared_skills_planned=true
+    fi
+
+    local -a pi_skills=("!~/.agents/skills/**" "!~/.pi/agent/skills/**")
+    local entry resolved
+    while IFS= read -r entry; do
+        [[ -n "$entry" ]] || continue
+        if [[ "$entry" != !* ]] && [[ "$entry" == *[\*\?\[]* ]]; then
+            error "Invalid glob pattern in $skills_file (Pi exact includes do not expand globs): $entry"
+            return 1
+        fi
+        case "$entry" in
+            /*|~*|+*|-*|!*)
+                resolved="$entry"
+                ;;
+            *)
+                if has_pi_skill "$HOME/.pi/agent/skills/$entry"; then
+                    resolved="+~/.pi/agent/skills/$entry"
+                elif has_pi_skill "$HOME/.agents/skills/$entry" || { [[ "$shared_skills_planned" == true ]] && ! is_codex_skipped "$entry" && has_pi_skill "$DOTFILES_DIR/agents/skills/$entry"; }; then
+                    resolved="+~/.agents/skills/$entry"
+                elif has_pi_skill "$DOTFILES_DIR/agents/skills/$entry"; then
+                    resolved='~'"/.pi/agent/dots-skills/$entry"
+                else
+                    warn "Pi skill not found locally: $entry"
+                    resolved="+~/.agents/skills/$entry"
+                fi
+                ;;
+        esac
+        pi_skills+=("$resolved")
+    done < <(jq -r '.[]' "$skills_file")
+
+    local managed_json
+    managed_json="$(printf '%s\n' "${pi_skills[@]}" | jq -R . | jq -s .)"
+
+    local merge_filter
+    IFS= read -r -d '' merge_filter <<'EOF' || true
+        (if length == 0 then {}
+         elif length == 1 and (.[0] | type == "object") then .[0]
+         else error("expected a single JSON object")
+         end)
+        | .skills = (
+            (
+                $managed + (
+                    (.skills // [])
+                    | if type == "array" then . else error("expected skills to be an array") end
+                    | map(select(
+                        type != "string" or (
+                            . != "!~/.agents/skills/**"
+                            and . != "!~/.pi/agent/skills/**"
+                            and . != "!skills/**"
+                            and (startswith("+~/.agents/skills/") | not)
+                            and (startswith("+~/.pi/agent/skills/") | not)
+                            and (startswith("+skills/") | not)
+                            and (startswith("~/.pi/agent/dots-skills/") | not)
+                            and (startswith($dots_skills_prefix) | not)
+                        )
+                    ))
+                )
+            )
+            | reduce .[] as $item ([]; if index($item) then . else . + [$item] end)
+        )
+EOF
+
+    local rendered
+    if [[ -f "$target_settings" ]]; then
+        if ! rendered="$(jq -s --argjson managed "$managed_json" --arg dots_skills_prefix "$DOTFILES_DIR/agents/skills/" "$merge_filter" "$target_settings" 2>/dev/null)"; then
+            error "Failed to update $target_settings (expected a single JSON object)"
+            return 1
+        fi
+    else
+        rendered="$(jq -n --argjson managed "$managed_json" '{skills: $managed}')"
+    fi
+
+    if [[ "$DRY_RUN" == true ]]; then
+        create_symlink "$DOTFILES_DIR/agents/pi/APPEND_SYSTEM.md" "$HOME/.pi/agent/APPEND_SYSTEM.md"
+        create_symlink "$DOTFILES_DIR/agents/skills" "$HOME/.pi/agent/dots-skills"
+        info "[DRY RUN] Would set skills in $target_settings to: $(jq -c '.skills' <<< "$rendered")"
+        return 0
+    fi
+
+    mkdir -p "$(dirname "$target_settings")"
+    local tmp
+    tmp="$(mktemp "$(dirname "$target_settings")/.settings.json.XXXXXX")"
+    printf '%s\n' "$rendered" > "$tmp"
+    if [[ -f "$target_settings" ]]; then
+        chmod "$(file_mode "$target_settings")" "$tmp"
+    else
+        chmod 644 "$tmp"
+    fi
+
+    create_symlink "$DOTFILES_DIR/agents/pi/APPEND_SYSTEM.md" "$HOME/.pi/agent/APPEND_SYSTEM.md"
+    create_symlink "$DOTFILES_DIR/agents/skills" "$HOME/.pi/agent/dots-skills"
+    replace_generated "$tmp" "$target_settings"
+    info "Updated Pi skills in $target_settings"
+}
+
 # Parse arguments
 if [[ $# -eq 0 ]]; then
     print_usage
@@ -658,6 +821,10 @@ while [[ $# -gt 0 ]]; do
             INSTALL_ANTIGRAVITY=true
             shift
             ;;
+        --pi)
+            INSTALL_PI=true
+            shift
+            ;;
         --no-backup)
             BACKUP=false
             shift
@@ -693,6 +860,11 @@ if [[ "$INSTALL_ALL" == true ]]; then
     install_claude
     install_codex
     install_antigravity
+    if command -v pi >/dev/null 2>&1 || [[ -d "$HOME/.pi" ]]; then
+        install_pi
+    else
+        info "Pi not detected; skipping Pi configuration (use --pi to install anyway)"
+    fi
 else
     [[ "$INSTALL_SHELL" == true ]] && install_shell
     [[ "$INSTALL_GIT" == true ]] && install_git
@@ -702,9 +874,10 @@ else
     [[ "$INSTALL_CLAUDE" == true ]] && install_claude
     [[ "$INSTALL_CODEX" == true ]] && install_codex
     [[ "$INSTALL_ANTIGRAVITY" == true ]] && install_antigravity
+    [[ "$INSTALL_PI" == true ]] && install_pi
 fi
 
-if [[ "$INSTALL_ALL" == true ]] || [[ "$INSTALL_CLAUDE" == true ]] || [[ "$INSTALL_CODEX" == true ]] || [[ "$INSTALL_ANTIGRAVITY" == true ]]; then
+if [[ "$INSTALL_ALL" == true ]] || [[ "$INSTALL_CLAUDE" == true ]] || [[ "$INSTALL_CODEX" == true ]] || [[ "$INSTALL_ANTIGRAVITY" == true ]] || [[ "$INSTALL_PI" == true ]]; then
     install_skill_dependencies
 fi
 
