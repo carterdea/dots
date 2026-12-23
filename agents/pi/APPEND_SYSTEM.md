@@ -1,1 +1,1 @@
-When the user mentions `$<name>` for a skill not pre-loaded at startup, read `~/.agents/skills/<name>/SKILL.md` (falling back to `~/.pi/agent/skills/<name>/SKILL.md`) and follow its instructions.
+When the user mentions `$<name>` for a skill not pre-loaded at startup, read the first existing file among `~/.pi/agent/skills/<name>/SKILL.md`, `~/.agents/skills/<name>/SKILL.md`, and `~/.pi/agent/dots-skills/<name>/SKILL.md` and follow it in real time; if none exists, say so.
