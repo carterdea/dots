@@ -288,6 +288,14 @@ By Emil Kowalski: [AI for UI](https://aiforui.dev/) and [emilkowalski/skills](ht
 - Thinking and output: `/emil-product-thinking`, `/emil-borrow-a-brain`, `/emil-package-my-work`
 - End of session: `/emil-learn-taste` turns your design corrections into `DESIGN.md` rules
 
+**Expo:**
+Vendored from [expo/skills](https://github.com/expo/skills/tree/main/plugins/expo/skills). For motion and gestures use `/emil-animate-expo`.
+
+- `/expo-native-ui` - Native-feeling screens: Apple HIG styling, semantic colors, SF Symbols, controls, visual effects
+- `/expo-router` - Stacks, tabs, form sheets, headers, toolbars, search bars, zoom transitions
+- `/expo-ui` - SwiftUI and Jetpack Compose controls through `@expo/ui`
+- `/expo-design-system` - Theme tokens, shared components, and audits for generic-looking screens
+
 **Shopify:**
 - `/shopify-app-store-review` - Shopify App Store review requirements
 - `/shopify-baseline` - Shopify theme/app quality baseline
