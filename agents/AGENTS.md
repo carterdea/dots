@@ -146,3 +146,11 @@ DO NOT send emails on my behalf unless I explicitly confirm the email draft and 
 - Agent Browser already points to regular Chrome. For Playwright Chromium sessions, use `channel: "chrome"` or the regular Chrome executable. For Puppeteer, use the configured regular Chrome executable. Keep Firefox and WebKit coverage when a project requires it.
 - Chromium downloads are deliberately blocked on this Mac. If a browser check needs bundled Chromium, configure it to use regular Chrome instead of changing the download controls.
 - Agent Browser sessions: get a name with `agent-browser session id --scope worktree --prefix <task>` and pass `--session <name>` on every command. Never use the shared default session. Close only the session you created.
+
+## Local LLM (Omarchy Box only)
+
+- Available only on the Omarchy Box (RTX 3090 Ti 24 GB) via `ollama.service` (`http://127.0.0.1:11434/v1`)
+- Installed model: `qwen3.8-27b-heretic` (`0bserverx/Qwen3.8-27B-Heretic-Abliterated-Uncensored-GGUF`, `RVN-Q4_K_M-mtp`, 128K context, tools + thinking + vision)
+- Start / check Ollama: `sudo systemctl start ollama` (enabled on boot; check with `ollama ps`)
+- Run via Pi: `pi` (wired in `~/.pi/agent/models.json`; use `pi --tools read,bash` for read-only audits)
+- Delegate from T3 Code: provider `pi`, model `ollama/qwen3.8-27b-heretic`
