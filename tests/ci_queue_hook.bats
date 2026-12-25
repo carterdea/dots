@@ -964,6 +964,8 @@ EOF
     [ "$(classify 'bun --version; bun test --help 2>&1 | grep bail')" = "SKIP read-only-tool" ]
     [ "$(classify 'bun test --help && bun test')" = "QUEUE long-check" ]
     [ "$(classify 'bun run test --help')" = "QUEUE long-check" ]
+    [ "$(classify 'bun test $(node --version >/dev/null)')" = "QUEUE long-check" ]
+    [ "$(classify 'bun test `node --help`')" = "QUEUE long-check" ]
 }
 
 @test "the hyphenated run-silent helper is sourced like run_silent" {

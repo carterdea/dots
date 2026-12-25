@@ -761,8 +761,11 @@ decide() {
     scan="$(quoted_data_blanked "$seg")"
     # A runner asked for its help or version prints and exits. Package
     # scripts (run X --help) are excluded: the flag reaches only the script's
-    # last command, and whatever runs before it still runs.
-    if [[ " $scan " =~ [[:space:]]--(help|version)[[:space:]] && ! "$scan" =~ (^|[[:space:]])run[[:space:]] ]]; then
+    # last command, and whatever runs before it still runs. A substitution may
+    # own the flag (bun test $(node --version)), so it voids the exemption.
+    # shellcheck disable=SC2016 # literal $( is the point
+    if [[ " $scan " =~ [[:space:]]--(help|version)[[:space:]] && ! "$scan" =~ (^|[[:space:]])run[[:space:]] &&
+      "$seg" != *'$('* && "$seg" != *'`'* && "$seg" != *'<('* && "$seg" != *'>('* ]]; then
       continue
     fi
     # Long: full suites, e2e, aggregates, builds — the heavy lane.
