@@ -23,7 +23,7 @@ set -uo pipefail
 export LC_ALL=C
 
 LOG="${CI_QUEUE_HOOK_LOG:-${XDG_STATE_HOME:-$HOME/.local/state}/ci-lock/queue-hook.log}"
-mkdir -p "$(dirname "$LOG")" 2>/dev/null || true
+case "$LOG" in */*) [[ -d "${LOG%/*}" ]] || mkdir -p "${LOG%/*}" 2>/dev/null || true ;; esac
 stream_log=0
 for ((log_hops=0; log_hops<40; log_hops++)); do
   case "$LOG" in
@@ -103,19 +103,22 @@ split_segments() {
             [[ "${s:i+1:1}" != '&' ]]
             return
           fi
-          out+=$'\n'
+          printf '%s\0' "$out"
+          out=""
         fi ;;
       '|')
         [[ "$mode" != background || "${s:i+1:1}" != '|' ]] || return 1
-        out+=$'\n' ;;
+        printf '%s\0' "$out"
+        out="" ;;
       ';' | $'\n')
         [[ "$mode" != background ]] || return 1
-        out+=$'\n' ;;
+        printf '%s\0' "$out"
+        out="" ;;
       *) out+="$c" ;;
     esac
   done
   [[ "$mode" != background ]] || return 1
-  printf '%s\n' "$out"
+  printf '%s\0' "$out"
 }
 
 # Flags whose value is the next token. A file there configures the run
@@ -209,7 +212,7 @@ system_command() {
 inert_substitution() {
   local segment
   local -a tok
-  while IFS= read -r segment; do
+  while IFS= read -r -d '' segment; do
     [[ "$segment" =~ [^[:space:]] ]] || continue
     read -ra tok <<<"$segment"
     # Resolved even when bare: a substitution is erased outright, so a
@@ -299,7 +302,7 @@ dynamic_command() {
   # shellcheck disable=SC2016
   if [[ "$rest" == *'$('* ]]; then
     rest="${rest#*\$(}"
-    while IFS= read -r inner; do
+    while IFS= read -r -d '' inner; do
       dynamic_command "$inner" && return 0
     done < <(split_segments "$rest")
   fi
@@ -560,7 +563,7 @@ plain_file_step() {
 
 all_read_only() {
   local segment
-  while IFS= read -r segment; do
+  while IFS= read -r -d '' segment; do
     [[ "$segment" =~ [^[:space:]] ]] || continue
     read_only_seg "$segment" "${2:-}" || return 1
   done < <(split_segments "$1")
@@ -658,7 +661,7 @@ decide() {
     loop="${BASH_REMATCH[0]}"
     condition="${BASH_REMATCH[2]}"
     body="${BASH_REMATCH[3]}"
-    while IFS= read -r body_segment; do
+    while IFS= read -r -d '' body_segment; do
       if dynamic_command "$body_segment"; then
         echo 'QUEUE long-check'; return
       fi
@@ -679,7 +682,7 @@ decide() {
       done
       condition="${condition#"${condition%%[![:space:]]*}"}"
       condition="${condition#!}"
-      while IFS= read -r body_segment; do
+      while IFS= read -r -d '' body_segment; do
         if dynamic_command "$body_segment"; then
           echo 'QUEUE long-check'; return
         fi
@@ -705,7 +708,7 @@ decide() {
   #    the segment it appears in, and a read-only lead-in never excuses a
   #    suite running after && — one heavy segment queues the whole command.
   local seg after_segment any_queued=0 any_interactive=0 any_file=0 any_name=0 any_ro=0 checkonly=0 any_install=0 any_other=0
-  while IFS= read -r seg; do
+  while IFS= read -r -d '' seg; do
     [[ "$seg" =~ [^[:space:]] ]] || continue
     if read_only_seg "$seg"; then
       any_ro=1
@@ -797,7 +800,13 @@ decide() {
   echo "SKIP not-heavy"
 }
 
-verdict="$(decide "$(strip_heredocs <<<"$cmd")")"
+if [[ "$cmd" == *"<<"* ]]; then
+  stripped="$(strip_heredocs <<<"$cmd")"
+else
+  stripped="$cmd"
+  while [[ "$stripped" == *$'\n' ]]; do stripped="${stripped%$'\n'}"; done
+fi
+verdict="$(decide "$stripped")"
 action="${verdict%% *}"
 reason="${verdict#* }"
 
