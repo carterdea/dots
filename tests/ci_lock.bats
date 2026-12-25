@@ -370,6 +370,7 @@ teardown() {
     wait "$first"
     run env FAKE_PRESSURE_LEVEL=2 CI_LOCK_LOG="$LOG" CI_LOCK_FILE="$LOCK" CI_LOCK_SLOTS=2 CI_LOCK_TIMEOUT=1 "$CI_LOCK" true
     [ "$status" -eq 1 ]
+    [ -s "$BATS_TEST_TMPDIR/memory-gate.log" ]
 }
 
 @test "memory pressure keeps a single-slot caller out while another slot is busy" {
@@ -386,6 +387,33 @@ teardown() {
     hold "$BATS_TEST_TMPDIR/b" "$BATS_TEST_TMPDIR"
     run env CI_LOCK_LOG="$LOG" CI_LOCK_FILE="$LOCK" CI_LOCK_SLOTS=2 CI_LOCK_TIMEOUT=1 "$CI_LOCK" true
     [ "$status" -eq 1 ]
+}
+
+@test "a free second slot refused for memory pressure is logged" {
+    hold "$BATS_TEST_TMPDIR/a" "$BATS_TEST_TMPDIR"
+    run env FAKE_PRESSURE_LEVEL=2 CI_LOCK_LOG="$LOG" CI_LOCK_FILE="$LOCK" CI_LOCK_SLOTS=2 CI_LOCK_TIMEOUT=1 "$CI_LOCK" true
+    [ "$status" -eq 1 ]
+    IFS=$'\t' read -r _ lane waited denials span level cmd <"$BATS_TEST_TMPDIR/memory-gate.log"
+    [ "$lane" = heavy ]
+    [ "$denials" -ge 1 ]
+    [ "$level" = 2 ]
+    [ "$cmd" = true ]
+    [ "$(wc -l <"$BATS_TEST_TMPDIR/memory-gate.log")" -eq 1 ]
+}
+
+@test "a second slot held by another check is not a memory denial" {
+    hold "$BATS_TEST_TMPDIR/a" "$BATS_TEST_TMPDIR"
+    hold "$BATS_TEST_TMPDIR/b" "$BATS_TEST_TMPDIR"
+    run env FAKE_PRESSURE_LEVEL=4 CI_LOCK_LOG="$LOG" CI_LOCK_FILE="$LOCK" CI_LOCK_SLOTS=2 CI_LOCK_TIMEOUT=1 "$CI_LOCK" true
+    [ "$status" -eq 1 ]
+    [ ! -e "$BATS_TEST_TMPDIR/memory-gate.log" ]
+}
+
+@test "a run without pressure writes no memory log" {
+    hold "$BATS_TEST_TMPDIR/a" "$BATS_TEST_TMPDIR"
+    run env CI_LOCK_LOG="$LOG" CI_LOCK_FILE="$LOCK" CI_LOCK_SLOTS=2 "$CI_LOCK" true
+    [ "$status" -eq 0 ]
+    [ ! -e "$BATS_TEST_TMPDIR/memory-gate.log" ]
 }
 
 @test "two checks from one repository never share the slots" {
