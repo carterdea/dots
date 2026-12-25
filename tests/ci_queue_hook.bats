@@ -959,13 +959,17 @@ EOF
     [ "$(classify 'source scripts/run_silent.sh; run_silent "typecheck" "bun run typecheck"; run_silent "lint" "bun run lint"')" = "QUEUE check-only" ]
 }
 
-@test "a runner asked for help or version does not queue" {
+@test "a runner asked for help does not queue" {
     [ "$(classify 'bun test --help')" = "SKIP not-heavy" ]
     [ "$(classify 'bun --version; bun test --help 2>&1 | grep bail')" = "SKIP read-only-tool" ]
     [ "$(classify 'bun test --help && bun test')" = "QUEUE long-check" ]
     [ "$(classify 'bun run test --help')" = "QUEUE long-check" ]
-    [ "$(classify 'bun test $(node --version >/dev/null)')" = "QUEUE long-check" ]
+    [ "$(classify 'bun test $(node --help >/dev/null)')" = "QUEUE long-check" ]
     [ "$(classify 'bun test `node --help`')" = "QUEUE long-check" ]
+}
+
+@test "bun test --version runs the suite, so it queues" {
+    [ "$(classify 'bun test --version')" = "QUEUE long-check" ]
 }
 
 @test "the hyphenated run-silent helper is sourced like run_silent" {

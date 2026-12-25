@@ -759,12 +759,13 @@ decide() {
     fi
     local scan
     scan="$(quoted_data_blanked "$seg")"
-    # A runner asked for its help or version prints and exits. Package
-    # scripts (run X --help) are excluded: the flag reaches only the script's
-    # last command, and whatever runs before it still runs. A substitution may
-    # own the flag (bun test $(node --version)), so it voids the exemption.
+    # A runner asked for its help prints and exits. Not --version: bun test
+    # does not know it and runs the whole suite. Package scripts (run X
+    # --help) are excluded: the flag reaches only the script's last command,
+    # and whatever runs before it still runs. A substitution may own the flag
+    # (bun test $(node --help)), so it voids the exemption.
     # shellcheck disable=SC2016 # literal $( is the point
-    if [[ " $scan " =~ [[:space:]]--(help|version)[[:space:]] && ! "$scan" =~ (^|[[:space:]])run[[:space:]] &&
+    if [[ " $scan " =~ [[:space:]]--help[[:space:]] && ! "$scan" =~ (^|[[:space:]])run[[:space:]] &&
       "$seg" != *'$('* && "$seg" != *'`'* && "$seg" != *'<('* && "$seg" != *'>('* ]]; then
       continue
     fi
