@@ -966,6 +966,13 @@ EOF
     [ "$(classify 'bun run test --help')" = "QUEUE long-check" ]
     [ "$(classify 'bun test $(node --help >/dev/null)')" = "QUEUE long-check" ]
     [ "$(classify 'bun test `node --help`')" = "QUEUE long-check" ]
+    [ "$(classify 'bunx vitest run --help')" = "SKIP not-heavy" ]
+    [ "$(classify 'uv run pytest --help | head')" = "SKIP read-only-tool" ]
+}
+
+@test "a wrapper given --help still queues the suite it runs" {
+    [ "$(classify "python3 -c 'import os; os.system(\"bun test\")' --help")" = "QUEUE long-check" ]
+    [ "$(classify 'bash scripts/test.sh --help')" = "QUEUE long-check" ]
 }
 
 @test "bun test --version runs the suite, so it queues" {

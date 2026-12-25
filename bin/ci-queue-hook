@@ -759,13 +759,14 @@ decide() {
     fi
     local scan
     scan="$(quoted_data_blanked "$seg")"
-    # A runner asked for its help prints and exits. Not --version: bun test
-    # does not know it and runs the whole suite. Package scripts (run X
-    # --help) are excluded: the flag reaches only the script's last command,
-    # and whatever runs before it still runs. A substitution may own the flag
+    # A test runner invoked directly with --help prints and exits. Only known
+    # runners: a wrapper (python3 -c '...' --help, a package script) passes
+    # the flag on or ignores it and still runs. Not --version: bun test does
+    # not know it and runs the whole suite. A substitution may own the flag
     # (bun test $(node --help)), so it voids the exemption.
+    local help_runner='^[[:space:]]*((bunx|npx|pnpm[[:space:]]+exec|uv[[:space:]]+run)[[:space:]]+)?(bun[[:space:]]+test|vitest|jest|pytest|playwright[[:space:]]+test)([[:space:]]+[^[:space:]]+)*[[:space:]]+--help([[:space:]]|$)'
     # shellcheck disable=SC2016 # literal $( is the point
-    if [[ " $scan " =~ [[:space:]]--help[[:space:]] && ! "$scan" =~ (^|[[:space:]])run[[:space:]] &&
+    if [[ "$scan" =~ $help_runner &&
       "$seg" != *'$('* && "$seg" != *'`'* && "$seg" != *'<('* && "$seg" != *'>('* ]]; then
       continue
     fi
