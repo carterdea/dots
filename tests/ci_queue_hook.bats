@@ -107,6 +107,15 @@ enforce_codex() {
     [ "$(classify "gh pr create --title 'chore(mobile): cap playwright workers'")" = "SKIP read-only-tool" ]
 }
 
+@test "multi-line PR body and commit message stay data" {
+    [ "$(classify "$(printf 'gh pr create --title x --body "Summary\n\nbun test\npnpm vitest run"')")" = "SKIP read-only-tool" ]
+    [ "$(classify "$(printf 'git commit -m "Fix\n\nRan bun run test:e2e"')")" = "SKIP not-heavy" ]
+}
+
+@test "multi-line quoted shell script still queues its suite" {
+    [ "$(classify "$(printf "bash -c 'cd apps/web\nbun test'")")" = "QUEUE long-check" ]
+}
+
 @test "piped read-only chain is not queued" {
     [ "$(classify 'git diff --stat | grep test')" = "SKIP read-only-tool" ]
 }

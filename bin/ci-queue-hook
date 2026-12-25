@@ -20,9 +20,10 @@
 # command words) is out of scope, though the hook never executes anything
 # named in the command it classifies.
 set -uo pipefail
+export LC_ALL=C
 
 LOG="${CI_QUEUE_HOOK_LOG:-${XDG_STATE_HOME:-$HOME/.local/state}/ci-lock/queue-hook.log}"
-mkdir -p "$(dirname "$LOG")" 2>/dev/null || true
+case "$LOG" in */*) [[ -d "${LOG%/*}" ]] || mkdir -p "${LOG%/*}" 2>/dev/null || true ;; esac
 stream_log=0
 for ((log_hops=0; log_hops<40; log_hops++)); do
   case "$LOG" in
@@ -47,12 +48,29 @@ fi
 
 [[ -z "${cmd:-}" ]] && exit 0
 
+quoted_prefix() {
+  QUOTED_PREFIX="$1"
+  if [[ "$2" == "'" ]]; then
+    QUOTED_PREFIX="${QUOTED_PREFIX%%\'*}"
+  else
+    QUOTED_PREFIX="${QUOTED_PREFIX%%[\"\\]*}"
+  fi
+}
+
 # Splits a command into pipeline segments on |, ; and & — but only outside
 # quotes, so a PR title or grep pattern containing a separator stays one
 # argument instead of becoming a phantom command.
 split_segments() {
   local s="$1" out="" c="" q="" esc=0 i mode="${2:-segments}"
   for ((i = 0; i < ${#s}; i++)); do
+    if [[ -n "$q" ]] && ((!esc)); then
+      quoted_prefix "${s:i}" "$q"
+      if [[ -n "$QUOTED_PREFIX" ]]; then
+        out+="$QUOTED_PREFIX"
+        i=$((i + ${#QUOTED_PREFIX} - 1))
+        continue
+      fi
+    fi
     c="${s:i:1}"
     if ((esc)); then
       out+="$c"
@@ -85,19 +103,22 @@ split_segments() {
             [[ "${s:i+1:1}" != '&' ]]
             return
           fi
-          out+=$'\n'
+          printf '%s\0' "$out"
+          out=""
         fi ;;
       '|')
         [[ "$mode" != background || "${s:i+1:1}" != '|' ]] || return 1
-        out+=$'\n' ;;
+        printf '%s\0' "$out"
+        out="" ;;
       ';' | $'\n')
         [[ "$mode" != background ]] || return 1
-        out+=$'\n' ;;
+        printf '%s\0' "$out"
+        out="" ;;
       *) out+="$c" ;;
     esac
   done
   [[ "$mode" != background ]] || return 1
-  printf '%s\n' "$out"
+  printf '%s\0' "$out"
 }
 
 # Flags whose value is the next token. A file there configures the run
@@ -191,7 +212,7 @@ system_command() {
 inert_substitution() {
   local segment
   local -a tok
-  while IFS= read -r segment; do
+  while IFS= read -r -d '' segment; do
     [[ "$segment" =~ [^[:space:]] ]] || continue
     read -ra tok <<<"$segment"
     # Resolved even when bare: a substitution is erased outright, so a
@@ -281,7 +302,7 @@ dynamic_command() {
   # shellcheck disable=SC2016
   if [[ "$rest" == *'$('* ]]; then
     rest="${rest#*\$(}"
-    while IFS= read -r inner; do
+    while IFS= read -r -d '' inner; do
       dynamic_command "$inner" && return 0
     done < <(split_segments "$rest")
   fi
@@ -333,6 +354,14 @@ outer_expanded() {
 shell_words() {
   local s="$1" c q="" w="" have=0 i
   for ((i = 0; i < ${#s}; i++)); do
+    if [[ -n "$q" ]]; then
+      quoted_prefix "${s:i}" "$q"
+      if [[ -n "$QUOTED_PREFIX" ]]; then
+        w+="$QUOTED_PREFIX"
+        i=$((i + ${#QUOTED_PREFIX} - 1))
+        continue
+      fi
+    fi
     c="${s:i:1}"
     if [[ -n "$q" ]]; then
       # shellcheck disable=SC1003 # comparing against a literal backslash
@@ -466,6 +495,14 @@ quoted_data_blanked() {
     return
   fi
   for ((i = 0; i < ${#seg}; i++)); do
+    if [[ -n "$q" ]]; then
+      quoted_prefix "${seg:i}" "$q"
+      if [[ -n "$QUOTED_PREFIX" ]]; then
+        span+="$QUOTED_PREFIX"
+        i=$((i + ${#QUOTED_PREFIX} - 1))
+        continue
+      fi
+    fi
     c="${seg:i:1}"
     if [[ -n "$q" ]]; then
       # shellcheck disable=SC1003 # comparing against a literal backslash
@@ -526,7 +563,7 @@ plain_file_step() {
 
 all_read_only() {
   local segment
-  while IFS= read -r segment; do
+  while IFS= read -r -d '' segment; do
     [[ "$segment" =~ [^[:space:]] ]] || continue
     read_only_seg "$segment" "${2:-}" || return 1
   done < <(split_segments "$1")
@@ -624,7 +661,7 @@ decide() {
     loop="${BASH_REMATCH[0]}"
     condition="${BASH_REMATCH[2]}"
     body="${BASH_REMATCH[3]}"
-    while IFS= read -r body_segment; do
+    while IFS= read -r -d '' body_segment; do
       if dynamic_command "$body_segment"; then
         echo 'QUEUE long-check'; return
       fi
@@ -645,7 +682,7 @@ decide() {
       done
       condition="${condition#"${condition%%[![:space:]]*}"}"
       condition="${condition#!}"
-      while IFS= read -r body_segment; do
+      while IFS= read -r -d '' body_segment; do
         if dynamic_command "$body_segment"; then
           echo 'QUEUE long-check'; return
         fi
@@ -671,7 +708,7 @@ decide() {
   #    the segment it appears in, and a read-only lead-in never excuses a
   #    suite running after && — one heavy segment queues the whole command.
   local seg after_segment any_queued=0 any_interactive=0 any_file=0 any_name=0 any_ro=0 checkonly=0 any_install=0 any_other=0
-  while IFS= read -r seg; do
+  while IFS= read -r -d '' seg; do
     [[ "$seg" =~ [^[:space:]] ]] || continue
     if read_only_seg "$seg"; then
       any_ro=1
@@ -763,18 +800,25 @@ decide() {
   echo "SKIP not-heavy"
 }
 
-verdict="$(decide "$(strip_heredocs <<<"$cmd")")"
+if [[ "$cmd" == *"<<"* ]]; then
+  stripped="$(strip_heredocs <<<"$cmd")"
+else
+  stripped="$cmd"
+  while [[ "$stripped" == *$'\n' ]]; do stripped="${stripped%$'\n'}"; done
+fi
+verdict="$(decide "$stripped")"
 action="${verdict%% *}"
 reason="${verdict#* }"
 
 # Flatten tabs and newlines so one decision is always one four-field line.
-log_cmd="${cmd//$'\t'/ }"
+log_cmd="${cmd:0:200}"
+log_cmd="${log_cmd//$'\t'/ }"
 log_cmd="${log_cmd//$'\n'/ }"
 # Append and rotate under the same mutex, keeping concurrent writers out of
 # the snapshot/rewrite window. Without flock, append only; never rotate a log
 # that another hook may be writing. Logging remains best-effort.
 write_log() {
-  printf '%s\t%s\t%s\t%s\n' "$(date '+%Y-%m-%dT%H:%M:%S')" "$action" "$reason" "${log_cmd:0:200}" >>"$LOG"
+  printf '%s\t%s\t%s\t%s\n' "$(date '+%Y-%m-%dT%H:%M:%S')" "$action" "$reason" "$log_cmd" >>"$LOG"
 }
 if ((stream_log)); then
   write_log || true
