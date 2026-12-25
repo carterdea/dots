@@ -20,6 +20,7 @@
 # command words) is out of scope, though the hook never executes anything
 # named in the command it classifies.
 set -uo pipefail
+export LC_ALL=C
 
 LOG="${CI_QUEUE_HOOK_LOG:-${XDG_STATE_HOME:-$HOME/.local/state}/ci-lock/queue-hook.log}"
 mkdir -p "$(dirname "$LOG")" 2>/dev/null || true
@@ -47,12 +48,29 @@ fi
 
 [[ -z "${cmd:-}" ]] && exit 0
 
+quoted_prefix() {
+  QUOTED_PREFIX="$1"
+  if [[ "$2" == "'" ]]; then
+    QUOTED_PREFIX="${QUOTED_PREFIX%%\'*}"
+  else
+    QUOTED_PREFIX="${QUOTED_PREFIX%%[\"\\]*}"
+  fi
+}
+
 # Splits a command into pipeline segments on |, ; and & — but only outside
 # quotes, so a PR title or grep pattern containing a separator stays one
 # argument instead of becoming a phantom command.
 split_segments() {
   local s="$1" out="" c="" q="" esc=0 i mode="${2:-segments}"
   for ((i = 0; i < ${#s}; i++)); do
+    if [[ -n "$q" ]] && ((!esc)); then
+      quoted_prefix "${s:i}" "$q"
+      if [[ -n "$QUOTED_PREFIX" ]]; then
+        out+="$QUOTED_PREFIX"
+        i=$((i + ${#QUOTED_PREFIX} - 1))
+        continue
+      fi
+    fi
     c="${s:i:1}"
     if ((esc)); then
       out+="$c"
@@ -333,6 +351,14 @@ outer_expanded() {
 shell_words() {
   local s="$1" c q="" w="" have=0 i
   for ((i = 0; i < ${#s}; i++)); do
+    if [[ -n "$q" ]]; then
+      quoted_prefix "${s:i}" "$q"
+      if [[ -n "$QUOTED_PREFIX" ]]; then
+        w+="$QUOTED_PREFIX"
+        i=$((i + ${#QUOTED_PREFIX} - 1))
+        continue
+      fi
+    fi
     c="${s:i:1}"
     if [[ -n "$q" ]]; then
       # shellcheck disable=SC1003 # comparing against a literal backslash
@@ -466,6 +492,14 @@ quoted_data_blanked() {
     return
   fi
   for ((i = 0; i < ${#seg}; i++)); do
+    if [[ -n "$q" ]]; then
+      quoted_prefix "${seg:i}" "$q"
+      if [[ -n "$QUOTED_PREFIX" ]]; then
+        span+="$QUOTED_PREFIX"
+        i=$((i + ${#QUOTED_PREFIX} - 1))
+        continue
+      fi
+    fi
     c="${seg:i:1}"
     if [[ -n "$q" ]]; then
       # shellcheck disable=SC1003 # comparing against a literal backslash
@@ -768,13 +802,14 @@ action="${verdict%% *}"
 reason="${verdict#* }"
 
 # Flatten tabs and newlines so one decision is always one four-field line.
-log_cmd="${cmd//$'\t'/ }"
+log_cmd="${cmd:0:200}"
+log_cmd="${log_cmd//$'\t'/ }"
 log_cmd="${log_cmd//$'\n'/ }"
 # Append and rotate under the same mutex, keeping concurrent writers out of
 # the snapshot/rewrite window. Without flock, append only; never rotate a log
 # that another hook may be writing. Logging remains best-effort.
 write_log() {
-  printf '%s\t%s\t%s\t%s\n' "$(date '+%Y-%m-%dT%H:%M:%S')" "$action" "$reason" "${log_cmd:0:200}" >>"$LOG"
+  printf '%s\t%s\t%s\t%s\n' "$(date '+%Y-%m-%dT%H:%M:%S')" "$action" "$reason" "$log_cmd" >>"$LOG"
 }
 if ((stream_log)); then
   write_log || true
