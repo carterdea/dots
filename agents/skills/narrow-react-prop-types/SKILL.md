@@ -136,13 +136,7 @@ If the story/test setup feels verbose, create a test helper or fixture that sati
 
 ### 10. Validate the change
 
-Run package-level typechecks for the changed package and each live app/package that consumes the changed component.
-
-Use repository-specific validation commands when available. In this monorepo, prefer:
-
-```bash
-bun --bun run typecheck --filter <package>
-```
+Don't run typecheck yourself. Lefthook typechecks the changed package and every app or package that consumes the component on commit and push. When it reports errors in a consumer, fix that call site; do not loosen the prop type. Only in a repo without lefthook, run the quiet typecheck once for the changed package and each consumer.
 
 ## Review Checklist
 
