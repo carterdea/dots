@@ -393,6 +393,7 @@ workers=$((cpus / 2 > 0 ? cpus / 2 : 1))
 export PYTEST_XDIST_AUTO_NUM_WORKERS="${PYTEST_XDIST_AUTO_NUM_WORKERS:-$workers}"
 
 started_ms="$(now_ms)"
+started_s=$SECONDS
 
 # LOCK_FDS closes the lock descriptors for the command and everything it spawns.
 # Without it, a check that leaves a background process behind (a test server,
@@ -437,7 +438,15 @@ while ((status > 128)) && kill -0 "$child" 2>/dev/null; do
 done
 set -e
 
-log_run "$(((started_ms - queued_ms) / 1000))" "$((($(now_ms) - started_ms) / 1000))" "$status"
+# The clock is a perl process, and whatever stopped the command can stop that
+# process too. An empty reading once logged a run of minus the machine's
+# uptime. Bash's own SECONDS counter, which cannot fail, measures it instead.
+if finished_ms="$(now_ms)" && [[ -n "$finished_ms" ]]; then
+  ran=$(((finished_ms - started_ms) / 1000))
+else
+  ran=$((SECONDS - started_s))
+fi
+log_run "$(((started_ms - queued_ms) / 1000))" "$ran" "$status"
 
 exit "$status"
 }
