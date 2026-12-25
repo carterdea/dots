@@ -157,6 +157,14 @@ log_run() {
   mkdir -p "$(dirname "$CI_LOCK_LOG")" 2>/dev/null || true
   printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$(date '+%Y-%m-%dT%H:%M:%S')" "$LANE" \
     "$1" "$2" "$3" "${cmd_str:0:200}" >>"$CI_LOCK_LOG" 2>/dev/null || true
+  # A run the memory gate held back also logs when, lane, seconds queued,
+  # refusals, seconds between the first and last refusal, worst pressure
+  # level (2 warn, 4 critical), command. Kept apart so the run log keeps
+  # its six fields.
+  ((MEM_DENIALS)) || return 0
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(date '+%Y-%m-%dT%H:%M:%S')" "$LANE" \
+    "$1" "$MEM_DENIALS" "$((MEM_LAST - MEM_FIRST))" "$MEM_LEVEL_MAX" "${cmd_str:0:200}" \
+    >>"$(dirname "$CI_LOCK_LOG")/memory-gate.log" 2>/dev/null || true
 }
 
 # FIFO queue. macOS flock wakes every waiter on unlock and they race, so
@@ -278,7 +286,19 @@ other_slot_held() {
 memory_ok() {
   local level
   level="$(sysctl -n kern.memorystatus_vm_pressure_level 2>/dev/null)" || return 0
-  [[ ! "$level" =~ ^[0-9]+$ ]] || ((level <= 1))
+  [[ "$level" =~ ^[0-9]+$ ]] || return 0
+  MEM_LEVEL=$level
+  ((level <= 1))
+}
+
+# Counts each time memory pressure alone kept a free slot from this run, for
+# memory-gate.log: whether the gate is what leaves the second slot idle.
+MEM_LEVEL=0 MEM_DENIALS=0 MEM_FIRST=0 MEM_LAST=0 MEM_LEVEL_MAX=0
+memory_denied() {
+  if ((MEM_DENIALS == 0)); then MEM_FIRST=$SECONDS; fi
+  MEM_DENIALS=$((MEM_DENIALS + 1))
+  MEM_LAST=$SECONDS
+  if ((MEM_LEVEL > MEM_LEVEL_MAX)); then MEM_LEVEL_MAX=$MEM_LEVEL; fi
 }
 
 # Takes the repo lock (if any) and then any free slot, all nonblocking. On
@@ -291,10 +311,16 @@ try_slots() {
   fi
   for ((slot = 0; slot < SLOTS; slot++)); do
     if ((slot == 0)); then
-      memory_ok || ! other_slot_held || break
+      if ! memory_ok && other_slot_held; then
+        slot_held 0 || memory_denied
+        break
+      fi
     else
       slot0_owned || break
-      memory_ok || break
+      if ! memory_ok; then
+        slot_held "$slot" || memory_denied
+        break
+      fi
     fi
     # Closed first: bash 3.2 silently keeps an open fd above 9 on reopen.
     exec 199>&-
