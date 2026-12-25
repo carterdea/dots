@@ -281,7 +281,8 @@ read_only_seg() {
       [[ "$OSTYPE" == darwin* && ( "${tok[i]}" == /usr/bin/sed ||
         ( "${tok[i]}" == sed && "$(command -v sed)" == /usr/bin/sed ) ) ]] ;;
     grep|rg|cat|head|tail|ls|wc|sort|uniq|cut|tr|jq|echo|printf|cd|pwd|gh) return 0 ;;
-    '['|test|true|false|:|break|continue|exit|return) return 0 ;;
+    # wait only joins background jobs, which are judged as segments of their own.
+    '['|test|true|false|:|break|continue|exit|return|wait) return 0 ;;
     # Setting variables runs nothing; substitutions were rejected above.
     export)
       for ((i++; i < ${#tok[@]}; i++)); do
@@ -708,6 +709,14 @@ decide() {
   local seg after_segment any_queued=0 any_interactive=0 any_file=0 any_name=0 any_ro=0 checkonly=0 any_install=0 any_other=0
   while IFS= read -r -d '' seg; do
     [[ "$seg" =~ [^[:space:]] ]] || continue
+    # A subshell's parentheses, as in (cd packages/api && tsc --noEmit), group
+    # commands without changing what any of them runs. Splitting leaves a
+    # stray ( on its first segment and ) on its last; without them, "(pytest"
+    # reads as an unknown word and the suite runs unqueued.
+    # Arithmetic (( is left alone, and a ) is dropped only from a segment with
+    # no other parenthesis, so a substitution's $( ) stays intact.
+    [[ "$seg" =~ ^[[:space:]]*\(([^\(].*)$ ]] && seg="${BASH_REMATCH[1]}"
+    [[ "$seg" =~ ^([^\(\)]*)\)([^\(\)]*)$ ]] && seg="${BASH_REMATCH[1]}${BASH_REMATCH[2]}"
     if read_only_seg "$seg"; then
       any_ro=1
       continue
