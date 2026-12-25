@@ -1,6 +1,7 @@
 #!/usr/bin/env bats
+# shellcheck disable=SC2016
 
-# Tests for bin/lefthook-ci-lock's pre-push pass cache.
+# Tests for bin/lefthook-ci-lock's pre-push pass cache and lane choice.
 
 setup() {
     DIR="$( cd "$( dirname "$BATS_TEST_FILENAME" )" && pwd )"
@@ -104,7 +105,8 @@ runs() { [ -f "$RUNS" ] && wc -l <"$RUNS" | tr -d ' ' || echo 0; }
     kill -TERM "$shim"
     wait "$shim" || true
     for _ in {1..100}; do kill -0 "$check" 2>/dev/null || break; sleep 0.05; done
-    ! kill -0 "$check" 2>/dev/null
+    run kill -0 "$check"
+    [ "$status" -ne 0 ]
 }
 
 @test "env vars the hook config reads are part of the cache key" {
@@ -161,4 +163,39 @@ runs() { [ -f "$RUNS" ] && wc -l <"$RUNS" | tr -d ' ' || echo 0; }
     run "$SHIM" run pre-commit
     [ "$status" -eq 0 ]
     [ "$(runs)" = 1 ]
+}
+
+lanes() { cut -f2 "$CI_LOCK_LOG" | tr '\n' ' '; }
+
+@test "three short passing pre-pushes send the repository's next one to the check lane" {
+    for _ in 1 2 3; do CI_LOCK_NO_PASS_CACHE=1 "$SHIM" run pre-push; done
+    git worktree add -q "$BATS_TEST_TMPDIR/wt"
+    cp -R node_modules "$BATS_TEST_TMPDIR/wt/"
+    cd "$BATS_TEST_TMPDIR/wt"
+    CI_LOCK_NO_PASS_CACHE=1 "$SHIM" run pre-push
+    [ "$(lanes)" = "heavy heavy heavy check " ]
+}
+
+@test "failed short pre-pushes do not count toward the check lane" {
+    for code in 0 1 0 0 0; do CI_LOCK_NO_PASS_CACHE=1 FAKE_EXIT=$code "$SHIM" run pre-push || true; done
+    [ "$(lanes)" = "heavy heavy heavy heavy check " ]
+}
+
+@test "a slow pre-push sends the next one back to the heavy lane" {
+    mkdir "$BATS_TEST_TMPDIR/bin"
+    cp "$SHIM" "$BATS_TEST_TMPDIR/bin/"
+    printf '%s\n' '#!/usr/bin/env bash' '"$@"' 'status=$?' \
+        'printf "%s\t%s\t0\t%s\t%s\t%s\n" "$(date +%Y-%m-%dT%H:%M:%S)" "$CI_LOCK_LANE" "$FAKE_RUN_SECONDS" "$status" "$*" >>"$CI_LOCK_LOG"' \
+        'exit "$status"' >"$BATS_TEST_TMPDIR/bin/ci-lock"
+    chmod +x "$BATS_TEST_TMPDIR/bin/ci-lock"
+    for seconds in 1 1 1 1 90 1; do
+        CI_LOCK_NO_PASS_CACHE=1 FAKE_RUN_SECONDS=$seconds "$BATS_TEST_TMPDIR/bin/lefthook-ci-lock" run pre-push
+    done
+    [ "$(lanes)" = "heavy heavy heavy check check heavy " ]
+}
+
+@test "a pre-push inside a held heavy lane stays in it" {
+    for _ in 1 2 3; do CI_LOCK_NO_PASS_CACHE=1 "$SHIM" run pre-push; done
+    CI_LOCK_TIMEOUT=5 CI_LOCK_NO_PASS_CACHE=1 "$(dirname "$SHIM")/ci-lock" "$SHIM" run pre-push
+    [ "$(lanes)" = "heavy heavy heavy heavy " ]
 }
