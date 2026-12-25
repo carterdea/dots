@@ -194,6 +194,22 @@ lanes() { cut -f2 "$CI_LOCK_LOG" | tr '\n' ' '; }
     [ "$(lanes)" = "heavy heavy heavy check check heavy " ]
 }
 
+@test "a check-lane queue timeout reruns the pre-push in the heavy lane" {
+    mkdir "$BATS_TEST_TMPDIR/bin"
+    cp "$SHIM" "$BATS_TEST_TMPDIR/bin/"
+    printf '%s\n' '#!/usr/bin/env bash' \
+        'if [ "$CI_LOCK_LANE" = check ]; then printf "%s\tcheck\t600\t0\ttimeout\t%s\n" "$(date +%Y-%m-%dT%H:%M:%S)" "$*" >>"$CI_LOCK_LOG"; exit 75; fi' \
+        '"$@"' 'status=$?' \
+        'printf "%s\t%s\t0\t1\t%s\t%s\n" "$(date +%Y-%m-%dT%H:%M:%S)" "$CI_LOCK_LANE" "$status" "$*" >>"$CI_LOCK_LOG"' \
+        'exit "$status"' >"$BATS_TEST_TMPDIR/bin/ci-lock"
+    chmod +x "$BATS_TEST_TMPDIR/bin/ci-lock"
+    for _ in 1 2 3; do CI_LOCK_NO_PASS_CACHE=1 "$BATS_TEST_TMPDIR/bin/lefthook-ci-lock" run pre-push; done
+    run env CI_LOCK_NO_PASS_CACHE=1 "$BATS_TEST_TMPDIR/bin/lefthook-ci-lock" run pre-push
+    [ "$status" -eq 0 ]
+    [ "$(lanes)" = "heavy heavy heavy check heavy " ]
+    [ "$(runs)" = 4 ]
+}
+
 @test "a pre-push inside a held heavy lane stays in it" {
     for _ in 1 2 3; do CI_LOCK_NO_PASS_CACHE=1 "$SHIM" run pre-push; done
     CI_LOCK_TIMEOUT=5 CI_LOCK_NO_PASS_CACHE=1 "$(dirname "$SHIM")/ci-lock" "$SHIM" run pre-push

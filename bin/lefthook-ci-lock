@@ -145,8 +145,8 @@ run_seconds() {
   cmd="${cmd//$'\n'/ }"
   tail -n 200 "$log_file" 2>/dev/null |
     SINCE="$started" LANE="$lane" CMD="${cmd:0:200}" awk -F'\t' '
-      $1 >= ENVIRON["SINCE"] && $2 == ENVIRON["LANE"] && $6 == ENVIRON["CMD"] { seconds = $4; code = $5 }
-      END { if (code ~ /^[0-9]+$/) print seconds }'
+      $1 >= ENVIRON["SINCE"] && $2 == ENVIRON["LANE"] && $6 == ENVIRON["CMD"] && $5 ~ /^[0-9]+$/ && $4 + 0 >= max { max = $4 + 0; found = 1 }
+      END { if (found) print max }'
 }
 
 record_streak() {
@@ -162,6 +162,17 @@ record_streak() {
     return 0
   fi
   mkdir -p "${streak_file%/*}" && printf '%s\n' "$count" >"$streak_file"
+}
+
+run_locked() {
+  started="$(date '+%Y-%m-%dT%H:%M:%S')"
+  env CI_LOCK_LANE="$lane" "$lock" "${LEFTHOOK_CMD[@]}" "$@" <&0 &
+  child=$!
+  status=0
+  until wait "$child"; do
+    status=$?
+    kill -0 "$child" 2>/dev/null || break
+  done
 }
 
 state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/ci-lock"
@@ -188,15 +199,13 @@ if [[ -n "$lane" ]]; then
   lock="$(find_ci_lock)"
   if [[ -n "$lock" ]]; then
     [[ -n "$pass_file$streak_file" ]] || exec env CI_LOCK_LANE="$lane" "$lock" "${LEFTHOOK_CMD[@]}" "$@"
-    started="$(date '+%Y-%m-%dT%H:%M:%S')"
-    env CI_LOCK_LANE="$lane" "$lock" "${LEFTHOOK_CMD[@]}" "$@" <&0 &
-    child=$!
     trap 'kill -TERM "$child" 2>/dev/null' HUP INT TERM
-    status=0
-    until wait "$child"; do
-      status=$?
-      kill -0 "$child" 2>/dev/null || break
-    done
+    run_locked "$@"
+    if ((status == 75)) && [[ "$lane" == check ]]; then
+      echo "lefthook-ci-lock: check lane busy; queuing in the heavy lane instead" >&2
+      lane=heavy
+      run_locked "$@"
+    fi
     if ((status != 0)); then
       rm -f "$pass_file"
     elif [[ -n "$pass_file" && "$(clean_tree)" == "$tree" ]]; then

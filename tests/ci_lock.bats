@@ -140,7 +140,7 @@ setup() {
     sleep 0.5
 
     run env CI_LOCK_LOG="$LOG" CI_LOCK_FILE="$LOCK" CI_LOCK_TIMEOUT=1 "$CI_LOCK" true
-    [ "$status" -eq 1 ]
+    [ "$status" -eq 75 ]
 
     kill "$holder" 2>/dev/null || true
     wait "$holder" 2>/dev/null || true
@@ -237,7 +237,7 @@ setup() {
     ticket="$(printf '%s/%010d-%010d' "$LOCK.q" "$(( $(date +%s) - 120 ))" "$$")"
     printf '%s\n' "$(( ($(date +%s) + 1800) * 1000 ))" > "$ticket"
     run env CI_LOCK_LOG="$LOG" CI_LOCK_FILE="$LOCK" CI_LOCK_TIMEOUT=0.2 "$CI_LOCK" true
-    [ "$status" -eq 1 ]
+    [ "$status" -eq 75 ]
     [[ "$output" == *'timed out after 0.2s'* ]]
     [ -e "$ticket" ]
     [ "$(awk -F'\t' '{print $5}' "$LOG")" = timeout ]
@@ -351,7 +351,7 @@ teardown() {
 @test "memory pressure keeps the second slot closed" {
     hold "$BATS_TEST_TMPDIR/a" "$BATS_TEST_TMPDIR"
     run env FAKE_PRESSURE_LEVEL=2 CI_LOCK_LOG="$LOG" CI_LOCK_FILE="$LOCK" CI_LOCK_SLOTS=2 CI_LOCK_TIMEOUT=1 "$CI_LOCK" true
-    [ "$status" -eq 1 ]
+    [ "$status" -eq 75 ]
 }
 
 linux_memory() {
@@ -366,7 +366,7 @@ linux_memory() {
     linux_memory 150
     hold "$BATS_TEST_TMPDIR/a" "$BATS_TEST_TMPDIR"
     run env CI_LOCK_LOG="$LOG" CI_LOCK_FILE="$LOCK" CI_LOCK_SLOTS=2 CI_LOCK_TIMEOUT=1 "$CI_LOCK" true
-    [ "$status" -eq 1 ]
+    [ "$status" -eq 75 ]
     [ "$(cut -f6 "$BATS_TEST_TMPDIR/memory-gate.log")" = 2 ]
 }
 
@@ -392,7 +392,7 @@ linux_memory() {
     touch "$BATS_TEST_TMPDIR/release"
     wait "$first"
     run env FAKE_PRESSURE_LEVEL=2 CI_LOCK_LOG="$LOG" CI_LOCK_FILE="$LOCK" CI_LOCK_SLOTS=2 CI_LOCK_TIMEOUT=1 "$CI_LOCK" true
-    [ "$status" -eq 1 ]
+    [ "$status" -eq 75 ]
     [ -s "$BATS_TEST_TMPDIR/memory-gate.log" ]
 }
 
@@ -402,20 +402,20 @@ linux_memory() {
     flock -n 9
     run env FAKE_PRESSURE_LEVEL=4 CI_LOCK_LOG="$LOG" CI_LOCK_FILE="$LOCK" CI_LOCK_SLOTS=1 CI_LOCK_TIMEOUT=1 "$CI_LOCK" true
     exec 9>&-
-    [ "$status" -eq 1 ]
+    [ "$status" -eq 75 ]
 }
 
 @test "a third check waits while both slots are busy" {
     hold "$BATS_TEST_TMPDIR/a" "$BATS_TEST_TMPDIR"
     hold "$BATS_TEST_TMPDIR/b" "$BATS_TEST_TMPDIR"
     run env CI_LOCK_LOG="$LOG" CI_LOCK_FILE="$LOCK" CI_LOCK_SLOTS=2 CI_LOCK_TIMEOUT=1 "$CI_LOCK" true
-    [ "$status" -eq 1 ]
+    [ "$status" -eq 75 ]
 }
 
 @test "a free second slot refused for memory pressure is logged" {
     hold "$BATS_TEST_TMPDIR/a" "$BATS_TEST_TMPDIR"
     run env FAKE_PRESSURE_LEVEL=2 CI_LOCK_LOG="$LOG" CI_LOCK_FILE="$LOCK" CI_LOCK_SLOTS=2 CI_LOCK_TIMEOUT=1 "$CI_LOCK" true
-    [ "$status" -eq 1 ]
+    [ "$status" -eq 75 ]
     IFS=$'\t' read -r _ lane waited denials span level cmd <"$BATS_TEST_TMPDIR/memory-gate.log"
     [ "$lane" = heavy ]
     [ "$denials" -ge 1 ]
@@ -428,7 +428,7 @@ linux_memory() {
     hold "$BATS_TEST_TMPDIR/a" "$BATS_TEST_TMPDIR"
     hold "$BATS_TEST_TMPDIR/b" "$BATS_TEST_TMPDIR"
     run env FAKE_PRESSURE_LEVEL=4 CI_LOCK_LOG="$LOG" CI_LOCK_FILE="$LOCK" CI_LOCK_SLOTS=2 CI_LOCK_TIMEOUT=1 "$CI_LOCK" true
-    [ "$status" -eq 1 ]
+    [ "$status" -eq 75 ]
     [ ! -e "$BATS_TEST_TMPDIR/memory-gate.log" ]
 }
 
@@ -445,7 +445,7 @@ linux_memory() {
     hold "$BATS_TEST_TMPDIR/a" "$BATS_TEST_TMPDIR/repo"
     cd "$BATS_TEST_TMPDIR/wt"
     run env CI_LOCK_LOG="$LOG" CI_LOCK_FILE="$LOCK" CI_LOCK_SLOTS=2 CI_LOCK_TIMEOUT=1 "$CI_LOCK" true
-    [ "$status" -eq 1 ]
+    [ "$status" -eq 75 ]
 }
 
 @test "inherited GIT_DIR does not pick the repository lock" {
@@ -484,7 +484,7 @@ linux_memory() {
     await "$BATS_TEST_TMPDIR/legacy"
     cd "$BATS_TEST_TMPDIR"
     run env CI_LOCK_LOG="$LOG" CI_LOCK_FILE="$LOCK" CI_LOCK_SLOTS=2 CI_LOCK_TIMEOUT=1 "$CI_LOCK" true
-    [ "$status" -eq 1 ]
+    [ "$status" -eq 75 ]
 }
 
 @test "a single-slot caller of the shared lane still takes its repository lock" {
@@ -507,7 +507,7 @@ linux_memory() {
     # A single-slot caller from A's repository now finds slot 0 free.
     cd "$BATS_TEST_TMPDIR/a-repo"
     run env XDG_STATE_HOME="$state" CI_LOCK_LOG="$LOG" CI_LOCK_SLOTS=1 CI_LOCK_TIMEOUT=1 "$CI_LOCK" true
-    [ "$status" -eq 1 ]
+    [ "$status" -eq 75 ]
 }
 
 @test "a nested run in another repository is refused" {
@@ -569,7 +569,7 @@ linux_memory() {
     cd "$BATS_TEST_TMPDIR/repo/sub/dir"
     run env GIT_CEILING_DIRECTORIES="$BATS_TEST_TMPDIR/repo/sub" CI_LOCK_LOG="$LOG" \
         CI_LOCK_FILE="$LOCK" CI_LOCK_SLOTS=2 CI_LOCK_TIMEOUT=1 "$CI_LOCK" true
-    [ "$status" -eq 1 ]
+    [ "$status" -eq 75 ]
 }
 
 @test "a lock path with marker delimiters still re-enters its own repository" {
@@ -601,7 +601,7 @@ linux_memory() {
     cd "$BATS_TEST_TMPDIR"
     run env CI_LOCK_HELD_HEAVY="$LOCK::$zombie" CI_LOCK_LOG="$LOG" CI_LOCK_FILE="$LOCK" \
         CI_LOCK_TIMEOUT=1 "$CI_LOCK" true
-    [ "$status" -eq 1 ]
+    [ "$status" -eq 75 ]
 }
 
 @test "a held marker from before the update is reused, not refused" {
@@ -632,7 +632,7 @@ linux_memory() {
     # A default (single-slot) caller from A now finds slot 0 free.
     cd "$BATS_TEST_TMPDIR/a-repo"
     run env CI_LOCK_LOG="$LOG" CI_LOCK_FILE="$LOCK" CI_LOCK_TIMEOUT=1 "$CI_LOCK" true
-    [ "$status" -eq 1 ]
+    [ "$status" -eq 75 ]
 }
 
 @test "zero-padded slot counts are rejected rather than read as octal" {
