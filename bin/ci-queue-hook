@@ -278,8 +278,13 @@ read_only_seg() {
     sed)
       [[ "$OSTYPE" == darwin* && ( "${tok[i]}" == /usr/bin/sed ||
         ( "${tok[i]}" == sed && "$(command -v sed)" == /usr/bin/sed ) ) ]] ;;
-    grep|rg|cat|head|tail|ls|wc|sort|uniq|jq|echo|printf|cd|pwd|gh) return 0 ;;
-    '['|test|true|false|:|break|continue) return 0 ;;
+    grep|rg|cat|head|tail|ls|wc|sort|uniq|cut|tr|jq|echo|printf|cd|pwd|gh) return 0 ;;
+    '['|test|true|false|:|break|continue|exit|return) return 0 ;;
+    # Setting variables runs nothing; substitutions were rejected above.
+    export)
+      for ((i++; i < ${#tok[@]}; i++)); do
+        [[ "${tok[i]}" =~ ^[A-Za-z_][A-Za-z0-9_]*(=.*)?$ ]] || return 1
+      done ;;
     # Process and disk inspectors: their patterns name suites (pgrep -f vitest).
     ps|pgrep|lsof|stat|du|df|uptime|which|sleep) return 0 ;;
     git)
@@ -556,7 +561,7 @@ plain_file_step() {
         *) return 1 ;;
       esac ;;
     # Sourcing the repo's quiet-output helper only defines run_silent.
-    source | .) [[ ${#tok[@]} -eq $((i + 2)) && "${tok[i + 1]}" =~ (^|/)run_silent\.sh$ ]] ;;
+    source | .) [[ ${#tok[@]} -eq $((i + 2)) && "${tok[i + 1]}" =~ (^|/)run[-_]silent\.sh$ ]] ;;
     *) return 1 ;;
   esac
 }
@@ -771,7 +776,7 @@ decide() {
     fi
     # Typecheck and lint only: CPU-bound, no ports, DBs, or fixtures — they
     # get their own lane so a 30s tsc never waits behind a Playwright run.
-    if [[ "$scan" =~ (run[[:space:]]+typecheck|tsc[[:space:]]+--noEmit|swiftc[[:space:]]+-typecheck|basedpyright|run[[:space:]]+lint(:[^[:space:]]*)?([[:space:]]|$)) ]] ||
+    if [[ "$scan" =~ (run[[:space:]]+typecheck|tsc[[:space:]]+--noEmit|swiftc[[:space:]]+-typecheck|basedpyright|run[[:space:]]+lint(:[^[:space:]\"\']*)?([[:space:]\"\']|$)) ]] ||
       [[ "$scan" =~ (shopify[[:space:]]+theme[[:space:]]+check|run[[:space:]]+check:theme([[:space:]]|$)) ]] ||
       [[ "$scan" =~ (biome[[:space:]]+check|(^|[[:space:]])eslint|ruff[[:space:]]+check)([[:space:]]+-[^[:space:]]+)*[[:space:]]+\.([[:space:]]|$) ]]; then
       checkonly=1
