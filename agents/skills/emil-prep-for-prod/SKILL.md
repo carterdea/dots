@@ -132,7 +132,7 @@ Apply fixes in this order, so that a fix never masks a finding above it:
 3. **Per-component fixes**, grouped by file.
 4. **Polish**, only if the diff is still small enough to review in one sitting.
 
-Group by file, keep each edit minimal, and never restructure markup unless the finding *is* the markup (a `<div onClick>` that must become a `<button>`). Don't reformat files you touch. After fixing, run the project's typecheck and build. A ship check that breaks the build has negative value; report the command and its result.
+Group by file, keep each edit minimal, and never restructure markup unless the finding *is* the markup (a `<div onClick>` that must become a `<button>`). Don't reformat files you touch. After fixing, commit and let lefthook run typecheck and lint; only in a repo without lefthook, run the project's quiet typecheck once. Don't run a build unless asked. A ship check that breaks the build has negative value; report which checks ran and their result.
 
 When a fix is bigger than a few lines (a hand-rolled modal that needs a focus trap, a list that needs virtualizing, a dark mode that needs a designed surface set), don't attempt it inside the sweep. Put it on the human list with the owning skill named, so it gets done properly: "replace the hand-rolled modal in `Share.tsx` with the project's Dialog primitive; run `/emil-touch-and-accessibility`".
 

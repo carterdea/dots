@@ -45,7 +45,8 @@ This codebase is yours: what it's for and how it's built are your call, and you'
 
 ## Checks and pushes
 The goal is less CI spend: every push to a PR pays for a full CI run. Lefthook also runs the heavy gates on commit and push through a machine-wide queue shared by every agent, so each extra full run blocks everyone else.
-- While iterating, run only the test file or name filter for the code you touched, plus the project's quiet typecheck/lint. Nothing broader
+- While iterating, run only the test file or name filter for the code you touched. Nothing broader
+- Lefthook owns typecheck and lint. Never run `tsc`, a `typecheck` or `lint` script, or their quiet variants yourself; the hooks run them on commit and push. Only in a repo without lefthook, run the project's quiet typecheck and lint once before committing
 - Never run the full test suite, e2e suite, a repo-wide `check`/`baseline` script, or `lefthook run pre-push` yourself. The pre-push hook owns the full gate; running it by hand and then pushing runs it twice
 - Run something broader only when I ask, or to reproduce a failure the hook or CI already reported, and then only the failing file or job
 - Don't rerun a check you already ran on the same code; read the earlier output instead
@@ -53,10 +54,10 @@ The goal is less CI spend: every push to a PR pays for a full CI run. Lefthook a
 - Push only when opening a PR, when a batch of review or CI fixes is complete, or when I ask. One push per batch, never one per commit or per fix
 - Finish every change planned for the batch before pushing; a push followed by a "one more tweak" push is two full gates
 - Open the PR as late as possible: work finished, review passes done, fixes committed. No early or draft PRs for visibility; drafts can run CI too
-- Right before opening a PR, run `git fetch origin` and `git rebase origin/<base>`, where `<base>` is the branch the PR targets. Resolve conflicts locally, rerun the narrow checks for what the rebase touched, then push once. If someone else has commits on the branch, merge the base in instead of rebasing
+- Right before opening a PR, run `git fetch origin` and `git rebase origin/<base>`, where `<base>` is the branch the PR targets. Resolve conflicts locally, rerun the tests for what the rebase touched, then push once. If someone else has commits on the branch, merge the base in instead of rebasing
 - Before pushing to an open PR, fetch and run `git merge-tree --write-tree origin/<base> HEAD`; exit code 1 means conflicts. If it conflicts, rebase and send that in the same push, with `--force-with-lease`. If it doesn't, leave the branch alone: never push only to catch up with the base unless branch protection requires it or I ask
 - Never push to see whether CI passes; reproduce the failing check locally and narrowly instead
-- If the pre-push hook fails, fix it, rerun only the failing check, then push once
+- If the pre-push hook fails, fix it, then push once. Rerun a failing test file if you need to; leave a failing typecheck or lint to the hook
 - A check printing "waiting in queue" is queued, not hung; never kill it
 - `git push --no-verify` is fine for docs-only changes, tiny follow-ups to a push that already passed, or when I say time is tight. Say when you used it. Never for code changes otherwise
 - When a project file says to run a suite before committing or pushing and the repo's lefthook already runs it, the hook satisfies that instruction
@@ -118,7 +119,6 @@ The goal is less CI spend: every push to a PR pays for a full CI run. Lefthook a
 - Before starting a dev server, check whether one is already running (`portless list`); reuse it if so
 - Prefer starting dev servers in a worktree with `portless` over `bun run dev`; each worktree gets its own `https://<branch>.<project>.localhost` URL
 - Don't run build commands unless specifically told to
-- Focus on check commands like `bun run typecheck` and `bun run lint`; prefer a project's quiet/silent variant (often wrapped via `scripts/run_silent.sh`) when one exists
 
 ## Autonomy
 - Default to action; only ask when a decision is truly blocking
