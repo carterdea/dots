@@ -940,3 +940,32 @@ EOF
 @test "an unterminated quote keeps its text visible" {
     [ "$(classify "trello comment 'bun run test")" = "QUEUE long-check" ]
 }
+
+# --- inert steps beside a typecheck keep the check lane ---
+
+@test "exports, exits and text filters beside a typecheck keep the check lane" {
+    [ "$(classify 'export CI_LOCK_TIMEOUT=14400; bun run typecheck')" = "QUEUE check-only" ]
+    [ "$(classify 'export A=1 B && bun run typecheck 2>&1 | tail -5')" = "QUEUE check-only" ]
+    [ "$(classify '(bun run typecheck) >/tmp/tc.log 2>&1; result=$?; tail -24 /tmp/tc.log; exit $result')" = "QUEUE check-only" ]
+    [ "$(classify 'bunx tsc --noEmit -p . 2>&1 | grep error | cut -c1-200 | tr -d x')" = "QUEUE check-only" ]
+}
+
+@test "an export that runs a substitution is not inert" {
+    [ "$(classify 'export X=$(make seed); bun run typecheck')" = "QUEUE long-check" ]
+}
+
+@test "run_silent lint reaches the check lane, alone or after typecheck" {
+    [ "$(classify 'run_silent "lint" "bun run lint"')" = "QUEUE check-only" ]
+    [ "$(classify 'source scripts/run_silent.sh; run_silent "typecheck" "bun run typecheck"; run_silent "lint" "bun run lint"')" = "QUEUE check-only" ]
+}
+
+@test "a runner asked for help or version does not queue" {
+    [ "$(classify 'bun test --help')" = "SKIP not-heavy" ]
+    [ "$(classify 'bun --version; bun test --help 2>&1 | grep bail')" = "SKIP read-only-tool" ]
+    [ "$(classify 'bun test --help && bun test')" = "QUEUE long-check" ]
+    [ "$(classify 'bun run test --help')" = "QUEUE long-check" ]
+}
+
+@test "the hyphenated run-silent helper is sourced like run_silent" {
+    [ "$(classify "source scripts/run-silent.sh && run_silent 'Backend typecheck' 'bun run typecheck'")" = "QUEUE check-only" ]
+}
