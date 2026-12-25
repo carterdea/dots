@@ -241,6 +241,7 @@ read_only_seg() {
   # makes the segment not read-only. Quotes or escapes inside make the
   # closing paren ambiguous to a regex, so those are never erased.
   local substitution=$'\\$\\(([^()"\'\\\\`]*)\\)' expansion
+  local line_printer=$'^[[:space:]]*(/usr/bin/)?sed[[:space:]]+-n[[:space:]]+[\'"]?[0-9$,;p]+[\'"]?([[:space:]]+[^-[:space:]][^[:space:]]*)*[[:space:]]*$'
   while [[ "$seg" =~ $substitution ]]; do
     expansion="${BASH_REMATCH[0]}"
     inert_substitution "${BASH_REMATCH[1]}" || return 1
@@ -276,6 +277,7 @@ read_only_seg() {
     # BSD sed and cannot. Decided by path alone: the hook never executes
     # anything named in the command it is classifying.
     sed)
+      [[ "$seg" =~ $line_printer ]] ||
       [[ "$OSTYPE" == darwin* && ( "${tok[i]}" == /usr/bin/sed ||
         ( "${tok[i]}" == sed && "$(command -v sed)" == /usr/bin/sed ) ) ]] ;;
     grep|rg|cat|head|tail|ls|wc|sort|uniq|cut|tr|jq|echo|printf|cd|pwd|gh) return 0 ;;
@@ -537,33 +539,8 @@ quoted_data_blanked() {
   if [[ -n "$q" ]]; then printf '%s' "$seg"; else printf '%s' "$out"; fi
 }
 
-# True when a segment only edits, stages, or commits files: work that never
-# needs a heavy slot, so it should not pull a companion typecheck off the check
-# lane. Commits still run their own hooks, which lefthook queues itself.
-plain_file_step() {
-  local seg="$1" i
-  local -a tok
-  # shellcheck disable=SC2016 # literal $( is the point
-  [[ "$seg" != *'$('* && "$seg" != *'`'* && "$seg" != *'<('* && "$seg" != *'>('* ]] || return 1
-  read -ra tok <<<"$seg"
-  i=0
-  while ((i < ${#tok[@]})) && [[ "${tok[i]}" =~ ^[A-Za-z_][A-Za-z0-9_]*= ]]; do
-    i=$((i + 1))
-  done
-  ((i < ${#tok[@]})) || return 1
-  system_command "${tok[i]}" || return 1
-  case "${tok[i]##*/}" in
-    rm | rmdir | cp | mv | mkdir | touch | ln | chmod | diff | cmp) return 0 ;;
-    git)
-      case "${tok[i + 1]:-}" in
-        add | commit | checkout | restore | switch | stash | mv | rm | reset | apply)
-          ! git_runs_program "${tok[@]:i+2}" ;;
-        *) return 1 ;;
-      esac ;;
-    # Sourcing the repo's quiet-output helper only defines run_silent.
-    source | .) [[ ${#tok[@]} -eq $((i + 2)) && "${tok[i + 1]}" =~ (^|/)run[-_]silent\.sh$ ]] ;;
-    *) return 1 ;;
-  esac
+pushes() {
+  [[ "$1" =~ (^|[[:space:]\(\"\'])git([[:space:]]+-[^[:space:]]+([[:space:]]+[^-[:space:]][^[:space:]]*)?)*[[:space:]]+push([[:space:]\)\"\']|$) ]]
 }
 
 all_read_only() {
@@ -579,7 +556,7 @@ shell_verdict() {
   # A syntax check of script files (bash -n FILE...) runs nothing. Only that
   # exact shape: no -c, no other options, plain file words. Anything else
   # (inline scripts, option combinations) is judged as a shell invocation.
-  local noexec_file=$'^[[:space:]]*(/bin/|/usr/bin/|/usr/local/bin/|/opt/homebrew/bin/)?(bash|sh|zsh)[[:space:]]+-n([[:space:]]+[^-[:space:]$`"\'()<>;&|][^[:space:]$`"\'()<>;&|]*)+[[:space:]]*$'
+  local noexec_file=$'^[[:space:]]*(/bin/|/usr/bin/|/usr/local/bin/|/opt/homebrew/bin/)?(bash|sh|zsh)[[:space:]]+-n([[:space:]]+[^-[:space:]$`"\'()<>;&|][^[:space:]$`"\'()<>;&|]*|[[:space:]]+"?\\$[A-Za-z_][A-Za-z0-9_]*/[^[:space:]$`"\'()<>;&|]+"?)+[[:space:]]*$'
   if [[ "$1" =~ $noexec_file ]]; then
     echo "SKIP not-heavy"
     return 0
@@ -601,6 +578,12 @@ shell_verdict() {
     [[ "$1" =~ ^[[:space:]]*(/[^[:space:]]*/)?(bash|sh|zsh)[[:space:]] ]] || return 1
     # Except a version or help query, which executes nothing.
     [[ "$1" =~ ^[[:space:]]*(/[^[:space:]]*/)?(bash|sh|zsh)[[:space:]]+(--version|--help)([[:space:]]|$) ]] && return 1
+    # shellcheck disable=SC2016
+    if [[ "$1" =~ ^[[:space:]]*(/[^[:space:]]*/)?(bash|sh|zsh)[[:space:]]+([^-[:space:]][^[:space:]]*/)?typecheck[^[:space:]/]*\.sh([[:space:]\)]|$) &&
+      "$1" != *'$('* && "$1" != *'`'* && "$1" != *'<('* && "$1" != *'>('* ]]; then
+      echo "QUEUE check-only"
+      return 0
+    fi
     echo "QUEUE long-check"
     return 0
   fi
@@ -671,7 +654,9 @@ decide() {
         echo 'QUEUE long-check'; return
       fi
     done < <(split_segments "$body")
-    if [[ "$body" == *sleep* && "$(decide "$body")" != QUEUE* ]]; then
+    local body_verdict
+    body_verdict="$(decide "$body")"
+    if [[ "$body" == *sleep* && "$body_verdict" != QUEUE* ]]; then
       # Inspect substitutions before removing their output from the condition.
       # A pgrep pattern names a runner without executing it.
       substitution='\$\(([^()]*)\)'
@@ -700,9 +685,10 @@ decide() {
       if [[ "$rest" =~ [^[:space:]] ]]; then
         rest="$(decide "$rest")"
         [[ "$rest" == QUEUE* ]] && { echo "$rest"; return; }
-        if [[ "$condition_verdict" == 'QUEUE check-only' && "$rest" == 'SKIP not-heavy' ]]; then
-          echo 'QUEUE long-check'; return
-        fi
+      fi
+      if [[ "$rest" == 'SKIP already-queued' || "$body_verdict" == 'SKIP already-queued' ]]; then
+        if [[ -n "$condition_verdict" ]]; then echo 'QUEUE long-check'; else echo 'SKIP already-queued'; fi
+        return
       fi
       [[ -z "$condition_verdict" ]] || { echo "$condition_verdict"; return; }
       echo "SKIP wait-loop"; return
@@ -736,6 +722,7 @@ decide() {
           fi ;;
         'QUEUE long-check') echo "$verdict"; return ;;
         'QUEUE check-only') checkonly=1 ;;
+        'SKIP already-queued') any_queued=1 ;;
         'SKIP not-a-check') any_install=1 ;;
         'SKIP not-heavy') any_other=1 ;;
       esac
@@ -782,15 +769,15 @@ decide() {
       checkonly=1
       continue
     fi
-    plain_file_step "$seg" && continue
-    # A segment this classifier does not recognize could be anything.
     any_other=1
+    ! pushes "$scan" || any_queued=1
   done < <(split_segments "$cmd")
 
-  # An unrecognized command riding alongside a typecheck may be heavy
-  # itself; the conservative lane for the pair is the heavy one.
+  # A push or a nested ci-lock takes the heavy lane itself, so it must not sit
+  # on the check lane while it waits. Any other unrecognized command would run
+  # unqueued on its own, so it does not make the pair heavy.
   if ((checkonly)); then
-    if ((any_other)); then echo "QUEUE long-check"; else echo "QUEUE check-only"; fi
+    if ((any_queued)); then echo "QUEUE long-check"; else echo "QUEUE check-only"; fi
     return
   fi
   ((any_interactive)) && { echo "SKIP watch-or-server"; return; }

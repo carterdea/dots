@@ -354,6 +354,29 @@ teardown() {
     [ "$status" -eq 1 ]
 }
 
+linux_memory() {
+    mkdir -p "$BATS_TEST_TMPDIR/linux"
+    ln -sf /usr/bin/false "$BATS_TEST_TMPDIR/linux/sysctl"
+    printf '#!/bin/sh\nprintf "%%s\\n" "  total used free shared buff/cache available" "Mem: 1000 0 0 0 0 %s"\n' "$1" >"$BATS_TEST_TMPDIR/linux/free"
+    chmod +x "$BATS_TEST_TMPDIR/linux/free"
+    export PATH="$BATS_TEST_TMPDIR/linux:$PATH"
+}
+
+@test "low available memory on Linux keeps the second slot closed" {
+    linux_memory 150
+    hold "$BATS_TEST_TMPDIR/a" "$BATS_TEST_TMPDIR"
+    run env CI_LOCK_LOG="$LOG" CI_LOCK_FILE="$LOCK" CI_LOCK_SLOTS=2 CI_LOCK_TIMEOUT=1 "$CI_LOCK" true
+    [ "$status" -eq 1 ]
+    [ "$(cut -f6 "$BATS_TEST_TMPDIR/memory-gate.log")" = 2 ]
+}
+
+@test "enough available memory on Linux opens the second slot" {
+    linux_memory 400
+    hold "$BATS_TEST_TMPDIR/a" "$BATS_TEST_TMPDIR"
+    run env CI_LOCK_LOG="$LOG" CI_LOCK_FILE="$LOCK" CI_LOCK_SLOTS=2 CI_LOCK_TIMEOUT=1 "$CI_LOCK" true
+    [ "$status" -eq 0 ]
+}
+
 @test "memory pressure never blocks the first slot" {
     run env FAKE_PRESSURE_LEVEL=4 CI_LOCK_LOG="$LOG" CI_LOCK_FILE="$LOCK" CI_LOCK_SLOTS=2 CI_LOCK_TIMEOUT=1 "$CI_LOCK" true
     [ "$status" -eq 0 ]

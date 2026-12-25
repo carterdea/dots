@@ -271,8 +271,8 @@ EOF
     [ "$(classify 'bunx biome check --error-on-warnings .')" = "QUEUE check-only" ]
 }
 
-@test "typecheck plus an unrecognized command stays on the heavy lane" {
-    [ "$(classify 'bun run typecheck && bun run integration')" = "QUEUE long-check" ]
+@test "typecheck plus an unrecognized command routes to the check lane" {
+    [ "$(classify 'bun run typecheck && bun run integration')" = "QUEUE check-only" ]
 }
 
 # --- third review round ---
@@ -447,7 +447,8 @@ EOF
     [ "$(classify 'while bun test; do sleep 1; done')" = "QUEUE long-check" ]
     [ "$(classify 'until bun run typecheck; do sleep 1; done')" = "QUEUE check-only" ]
     [ "$(classify 'until bun run typecheck; do sleep 1; done; bun test')" = "QUEUE long-check" ]
-    [ "$(classify 'until bun run typecheck; do sleep 1; done; bun run integration')" = "QUEUE long-check" ]
+    [ "$(classify 'until bun run typecheck; do sleep 1; done; bun run integration')" = "QUEUE check-only" ]
+    [ "$(classify 'until bun run typecheck; do sleep 1; done; git push')" = "QUEUE long-check" ]
     [ "$(classify 'until bun run typecheck; do sleep 1; done; echo finished')" = "QUEUE check-only" ]
 }
 
@@ -461,8 +462,8 @@ EOF
     [ "$(classify "bash -c 'playwright install chromium' _ && bun test")" = "QUEUE long-check" ]
 }
 
-@test "unknown nested shell commands keep a companion typecheck in the heavy lane" {
-    [ "$(classify "bash -c 'bun run integration' && bun run typecheck")" = "QUEUE long-check" ]
+@test "unknown nested shell commands keep a companion typecheck in the check lane" {
+    [ "$(classify "bash -c 'bun run integration' && bun run typecheck")" = "QUEUE check-only" ]
     [ "$(classify "bash -c 'echo hello' && bun run typecheck")" = "QUEUE check-only" ]
 }
 
@@ -596,12 +597,12 @@ EOF
 }
 
 @test "polling loops with test conditions and assignments skip the queue" {
-    [ "$(classify 'end=$((SECONDS+7200)); while [ $SECONDS -lt $end ]; do l=$(sysctl -n vm.loadavg | awk '"'"'{print int($2)}'"'"'); [ "$l" -lt 100 ] && break; sleep 60; done; git push')" = "SKIP wait-loop" ]
+    [ "$(classify 'end=$((SECONDS+7200)); while [ $SECONDS -lt $end ]; do l=$(sysctl -n vm.loadavg | awk '"'"'{print int($2)}'"'"'); [ "$l" -lt 100 ] && break; sleep 60; done; git push')" = "SKIP already-queued" ]
     [ "$(classify 'clean=0; while [ $clean -lt 4 ]; do sleep 300; uv run fetch_comments.py --pr 5 > /tmp/pr.json; done')" = "SKIP wait-loop" ]
 }
 
 @test "polling loops that wait on a load reading skip the queue" {
-    [ "$(classify 'until [ "$(sysctl -n vm.loadavg | awk '"'"'{print int($2)}'"'"')" -lt 150 ]; do sleep 30; done; uptime; git push -u origin HEAD')" = "SKIP wait-loop" ]
+    [ "$(classify 'until [ "$(sysctl -n vm.loadavg | awk '"'"'{print int($2)}'"'"')" -lt 150 ]; do sleep 30; done; uptime; git push -u origin HEAD')" = "SKIP already-queued" ]
     [ "$(classify 'deadline=$((SECONDS+5400)); until [ "$(sysctl -n vm.loadavg | awk '"'"'{print int($2)}'"'"')" -lt 12 ] || [ $SECONDS -ge $deadline ]; do sleep 30; done; uptime')" = "SKIP wait-loop" ]
     [ "$(classify 'until [ "$(bun test | awk '"'"'{print int($1)}'"'"')" -gt 0 ]; do sleep 30; done')" = "QUEUE long-check" ]
     [ "$(classify 'until [ -f /tmp/ready ] && $CMD; do sleep 30; done')" = "QUEUE long-check" ]
@@ -926,15 +927,41 @@ EOF
     [ "$(classify 'git add a.ts && git commit -qm wip && bun run lint')" = "QUEUE check-only" ]
 }
 
-@test "only plain file steps are excused beside a typecheck" {
-    [ "$(classify 'source ./setup.sh && bun run typecheck')" = "QUEUE long-check" ]
-    [ "$(classify 'make seed && bun run typecheck')" = "QUEUE long-check" ]
+@test "edits and small tools beside a typecheck keep the check lane" {
+    cmd="$(printf "python3 - <<'EOF'\nopen('a.ts', 'w').write('bun test')\nEOF\n(cd frontend && bun run typecheck 2>&1 | sed 's/x/y/' | tail -5)")"
+    [ "$(classify "$cmd")" = "QUEUE check-only" ]
+    [ "$(classify 'bun run typecheck:fast; bun run check:file-sizes; bunx biome check --write src/a.ts')" = "QUEUE check-only" ]
+}
+
+@test "a push or an opaque script beside a typecheck stays on the heavy lane" {
     [ "$(classify 'git push && bun run typecheck')" = "QUEUE long-check" ]
-    [ "$(classify 'git -c core.hooksPath=x commit -m wip && bun run typecheck')" = "QUEUE long-check" ]
-    [ "$(classify 'rm "$(make integration)" && bun run typecheck')" = "QUEUE long-check" ]
-    [ "$(classify 'cp <(make seed) out && bun run typecheck')" = "QUEUE long-check" ]
-    cmd="$(printf "python3 - <<'EOF'\nimport subprocess; subprocess.run(['bun', 'test'])\nEOF\nbun run typecheck")"
-    [ "$(classify "$cmd")" = "QUEUE long-check" ]
+    [ "$(classify 'bun run typecheck && (git -C ../app push origin HEAD)')" = "QUEUE long-check" ]
+    [ "$(classify 'bun run typecheck && bash scripts/all.sh')" = "QUEUE long-check" ]
+    [ "$(classify "bun run typecheck && ci-lock bash -c 'bun test'")" = "QUEUE long-check" ]
+}
+
+@test "a push inside a nested shell or around a polling loop keeps the heavy lane" {
+    [ "$(classify "bash -c 'git push' && bun run typecheck")" = "QUEUE long-check" ]
+    [ "$(classify "bash -c 'cd app && git push' && bun run typecheck")" = "QUEUE long-check" ]
+    [ "$(classify "bash -c 'ci-lock bun run test' && bun run typecheck")" = "QUEUE long-check" ]
+    [ "$(classify 'run_silent "push" "git push" && bun run typecheck')" = "QUEUE long-check" ]
+    [ "$(classify 'git push; until bun run typecheck; do sleep 1; done')" = "QUEUE long-check" ]
+    [ "$(classify 'until bun run typecheck; do git push; sleep 1; done')" = "QUEUE long-check" ]
+    [ "$(classify "git commit -m 'fix git push' && bun run typecheck")" = "QUEUE check-only" ]
+    [ "$(classify 'git push')" = "SKIP already-queued" ]
+}
+
+@test "typecheck scripts route to the check lane" {
+    [ "$(classify 'bash scripts/typecheck-fast.sh 2>&1 | tail -3')" = "QUEUE check-only" ]
+    [ "$(classify 'bash scripts/typecheck-fast.sh && bun run test')" = "QUEUE long-check" ]
+    [ "$(classify 'bash scripts/typecheck-fast.sh "$(bun test)"')" = "QUEUE long-check" ]
+    [ "$(classify 'bash scripts/typecheck/all.sh')" = "QUEUE long-check" ]
+}
+
+@test "syntax checks of a script under a variable directory are not queued" {
+    [ "$(classify 'bash -n $QA/job.sh')" = "SKIP not-heavy" ]
+    [ "$(classify 'bash -n "$QA/job.sh"')" = "SKIP not-heavy" ]
+    [ "$(classify 'bash $QA/job.sh')" = "QUEUE long-check" ]
 }
 
 @test "an unterminated quote keeps its text visible" {
@@ -950,8 +977,9 @@ EOF
     [ "$(classify 'bunx tsc --noEmit -p . 2>&1 | grep error | cut -c1-200 | tr -d x')" = "QUEUE check-only" ]
 }
 
-@test "an export that runs a substitution is not inert" {
-    [ "$(classify 'export X=$(make seed); bun run typecheck')" = "QUEUE long-check" ]
+@test "an export that runs a suite in a substitution stays on the heavy lane" {
+    [ "$(classify 'export X=$(make seed); bun run typecheck')" = "QUEUE check-only" ]
+    [ "$(classify 'export X=$(bun run test); bun run typecheck')" = "QUEUE long-check" ]
 }
 
 @test "run_silent lint reaches the check lane, alone or after typecheck" {
