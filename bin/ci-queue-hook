@@ -759,17 +759,6 @@ decide() {
     fi
     local scan
     scan="$(quoted_data_blanked "$seg")"
-    # A test runner invoked directly with --help prints and exits. Only known
-    # runners: a wrapper (python3 -c '...' --help, a package script) passes
-    # the flag on or ignores it and still runs. Not --version: bun test does
-    # not know it and runs the whole suite. A substitution may own the flag
-    # (bun test $(node --help)), so it voids the exemption.
-    local help_runner='^[[:space:]]*((bunx|npx|pnpm[[:space:]]+exec|uv[[:space:]]+run)[[:space:]]+)?(bun[[:space:]]+test|vitest|jest|pytest|playwright[[:space:]]+test)([[:space:]]+[^[:space:]]+)*[[:space:]]+--help([[:space:]]|$)'
-    # shellcheck disable=SC2016 # literal $( is the point
-    if [[ "$scan" =~ $help_runner &&
-      "$seg" != *'$('* && "$seg" != *'`'* && "$seg" != *'<('* && "$seg" != *'>('* ]]; then
-      continue
-    fi
     # Long: full suites, e2e, aggregates, builds — the heavy lane.
     if [[ "$scan" =~ (run[[:space:]]+test|bun[[:space:]]+test|vitest[[:space:]]+run|(^|[[:space:]]|\$\()jest([[:space:]]|$)|\$\(jest\)) ]] ||
       [[ "$scan" =~ run[[:space:]]+--filter[[:space:]]+[^[:space:]]+[[:space:]]+test([[:space:]]|$) ]] ||

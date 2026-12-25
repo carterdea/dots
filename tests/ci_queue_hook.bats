@@ -959,24 +959,10 @@ EOF
     [ "$(classify 'source scripts/run_silent.sh; run_silent "typecheck" "bun run typecheck"; run_silent "lint" "bun run lint"')" = "QUEUE check-only" ]
 }
 
-@test "a runner asked for help does not queue" {
-    [ "$(classify 'bun test --help')" = "SKIP not-heavy" ]
-    [ "$(classify 'bun --version; bun test --help 2>&1 | grep bail')" = "SKIP read-only-tool" ]
-    [ "$(classify 'bun test --help && bun test')" = "QUEUE long-check" ]
-    [ "$(classify 'bun run test --help')" = "QUEUE long-check" ]
-    [ "$(classify 'bun test $(node --help >/dev/null)')" = "QUEUE long-check" ]
-    [ "$(classify 'bun test `node --help`')" = "QUEUE long-check" ]
-    [ "$(classify 'bunx vitest run --help')" = "SKIP not-heavy" ]
-    [ "$(classify 'uv run pytest --help | head')" = "SKIP read-only-tool" ]
-}
-
-@test "a wrapper given --help still queues the suite it runs" {
-    [ "$(classify "python3 -c 'import os; os.system(\"bun test\")' --help")" = "QUEUE long-check" ]
-    [ "$(classify 'bash scripts/test.sh --help')" = "QUEUE long-check" ]
-}
-
-@test "bun test --version runs the suite, so it queues" {
+@test "help and version flags do not excuse a suite" {
     [ "$(classify 'bun test --version')" = "QUEUE long-check" ]
+    [ "$(classify 'bun test -- . --help')" = "QUEUE long-check" ]
+    [ "$(classify "python3 -c 'import os; os.system(\"bun test\")' --help")" = "QUEUE long-check" ]
 }
 
 @test "the hyphenated run-silent helper is sourced like run_silent" {
