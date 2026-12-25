@@ -407,7 +407,7 @@ trap 'exit 129' HUP
 if ! acquire; then
   echo "ci-lock: timed out after ${LOCK_TIMEOUT}s waiting for $LOCK_FILE" >&2
   log_run "$((($(now_ms) - queued_ms) / 1000))" 0 timeout
-  exit 1
+  exit 75
 fi
 # The queue holds waiters only: leaving the ticket in place would make the
 # next arrival think it is not head and never block on flock.

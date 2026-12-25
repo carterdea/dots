@@ -3,7 +3,9 @@
 # serialized machine-wide with no per-repo config. Slow and fast checks queue
 # in separate lanes: pre-push (tests, builds) takes the heavy lock, pre-commit
 # (staged lint/format) takes the fast lock, so a commit only ever waits behind
-# other commits — never behind a running test suite. Every other lefthook
+# other commits — never behind a running test suite. A repository whose last
+# few pre-pushes passed in under a minute takes the check lock instead, so it
+# never waits behind another repository's test suite. Every other lefthook
 # invocation passes through unlocked.
 # Exported from shell/.zshenv and shell/.bashrc; lefthook's generated
 # .git/hooks scripts honor LEFTHOOK_BIN before any other resolution.
@@ -52,7 +54,7 @@ resolve_lefthook() {
     # runners are not interchangeable: `uv run` builds its own environment and
     # would miss a Poetry install entirely. Pick by lockfile.
     if [[ -f "$root/pyproject.toml" ]] &&
-      grep -v '^[[:space:]]*#' "$root/pyproject.toml" | grep -q lefthook; then
+      [[ "$(grep -v '^[[:space:]]*#' "$root/pyproject.toml")" == *lefthook* ]]; then
       if [[ -f "$root/poetry.lock" ]]; then
         LEFTHOOK_CMD=(poetry run lefthook)
         return
@@ -120,7 +122,61 @@ hook_config() {
   done
 }
 
+SHORT_PUSH_SECONDS=60
+SHORT_PUSH_STREAK=3
+
+repo_key() {
+  local dir
+  dir="$(env -u GIT_DIR -u GIT_COMMON_DIR -u GIT_WORK_TREE -u GIT_CEILING_DIRECTORIES \
+    git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" && [[ -n "$dir" ]] || return 1
+  printf '%s' "$dir" | shasum | cut -c1-12
+}
+
+short_streak() {
+  local count
+  count="$(cat "$streak_file" 2>/dev/null)" || count=0
+  [[ "$count" =~ ^[0-9]+$ ]] || count=0
+  echo "$count"
+}
+
+run_seconds() {
+  local cmd="${LEFTHOOK_CMD[*]} $*"
+  cmd="${cmd//$'\t'/ }"
+  cmd="${cmd//$'\n'/ }"
+  tail -n 200 "$log_file" 2>/dev/null |
+    SINCE="$started" LANE="$lane" CMD="${cmd:0:200}" awk -F'\t' '
+      $1 >= ENVIRON["SINCE"] && $2 == ENVIRON["LANE"] && $6 == ENVIRON["CMD"] && $5 ~ /^[0-9]+$/ && $4 + 0 >= max { max = $4 + 0; found = 1 }
+      END { if (found) print max }'
+}
+
+record_streak() {
+  local seconds count
+  seconds="$(run_seconds "$@")"
+  [[ -n "$seconds" ]] || return 0
+  if ((seconds >= SHORT_PUSH_SECONDS)); then
+    count=0
+  elif ((status == 0)); then
+    count="$(short_streak)"
+    count=$((count < SHORT_PUSH_STREAK ? count + 1 : SHORT_PUSH_STREAK))
+  else
+    return 0
+  fi
+  mkdir -p "${streak_file%/*}" && printf '%s\n' "$count" >"$streak_file"
+}
+
+run_locked() {
+  started="$(date '+%Y-%m-%dT%H:%M:%S')"
+  env CI_LOCK_LANE="$lane" "$lock" "${LEFTHOOK_CMD[@]}" "$@" <&0 &
+  child=$!
+  status=0
+  until wait "$child"; do
+    status=$?
+    kill -0 "$child" 2>/dev/null || break
+  done
+}
+
 state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/ci-lock"
+log_file="${CI_LOCK_LOG:-$state_dir/ci-lock.log}"
 pass_file=""
 if [[ "$lane" == heavy ]] && full_run "$@" && tree="$(clean_tree)"; then
   config_key="$(hook_config | git hash-object --stdin)"
@@ -128,30 +184,36 @@ if [[ "$lane" == heavy ]] && full_run "$@" && tree="$(clean_tree)"; then
   if [[ "${CI_LOCK_NO_PASS_CACHE:-}" != 1 && -n "$(find "$pass_file" -mtime -14 2>/dev/null)" ]]; then
     echo "lefthook-ci-lock: pre-push already passed for tree ${tree:0:12}; skipping (CI_LOCK_NO_PASS_CACHE=1 reruns)" >&2
     printf '%s\theavy\t0\t0\tcached\t%s\n' "$(date '+%Y-%m-%dT%H:%M:%S')" "$PWD lefthook run pre-push" \
-      >>"${CI_LOCK_LOG:-$state_dir/ci-lock.log}" 2>/dev/null || true
+      >>"$log_file" 2>/dev/null || true
     exit 0
   fi
+fi
+
+streak_file=""
+if [[ "$lane" == heavy ]] && full_run "$@" && key="$(repo_key)"; then
+  streak_file="$state_dir/short-pre-push/$key"
+  [[ -n "${CI_LOCK_HELD_HEAVY:-}" ]] || (($(short_streak) < SHORT_PUSH_STREAK)) || lane=check
 fi
 
 if [[ -n "$lane" ]]; then
   lock="$(find_ci_lock)"
   if [[ -n "$lock" ]]; then
-    [[ -n "$pass_file" ]] || exec env CI_LOCK_LANE="$lane" "$lock" "${LEFTHOOK_CMD[@]}" "$@"
-    env CI_LOCK_LANE="$lane" "$lock" "${LEFTHOOK_CMD[@]}" "$@" <&0 &
-    child=$!
+    [[ -n "$pass_file$streak_file" ]] || exec env CI_LOCK_LANE="$lane" "$lock" "${LEFTHOOK_CMD[@]}" "$@"
     trap 'kill -TERM "$child" 2>/dev/null' HUP INT TERM
-    status=0
-    until wait "$child"; do
-      status=$?
-      kill -0 "$child" 2>/dev/null || break
-    done
+    run_locked "$@"
+    if ((status == 75)) && [[ "$lane" == check ]]; then
+      echo "lefthook-ci-lock: check lane busy; queuing in the heavy lane instead" >&2
+      lane=heavy
+      run_locked "$@"
+    fi
     if ((status != 0)); then
       rm -f "$pass_file"
-    elif [[ "$(clean_tree)" == "$tree" ]]; then
+    elif [[ -n "$pass_file" && "$(clean_tree)" == "$tree" ]]; then
       mkdir -p "${pass_file%/*}"
       touch "$pass_file"
       find "${pass_file%/*}" -type f -mtime +14 -delete 2>/dev/null || true
     fi
+    [[ -z "$streak_file" ]] || record_streak "$@" || true
     exit "$status"
   fi
   echo "lefthook-ci-lock: ci-lock not found; running unqueued" >&2
