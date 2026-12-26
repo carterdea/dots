@@ -21,17 +21,18 @@ Lock where the heavy work is declared, not where an agent happens to type it.
 
 Trade-off: a script that calls a runner directly, not through a package script, runs unqueued. That costs speed and memory pressure, not correctness. Today's opposite mistake blocks a heavy slot for 25 to 33 minutes.
 
-## Phase 1: shadow classifier
+## Phase 1: shadow
 
-- [x] `listed_verdict` in `bin/ci-queue-hook`: queues suites and checks by name, skips everything else
-- [x] Log disagreements with the current classifier to `queue-hook-shadow.log` (timestamp, current, listed, command); enforce nothing
-- [x] Bats tests: opaque scripts and wait loops skip, suites queue inside `bash -c` and loops, checks stay on the check lane, only disagreements are logged
-- [x] Replay last week's transcript commands through both classifiers
-- [ ] Install and collect about five working days of shadow log
-- [ ] Review each `QUEUE -> SKIP` disagreement against its run time in `ci-lock.log`; any that ran a real suite gets a rule or a phase 2 entry point
-- [ ] Review each `SKIP -> QUEUE` disagreement; confirm each is a suite the current hook misses
+The shadow is `decide` itself, run with `opt_in=1`. Every place `decide` queues something it cannot see inside (an opaque script, a dynamic command, an awk program file, an install beside an unknown command) goes through `opaque`, which in shadow mode queues only when the command's text names a suite or check. All other exemptions and patterns are shared, so the shadow can only release or re-lane what `decide` queues, never queue more.
 
-Exit: no shadow `SKIP` of a command that held a heavy slot for more than 2 minutes doing suite work, without a named fix.
+- [x] `opaque` in `bin/ci-queue-hook`; the shadow runs only when `decide` queues
+- [x] A disagreement is a `SHADOW` line after its decision in `queue-hook.log`, under the same lock and rotation; enforce nothing
+- [x] Bats tests: opaque work is released, suites beside it still queue, a check beside it moves to the check lane, every `decide` exemption holds, enforcement is unchanged
+- [x] Replay last week's transcript commands
+- [ ] Install and collect about five working days of `SHADOW` lines
+- [ ] Review each `SHADOW` release against its run time in `ci-lock.log`; any that ran a real suite gets a rule or a phase 2 entry point
+
+Exit: no `SHADOW` release of a command that held a heavy slot for more than 2 minutes doing suite work, without a named fix.
 
 ## Phase 2: repo entry points take the lock
 
@@ -43,8 +44,8 @@ Exit: no shadow `SKIP` of a command that held a heavy slot for more than 2 minut
 
 ## Phase 3: enforce
 
-- [ ] Enforce `listed_verdict` in place of `decide`
-- [ ] Delete `decide`'s opaque-script, dynamic-command and unknown-command fallbacks, and the shadow log
+- [ ] Close suite-pattern gaps first, since an unlisted suite will run unqueued: `npm|pnpm|yarn test` without `run`, `vitest --run`, `cargo test`, and runner names that match paths or packages (`playwright-report`, `@playwright/test`)
+- [ ] Make `opaque` always use the opt-in rule and delete `opt_in` and the `SHADOW` line
 - [ ] Rewrite bats tests that pin "unrecognized means queue"
 - [ ] Update the threat-model header in `bin/ci-queue-hook`
 

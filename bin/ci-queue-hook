@@ -10,6 +10,8 @@
 # Modes:
 #   dry-run (default) — decide, log to $CI_QUEUE_HOOK_LOG, change nothing
 #   enforce           — CI_QUEUE_HOOK_ENFORCE=1, rewrite the command
+# In both, a queued command the opt-in shadow (docs/ci-lock-opt-in.md) would
+# treat differently gets a SHADOW line after its decision.
 #
 # Always exits 0. A hook on every Bash call must never be the reason one fails.
 #
@@ -551,6 +553,19 @@ all_read_only() {
   done < <(split_segments "$1")
 }
 
+# What the classifier cannot see inside (an opaque script, a dynamic command,
+# an awk program file) queues heavy. As the opt-in shadow (opt_in=1, see
+# docs/ci-lock-opt-in.md), it queues only when its text names a suite or check.
+opaque() {
+  if ! ((${opt_in:-0})) || names_suite "$1"; then
+    echo "QUEUE long-check"
+  elif names_check "$1"; then
+    echo "QUEUE check-only"
+  else
+    echo "SKIP not-heavy"
+  fi
+}
+
 # A shell's quoted script is one argument; later tokens supply $0, $1, etc.
 shell_verdict() {
   # A syntax check of script files (bash -n FILE...) runs nothing. Only that
@@ -591,7 +606,7 @@ shell_verdict() {
       echo "SKIP not-heavy"
       return 0
     fi
-    echo "QUEUE long-check"
+    opaque "$1"
     return 0
   fi
   local quote="${BASH_REMATCH[6]}" tail="${BASH_REMATCH[7]}"
@@ -607,19 +622,19 @@ shell_verdict() {
       # shellcheck disable=SC2016 # detect literal shell substitutions
       if [[ "$suffix" == *'$('* || "$suffix" == *'`'* || "$suffix" == *'<('* || "$suffix" == *'>('* ]] ||
         { [[ "$suffix" == *'<'* ]] && ! all_read_only "$script"; }; then
-        echo "QUEUE long-check"
+        opaque "$1"
         return 0
       fi
       # Adjacent quoted/escaped fragments continue the same shell word.
       # We cannot classify a partial script as read-only.
       if [[ -n "${tail:i+1:1}" && ! "${tail:i+1:1}" =~ [[:space:]] ]]; then
-        echo "QUEUE long-check"
+        opaque "$1"
         return 0
       fi
       # Dynamic commands may consume positional parameters implicitly, e.g.
       # `for cmd; do $cmd; done`. Do not evaluate expansions to classify them.
       if [[ "$script" == *'$'* || "$script" == *'`'* ]] && ! all_read_only "$script" data-only; then
-        echo "QUEUE long-check"
+        opaque "$1"
       else
         decide "$script"
       fi
@@ -682,7 +697,7 @@ decide() {
     body="${BASH_REMATCH[3]}"
     while IFS= read -r -d '' body_segment; do
       if dynamic_command "$body_segment"; then
-        echo 'QUEUE long-check'; return
+        opaque "$cmd"; return
       fi
     done < <(split_segments "$body")
     local body_verdict
@@ -694,7 +709,7 @@ decide() {
       while [[ "$condition" =~ $substitution ]]; do
         local expansion="${BASH_REMATCH[0]}" inner="${BASH_REMATCH[1]}"
         if [[ "$inner" == *'$'* ]] && ! all_read_only "$inner"; then
-          echo 'QUEUE long-check'; return
+          opaque "$cmd"; return
         fi
         verdict="$(decide "$inner")"
         [[ "$verdict" == 'QUEUE long-check' ]] && { echo "$verdict"; return; }
@@ -705,7 +720,7 @@ decide() {
       condition="${condition#!}"
       while IFS= read -r -d '' body_segment; do
         if dynamic_command "$body_segment"; then
-          echo 'QUEUE long-check'; return
+          opaque "$cmd"; return
         fi
       done < <(split_segments "$condition")
       verdict="$(decide "$condition")"
@@ -779,7 +794,8 @@ decide() {
     scan="$(quoted_data_blanked "$seg")"
     if names_suite "$scan" ||
       # An awk program file is opaque, like a shell script: it may run anything.
-      [[ "$scan" =~ (^|[^[:alnum:]_])[gmn]?awk[[:space:]]([^\;\&\|]*[[:space:]])?-f ]]; then
+      { [[ "$scan" =~ (^|[^[:alnum:]_])[gmn]?awk[[:space:]]([^\;\&\|]*[[:space:]])?-f ]] &&
+        [[ "$(opaque "$scan")" == 'QUEUE long-check' ]]; }; then
       echo "QUEUE long-check"
       return
     fi
@@ -800,7 +816,7 @@ decide() {
   fi
   ((any_interactive)) && { echo "SKIP watch-or-server"; return; }
   if ((any_install)); then
-    if ((any_other)); then echo "QUEUE long-check"; else echo "SKIP not-a-check"; fi
+    if ((any_other)); then opaque "$cmd"; else echo "SKIP not-a-check"; fi
     return
   fi
   ((any_queued)) && { echo "SKIP already-queued"; return; }
@@ -808,61 +824,6 @@ decide() {
   ((any_name)) && { echo "SKIP name-filtered"; return; }
   ((any_ro)) && { echo "SKIP read-only-tool"; return; }
   echo "SKIP not-heavy"
-}
-
-# Shadow classifier for the opt-in plan in docs/ci-lock-opt-in.md. It queues
-# only commands that name a known suite or check and lets everything else run,
-# the reverse of decide's "unrecognized means queue". It enforces nothing: when
-# the two disagree on whether or where to queue, the pair goes to the shadow
-# log so the switch can be judged on real traffic first.
-listed_verdict() {
-  local cmd="$1" seg scan word inline take suite=0 check=0 queued=0
-  if all_read_only "$cmd"; then echo "SKIP read-only-tool"; return; fi
-  if names_server "$cmd"; then echo "SKIP watch-or-server"; return; fi
-  while IFS= read -r -d '' seg; do
-    [[ "$seg" =~ [^[:space:]] ]] || continue
-    read_only_seg "$seg" && continue
-    if runs_queue "$seg"; then
-      queued=1
-      continue
-    fi
-    # An inline script is one segment here; judge its commands one by one so
-    # a scoped test inside it cannot exempt a full suite beside it.
-    if [[ "$seg" =~ ^[[:space:]]*(/[^[:space:]]*/)?(bash|sh|zsh)[[:space:]] ]]; then
-      inline="" take=0
-      while IFS= read -r -d '' word; do
-        if ((take)); then inline="$word"; break; fi
-        [[ "$word" =~ ^-[a-zA-Z]*c[a-zA-Z]*$ ]] && take=1
-      done < <(shell_words "$seg")
-      if [[ -n "$inline" ]]; then
-        case "$(listed_verdict "$inline")" in
-          'QUEUE long-check') suite=1 ;;
-          'QUEUE check-only') check=1 ;;
-          'SKIP already-queued') queued=1 ;;
-        esac
-        continue
-      fi
-    fi
-    [[ "$seg" =~ (-k[[:space:]]|-t[[:space:]]|--testNamePattern|--grep) ]] && continue
-    file_scoped "$seg" && continue
-    scan="$(quoted_data_blanked "$seg")"
-    if names_suite "$scan"; then
-      suite=1
-    elif names_check "$scan"; then
-      check=1
-    elif pushes "$scan"; then
-      queued=1
-    fi
-  done < <(split_segments "$cmd")
-  if ((suite)); then
-    echo "QUEUE long-check"
-  elif ((check)); then
-    if ((queued)); then echo "QUEUE long-check"; else echo "QUEUE check-only"; fi
-  elif ((queued)); then
-    echo "SKIP already-queued"
-  else
-    echo "SKIP not-listed"
-  fi
 }
 
 if [[ "$cmd" == *"<<"* ]]; then
@@ -875,15 +836,28 @@ verdict="$(decide "$stripped")"
 action="${verdict%% *}"
 reason="${verdict#* }"
 
-# Flatten tabs and newlines so one decision is always one four-field line.
+# The opt-in shadow can only release what decide queues, so it runs only then,
+# and is logged only when it would queue differently.
+shadow=""
+if [[ "$action" == QUEUE ]]; then
+  shadow="$(opt_in=1 decide "$stripped")"
+  [[ "$shadow" != "$verdict" ]] || shadow=""
+fi
+
+# Flatten tabs and line breaks so one decision is always one four-field line.
 log_cmd="${cmd:0:200}"
 log_cmd="${log_cmd//$'\t'/ }"
 log_cmd="${log_cmd//$'\n'/ }"
+log_cmd="${log_cmd//$'\r'/ }"
 # Append and rotate under the same mutex, keeping concurrent writers out of
 # the snapshot/rewrite window. Without flock, append only; never rotate a log
-# that another hook may be writing. Logging remains best-effort.
+# that another hook may be writing. Logging remains best-effort. A shadow
+# disagreement follows its decision as a SHADOW line.
 write_log() {
-  printf '%s\t%s\t%s\t%s\n' "$(date '+%Y-%m-%dT%H:%M:%S')" "$action" "$reason" "$log_cmd" >>"$LOG"
+  local ts
+  ts="$(date '+%Y-%m-%dT%H:%M:%S')"
+  printf '%s\t%s\t%s\t%s\n' "$ts" "$action" "$reason" "$log_cmd" >>"$LOG"
+  [[ -z "$shadow" ]] || printf '%s\tSHADOW\t%s\t%s\n' "$ts" "$shadow" "$log_cmd" >>"$LOG"
 }
 if ((stream_log)); then
   write_log || true
@@ -919,14 +893,6 @@ elif command -v flock >/dev/null 2>&1 &&
   fi
 else
   write_log 2>/dev/null || true
-fi
-
-# Shadow comparison: log where the opt-in classifier would queue differently.
-# Skipped for stream logs, which have no directory to hold a second file.
-listed="$(listed_verdict "$stripped")"
-if ((!stream_log)) && [[ "$listed" != "$verdict" && ( "$action" == QUEUE || "$listed" == QUEUE* ) ]]; then
-  printf '%s\t%s\t%s\t%s\n' "$(date '+%Y-%m-%dT%H:%M:%S')" "$verdict" "$listed" "$log_cmd" \
-    >>"$(dirname "$LOG")/queue-hook-shadow.log" 2>/dev/null || true
 fi
 
 # Dry-run: observe only.
