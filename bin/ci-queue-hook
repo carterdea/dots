@@ -584,6 +584,13 @@ shell_verdict() {
       echo "QUEUE check-only"
       return 0
     fi
+    local idle_script=$'^[[:space:]]*(/[^[:space:]]*/)?(bash|sh|zsh)[[:space:]]+"?([^-[:space:]"][^[:space:]]*/)?([^[:space:]/"]*[-_])?(wait|watch|monitor|poll|serve|server|metro)([-_.][^[:space:]/"]*)?\\.(sh|zsh|bash)"?([[:space:]\\)]|$)'
+    # shellcheck disable=SC2016
+    if [[ "$1" =~ $idle_script &&
+      "$1" != *'$('* && "$1" != *'`'* && "$1" != *'<('* && "$1" != *'>('* ]]; then
+      echo "SKIP not-heavy"
+      return 0
+    fi
     echo "QUEUE long-check"
     return 0
   fi
