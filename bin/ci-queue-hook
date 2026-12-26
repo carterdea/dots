@@ -632,18 +632,42 @@ shell_verdict() {
   return 1
 }
 
+# A watch or server never exits on its own. Holding the machine-wide lock, it
+# would block every project until timeout.
+names_server() {
+  [[ "$1" =~ (--watch|[[:space:]]-w([[:space:]]|$)|--ui|interactive) ]] ||
+    [[ "$1" =~ (run[[:space:]]+(dev|start|serve)|dev:|expo[[:space:]]+start|vite([[:space:]]|$)|next[[:space:]]+dev) ]]
+}
+
+# Full suites, e2e, aggregates, builds: the heavy lane.
+names_suite() {
+  [[ "$1" =~ (run[[:space:]]+test|bun[[:space:]]+test|vitest[[:space:]]+run|(^|[[:space:]]|\$\()jest([[:space:]]|$)|\$\(jest\)) ]] ||
+    [[ "$1" =~ run[[:space:]]+--filter[[:space:]]+[^[:space:]]+[[:space:]]+test([[:space:]]|$) ]] ||
+    [[ "$1" =~ ((^|[[:space:]]|\$\()pytest([[:space:]]|$)|\$\(pytest\)|(^|[[:space:]]|\$\()rspec([[:space:]]|$)|\$\(rspec\)|go[[:space:]]+test) ]] ||
+    [[ "$1" =~ (playwright|cypress|detox) ]] ||
+    [[ "$1" =~ xcodebuild[[:space:]](.*[[:space:]])?(build|test|build-for-testing|test-without-building|archive)([[:space:]]|$) ]] ||
+    { [[ "$1" =~ (^|[[:space:]])swift[[:space:]]+(build|test)([[:space:]]|$) ]] && [[ ! "$1" =~ [[:space:]]--filter[[:space:]=] ]]; } ||
+    [[ "$1" =~ (^|[[:space:]/])(rails|rake)[[:space:]]+test(:[a-z]+)?([[:space:]]|$) ]] ||
+    [[ "$1" =~ (verify[:-](quick|full|silent)|run[[:space:]]+check([[:space:]]|$)|run[[:space:]]+build) ]] ||
+    [[ "$1" =~ scripts/(verify|test)[^[:space:]]*\.sh ]]
+}
+
+# Typecheck and lint only: CPU-bound, no ports, DBs, or fixtures. They get
+# their own lane so a 30s tsc never waits behind a Playwright run.
+names_check() {
+  [[ "$1" =~ (run[[:space:]]+typecheck|tsc[[:space:]]+--noEmit|swiftc[[:space:]]+-typecheck|basedpyright|run[[:space:]]+lint(:[^[:space:]\"\']*)?([[:space:]\"\']|$)) ]] ||
+    [[ "$1" =~ (shopify[[:space:]]+theme[[:space:]]+check|run[[:space:]]+check:theme([[:space:]]|$)) ]] ||
+    [[ "$1" =~ (biome[[:space:]]+check|(^|[[:space:]])eslint|ruff[[:space:]]+check)([[:space:]]+-[^[:space:]]+)*[[:space:]]+\.([[:space:]]|$) ]]
+}
+
 decide() {
   local cmd="$1"
 
   # Interpret loop syntax only after ruling out quoted read-only arguments.
   if all_read_only "$cmd"; then echo "SKIP read-only-tool"; return; fi
 
-  # 1. Never queue anything that does not exit on its own. A watch or server
-  #    holding the machine-wide lock would block every project until timeout.
-  if [[ "$cmd" =~ (--watch|[[:space:]]-w([[:space:]]|$)|--ui|interactive) ]] ||
-    [[ "$cmd" =~ (run[[:space:]]+(dev|start|serve)|dev:|expo[[:space:]]+start|vite([[:space:]]|$)|next[[:space:]]+dev) ]]; then
-    echo "SKIP watch-or-server"; return
-  fi
+  # 1. Never queue anything that does not exit on its own.
+  if names_server "$cmd"; then echo "SKIP watch-or-server"; return; fi
 
   # 1b. A loop that polls until something else finishes spends its life in
   #     sleep. Queued, it would hold the exclusive lock doing nothing. Only
@@ -753,26 +777,13 @@ decide() {
     fi
     local scan
     scan="$(quoted_data_blanked "$seg")"
-    # Long: full suites, e2e, aggregates, builds — the heavy lane.
-    if [[ "$scan" =~ (run[[:space:]]+test|bun[[:space:]]+test|vitest[[:space:]]+run|(^|[[:space:]]|\$\()jest([[:space:]]|$)|\$\(jest\)) ]] ||
-      [[ "$scan" =~ run[[:space:]]+--filter[[:space:]]+[^[:space:]]+[[:space:]]+test([[:space:]]|$) ]] ||
-      [[ "$scan" =~ ((^|[[:space:]]|\$\()pytest([[:space:]]|$)|\$\(pytest\)|(^|[[:space:]]|\$\()rspec([[:space:]]|$)|\$\(rspec\)|go[[:space:]]+test) ]] ||
-      [[ "$scan" =~ (playwright|cypress|detox) ]] ||
-      [[ "$scan" =~ xcodebuild[[:space:]](.*[[:space:]])?(build|test|build-for-testing|test-without-building|archive)([[:space:]]|$) ]] ||
-      { [[ "$scan" =~ (^|[[:space:]])swift[[:space:]]+(build|test)([[:space:]]|$) ]] && [[ ! "$scan" =~ [[:space:]]--filter[[:space:]=] ]]; } ||
-      [[ "$scan" =~ (^|[[:space:]/])(rails|rake)[[:space:]]+test(:[a-z]+)?([[:space:]]|$) ]] ||
-      [[ "$scan" =~ (verify[:-](quick|full|silent)|run[[:space:]]+check([[:space:]]|$)|run[[:space:]]+build) ]] ||
-      [[ "$scan" =~ scripts/(verify|test)[^[:space:]]*\.sh ]] ||
+    if names_suite "$scan" ||
       # An awk program file is opaque, like a shell script: it may run anything.
       [[ "$scan" =~ (^|[^[:alnum:]_])[gmn]?awk[[:space:]]([^\;\&\|]*[[:space:]])?-f ]]; then
       echo "QUEUE long-check"
       return
     fi
-    # Typecheck and lint only: CPU-bound, no ports, DBs, or fixtures — they
-    # get their own lane so a 30s tsc never waits behind a Playwright run.
-    if [[ "$scan" =~ (run[[:space:]]+typecheck|tsc[[:space:]]+--noEmit|swiftc[[:space:]]+-typecheck|basedpyright|run[[:space:]]+lint(:[^[:space:]\"\']*)?([[:space:]\"\']|$)) ]] ||
-      [[ "$scan" =~ (shopify[[:space:]]+theme[[:space:]]+check|run[[:space:]]+check:theme([[:space:]]|$)) ]] ||
-      [[ "$scan" =~ (biome[[:space:]]+check|(^|[[:space:]])eslint|ruff[[:space:]]+check)([[:space:]]+-[^[:space:]]+)*[[:space:]]+\.([[:space:]]|$) ]]; then
+    if names_check "$scan"; then
       checkonly=1
       continue
     fi
@@ -807,10 +818,7 @@ decide() {
 listed_verdict() {
   local cmd="$1" seg scan word inline take suite=0 check=0 queued=0
   if all_read_only "$cmd"; then echo "SKIP read-only-tool"; return; fi
-  if [[ "$cmd" =~ (--watch|[[:space:]]-w([[:space:]]|$)|--ui|interactive) ]] ||
-    [[ "$cmd" =~ (run[[:space:]]+(dev|start|serve)|dev:|expo[[:space:]]+start|vite([[:space:]]|$)|next[[:space:]]+dev) ]]; then
-    echo "SKIP watch-or-server"; return
-  fi
+  if names_server "$cmd"; then echo "SKIP watch-or-server"; return; fi
   while IFS= read -r -d '' seg; do
     [[ "$seg" =~ [^[:space:]] ]] || continue
     read_only_seg "$seg" && continue
@@ -838,19 +846,9 @@ listed_verdict() {
     [[ "$seg" =~ (-k[[:space:]]|-t[[:space:]]|--testNamePattern|--grep) ]] && continue
     file_scoped "$seg" && continue
     scan="$(quoted_data_blanked "$seg")"
-    if [[ "$scan" =~ (run[[:space:]]+test|bun[[:space:]]+test|vitest[[:space:]]+run|(^|[[:space:]]|\$\()jest([[:space:]]|$)|\$\(jest\)) ]] ||
-      [[ "$scan" =~ run[[:space:]]+--filter[[:space:]]+[^[:space:]]+[[:space:]]+test([[:space:]]|$) ]] ||
-      [[ "$scan" =~ ((^|[[:space:]]|\$\()pytest([[:space:]]|$)|\$\(pytest\)|(^|[[:space:]]|\$\()rspec([[:space:]]|$)|\$\(rspec\)|go[[:space:]]+test) ]] ||
-      [[ "$scan" =~ (playwright|cypress|detox) ]] ||
-      [[ "$scan" =~ xcodebuild[[:space:]](.*[[:space:]])?(build|test|build-for-testing|test-without-building|archive)([[:space:]]|$) ]] ||
-      { [[ "$scan" =~ (^|[[:space:]])swift[[:space:]]+(build|test)([[:space:]]|$) ]] && [[ ! "$scan" =~ [[:space:]]--filter[[:space:]=] ]]; } ||
-      [[ "$scan" =~ (^|[[:space:]/])(rails|rake)[[:space:]]+test(:[a-z]+)?([[:space:]]|$) ]] ||
-      [[ "$scan" =~ (verify[:-](quick|full|silent)|run[[:space:]]+check([[:space:]]|$)|run[[:space:]]+build) ]] ||
-      [[ "$scan" =~ scripts/(verify|test)[^[:space:]]*\.sh ]]; then
+    if names_suite "$scan"; then
       suite=1
-    elif [[ "$scan" =~ (run[[:space:]]+typecheck|tsc[[:space:]]+--noEmit|swiftc[[:space:]]+-typecheck|basedpyright|run[[:space:]]+lint(:[^[:space:]\"\']*)?([[:space:]\"\']|$)) ]] ||
-      [[ "$scan" =~ (shopify[[:space:]]+theme[[:space:]]+check|run[[:space:]]+check:theme([[:space:]]|$)) ]] ||
-      [[ "$scan" =~ (biome[[:space:]]+check|(^|[[:space:]])eslint|ruff[[:space:]]+check)([[:space:]]+-[^[:space:]]+)*[[:space:]]+\.([[:space:]]|$) ]]; then
+    elif names_check "$scan"; then
       check=1
     elif pushes "$scan"; then
       queued=1
