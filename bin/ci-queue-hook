@@ -557,9 +557,11 @@ all_read_only() {
 # an awk program file) queues heavy. As the opt-in shadow (opt_in=1, see
 # docs/ci-lock-opt-in.md), it queues only when its text names a suite or check.
 opaque() {
-  if ! ((${opt_in:-0})) || names_suite "$1"; then
+  # Quotes and shell punctuation end a word, as whitespace does.
+  local words="${1//[\'\"\`();&|]/ }"
+  if ! ((${opt_in:-0})) || names_suite "$words"; then
     echo "QUEUE long-check"
-  elif names_check "$1"; then
+  elif names_check "$words"; then
     echo "QUEUE check-only"
   else
     echo "SKIP not-heavy"

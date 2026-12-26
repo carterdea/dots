@@ -1037,6 +1037,10 @@ listed() {
     [ "$(listed "bash -c 'echo ok' \"\$(bun test)\"")" = "QUEUE long-check" ]
     [ "$(listed 'bash scripts/verify.sh')" = "QUEUE long-check" ]
     [ "$(listed 'while true; do bun run test; sleep 5; done')" = "QUEUE long-check" ]
+    [ "$(listed "bash -c 'cd \"\$repo\"; pytest'")" = "QUEUE long-check" ]
+    [ "$(listed "bash -c 'cd \"\$repo\"; jest'")" = "QUEUE long-check" ]
+    [ "$(listed "bash -c 'cd \"\$repo\" && swift test'")" = "QUEUE long-check" ]
+    [ "$(listed "bash -c 'cd \"\$repo\" && tsc --noEmit'")" = "QUEUE check-only" ]
 }
 
 @test "shadow moves a check beside opaque work to the check lane" {
