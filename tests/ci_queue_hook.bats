@@ -958,6 +958,22 @@ EOF
     [ "$(classify 'bash scripts/typecheck/all.sh')" = "QUEUE long-check" ]
 }
 
+@test "scripts named for waiting, watching or serving are not queued" {
+    [ "$(classify 'bash /tmp/wait_run.sh 9b99e7b4')" = "SKIP not-heavy" ]
+    [ "$(classify 'bash /tmp/pr184-watch.sh')" = "SKIP not-heavy" ]
+    [ "$(classify 'zsh monitor.zsh | tee monitor.log')" = "SKIP not-heavy" ]
+    [ "$(classify 'umask 077; zsh "$N/serve.zsh"')" = "SKIP not-heavy" ]
+    [ "$(classify 'zsh /tmp/rawna-dogfood/metro-242.sh')" = "SKIP not-heavy" ]
+}
+
+@test "a waiting script does not excuse what runs beside it" {
+    [ "$(classify 'bash wait_run.sh && bun test')" = "QUEUE long-check" ]
+    [ "$(classify 'bash wait_run.sh "$(bun test)"')" = "QUEUE long-check" ]
+    [ "$(classify 'bash scripts/watch/all.sh')" = "QUEUE long-check" ]
+    [ "$(classify 'bash scripts/observer.sh')" = "QUEUE long-check" ]
+    [ "$(classify 'bash -x wait_run.sh')" = "QUEUE long-check" ]
+}
+
 @test "syntax checks of a script under a variable directory are not queued" {
     [ "$(classify 'bash -n $QA/job.sh')" = "SKIP not-heavy" ]
     [ "$(classify 'bash -n "$QA/job.sh"')" = "SKIP not-heavy" ]
