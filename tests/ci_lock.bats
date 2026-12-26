@@ -646,3 +646,18 @@ linux_memory() {
     run env CI_LOCK_LOG="$LOG" CI_LOCK_FILE="$LOCK" CI_LOCK_SLOTS=99999999999999999999 "$CI_LOCK" true
     [ "$status" -eq 64 ]
 }
+
+@test "the shared check lane runs two different repositories concurrently" {
+    local state="$BATS_TEST_TMPDIR/state"
+    make_repo "$BATS_TEST_TMPDIR/a-repo"
+    make_repo "$BATS_TEST_TMPDIR/b-repo"
+    (cd "$BATS_TEST_TMPDIR/a-repo" && exec env XDG_STATE_HOME="$state" CI_LOCK_LANE=check CI_LOCK_LOG=/dev/null \
+        "$CI_LOCK" sh -c "touch '$BATS_TEST_TMPDIR/a-held'; sleep 10") &
+    local holder=$!
+    await "$BATS_TEST_TMPDIR/a-held"
+    cd "$BATS_TEST_TMPDIR/b-repo"
+    run env XDG_STATE_HOME="$state" CI_LOCK_LANE=check CI_LOCK_LOG="$LOG" CI_LOCK_TIMEOUT=2 "$CI_LOCK" true
+    kill "$holder" 2>/dev/null || true
+    wait "$holder" 2>/dev/null || true
+    [ "$status" -eq 0 ]
+}

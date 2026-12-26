@@ -291,10 +291,14 @@ read_only_seg() {
     ps|pgrep|lsof|stat|du|df|uptime|which|sleep) return 0 ;;
     git)
       case "${tok[i + 1]:-}" in
-        log|diff|show|status|branch|remote|ls-remote|ls-files|rev-parse|blame|describe)
+        log|diff|show|status|branch|remote|ls-remote|ls-files|rev-parse|blame|describe|grep)
           ! git_runs_program "${tok[@]:i+2}" ;;
         *) return 1 ;;
       esac ;;
+    psql)
+      [[ "$seg" != *'\!'* ]] &&
+      [[ ! "$seg" =~ [[:space:]](-f|--file)([[:space:]=]|$) ]] &&
+      [[ "$seg" =~ [[:space:]]-[a-zA-Z]*c[[:space:]] ]] ;;
     *) return 1 ;;
   esac
 }
@@ -584,6 +588,27 @@ shell_verdict() {
       echo "QUEUE check-only"
       return 0
     fi
+    # shellcheck disable=SC2016
+    if ((SHELL_FILE_DEPTH < 2)) &&
+      [[ "$1" != *'$'* && "$1" != *'`'* && "$1" != *'<('* && "$1" != *'>('* ]] &&
+      [[ "$1" =~ ^[[:space:]]*(/[^[:space:]]*/)?(bash|sh|zsh)[[:space:]]+([^-[:space:]\"\'\(\)\<\>;&|][^[:space:]\"\'\(\)\<\>;&|]*)([[:space:]]|$) ]]; then
+      local script_path="${BASH_REMATCH[3]}"
+      if [[ -f "$script_path" && -r "$script_path" && ! -L "$script_path" ]]; then
+        local script_size
+        script_size="$(stat -f%z "$script_path" 2>/dev/null || stat -c%s "$script_path" 2>/dev/null || echo 999999)"
+        if [[ "$script_size" =~ ^[0-9]+$ ]] && ((script_size <= 65536)); then
+          local script_body
+          script_body="$(cat "$script_path" 2>/dev/null || true)"
+          if [[ -n "$script_body" ]]; then
+            [[ "$script_body" == *"<<"* ]] && script_body="$(strip_heredocs <<<"$script_body")"
+            SHELL_FILE_DEPTH=$((SHELL_FILE_DEPTH + 1))
+            decide "$script_body"
+            SHELL_FILE_DEPTH=$((SHELL_FILE_DEPTH - 1))
+            return 0
+          fi
+        fi
+      fi
+    fi
     echo "QUEUE long-check"
     return 0
   fi
@@ -705,6 +730,12 @@ decide() {
       any_ro=1
       continue
     fi
+    # shellcheck disable=SC2016
+    if [[ "$seg" =~ ^[[:space:]]*for[[:space:]]+[A-Za-z_][A-Za-z0-9_]*[[:space:]]+in[[:space:]] ]] &&
+      [[ "$seg" != *'$('* && "$seg" != *'`'* && "$seg" != *'<('* && "$seg" != *'>('* ]]; then
+      any_ro=1
+      continue
+    fi
     # Already queued: the segment runs ci-lock or lefthook itself. Merely
     # naming one (cat lefthook.yml) does not count.
     if runs_queue "$seg"; then
@@ -750,7 +781,7 @@ decide() {
     if [[ "$scan" =~ (run[[:space:]]+test|bun[[:space:]]+test|vitest[[:space:]]+run|(^|[[:space:]]|\$\()jest([[:space:]]|$)|\$\(jest\)) ]] ||
       [[ "$scan" =~ run[[:space:]]+--filter[[:space:]]+[^[:space:]]+[[:space:]]+test([[:space:]]|$) ]] ||
       [[ "$scan" =~ ((^|[[:space:]]|\$\()pytest([[:space:]]|$)|\$\(pytest\)|(^|[[:space:]]|\$\()rspec([[:space:]]|$)|\$\(rspec\)|go[[:space:]]+test) ]] ||
-      [[ "$scan" =~ (playwright|cypress|detox) ]] ||
+      [[ "$scan" =~ (^|[^[:alnum:]_.-])(playwright|cypress|detox)($|[^[:alnum:]_.-]) ]] ||
       [[ "$scan" =~ xcodebuild[[:space:]](.*[[:space:]])?(build|test|build-for-testing|test-without-building|archive)([[:space:]]|$) ]] ||
       { [[ "$scan" =~ (^|[[:space:]])swift[[:space:]]+(build|test)([[:space:]]|$) ]] && [[ ! "$scan" =~ [[:space:]]--filter[[:space:]=] ]]; } ||
       [[ "$scan" =~ (^|[[:space:]/])(rails|rake)[[:space:]]+test(:[a-z]+)?([[:space:]]|$) ]] ||
@@ -792,6 +823,7 @@ decide() {
   echo "SKIP not-heavy"
 }
 
+SHELL_FILE_DEPTH=0
 if [[ "$cmd" == *"<<"* ]]; then
   stripped="$(strip_heredocs <<<"$cmd")"
 else
