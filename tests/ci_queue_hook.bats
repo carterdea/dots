@@ -289,6 +289,14 @@ EOF
     [ "$(classify 'echo $(pwd)')" = "SKIP read-only-tool" ]
 }
 
+@test "a case pattern's parenthesis is not taken for a subshell" {
+    [ "$(classify $'case "$mode" in\n test) bun test ;;\n esac')" = "QUEUE long-check" ]
+}
+
+@test "a backgrounded subshell still lets the command after it be judged" {
+    [ "$(classify '(cd app && bash -i) & bun test')" = "QUEUE long-check" ]
+}
+
 # --- third review round ---
 
 @test "pytest --ignore path does not count as file scope" {
