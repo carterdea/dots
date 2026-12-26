@@ -1087,3 +1087,40 @@ listed() {
     [ "$(enforce 'bash /tmp/x.sh' | jq -r '.hookSpecificOutput.updatedInput.command')" = "$FAKE_HOME/.local/bin/ci-lock bash -c 'bash /tmp/x.sh'" ]
 }
 
+@test "git grep stays read-only unless it runs a pager program" {
+    [ "$(classify 'git grep -nE "playwright|jest" -- backend/src')" = "SKIP read-only-tool" ]
+    [ "$(classify 'git grep --open-files-in-pager="bun run test" TODO')" = "QUEUE long-check" ]
+    [ "$(classify 'git grep -O "bun run test" TODO')" = "QUEUE long-check" ]
+}
+
+@test "for-loop word lists containing tool names do not queue" {
+    [ "$(classify 'for b in blueprint.service playwright-node-runner; do echo "$b"; done')" = "SKIP read-only-tool" ]
+    [ "$(classify 'for t in skylos "jest" "pnpm"; do echo "$t"; done')" = "SKIP read-only-tool" ]
+    [ "$(classify 'for b in a b; do bun run test; done')" = "QUEUE long-check" ]
+}
+
+@test "playwright substring inside an identifier or filename does not queue" {
+    [ "$(classify 'ls playwright-node-runner.ts')" = "SKIP read-only-tool" ]
+    [ "$(classify 'mv playwright-report /tmp/out')" = "SKIP not-heavy" ]
+    [ "$(classify 'bunx playwright test')" = "QUEUE long-check" ]
+}
+
+@test "polling loops using psql -c stay out of the heavy lane" {
+    [ "$(classify 'U=postgresql://postgres@127.0.0.1:5435/rezio_dev; until [ "$(psql $U -Atc "select status from runs")" = "done" ]; do sleep 5; done')" = "SKIP wait-loop" ]
+    [ "$(classify 'psql -f scripts/reset.sql && bun run test')" = "QUEUE long-check" ]
+}
+
+@test "readable local scripts passed to bash are classified by their contents" {
+    local ro="$BATS_TEST_TMPDIR/ro.sh"
+    local heavy="$BATS_TEST_TMPDIR/heavy.sh"
+    local chk="$BATS_TEST_TMPDIR/chk.sh"
+    local dyn="$BATS_TEST_TMPDIR/dyn.sh"
+    printf '#!/usr/bin/env bash\nrg -n "foo" .\n' > "$ro"
+    printf '#!/usr/bin/env bash\nbun run test\n' > "$heavy"
+    printf '#!/usr/bin/env bash\nbun run typecheck\n' > "$chk"
+    printf '#!/usr/bin/env bash\nexec "$@"\n' > "$dyn"
+    [ "$(classify "bash $ro")" = "SKIP read-only-tool" ]
+    [ "$(classify "bash $heavy")" = "QUEUE long-check" ]
+    [ "$(classify "bash $chk")" = "QUEUE check-only" ]
+    [ "$(classify "bash $dyn bun test")" = "QUEUE long-check" ]
+}
