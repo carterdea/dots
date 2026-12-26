@@ -275,6 +275,20 @@ EOF
     [ "$(classify 'bun run typecheck && bun run integration')" = "QUEUE check-only" ]
 }
 
+@test "a typecheck in a subshell keeps the check lane" {
+    [ "$(classify '(cd packages/api && bunx tsc --noEmit -p . 2>&1 | tail -5); (cd apps/web && bunx tsc --noEmit 2>&1 | cut -c1-300 | tail -10)')" = "QUEUE check-only" ]
+    [ "$(classify '(cd apps/web && git status) 2>&1')" = "SKIP read-only-tool" ]
+    [ "$(classify 'bun run typecheck 2>&1 | tr -d "\r" & bun run lint & wait')" = "QUEUE check-only" ]
+}
+
+@test "a subshell does not hide what runs inside it" {
+    [ "$(classify '(cd apps/web && bun test)')" = "QUEUE long-check" ]
+    [ "$(classify '(pytest)')" = "QUEUE long-check" ]
+    [ "$(classify '(cd db && make seed) && bun run typecheck && git push')" = "QUEUE long-check" ]
+    [ "$(classify '(( n++ )) && bun test')" = "QUEUE long-check" ]
+    [ "$(classify 'echo $(pwd)')" = "SKIP read-only-tool" ]
+}
+
 # --- third review round ---
 
 @test "pytest --ignore path does not count as file scope" {
