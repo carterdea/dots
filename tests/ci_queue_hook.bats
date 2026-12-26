@@ -1012,3 +1012,48 @@ EOF
 @test "the hyphenated run-silent helper is sourced like run_silent" {
     [ "$(classify "source scripts/run-silent.sh && run_silent 'Backend typecheck' 'bun run typecheck'")" = "QUEUE check-only" ]
 }
+
+# --- shadow opt-in classifier (docs/ci-lock-opt-in.md) ---
+
+# Prints the opt-in classifier's verdict: its logged disagreement, or the
+# hook's own verdict when the two agree.
+listed() {
+    local shadow="$BATS_TEST_TMPDIR/queue-hook-shadow.log" verdict
+    : > "$shadow"
+    verdict="$(classify "$1")"
+    if [ -s "$shadow" ]; then awk -F'\t' '{print $3}' "$shadow"; else echo "$verdict"; fi
+}
+
+@test "shadow lets opaque scripts and wait loops run" {
+    [ "$(classify 'bash /tmp/esl-rerun/guarded-run11.sh')" = "QUEUE long-check" ]
+    [ "$(listed 'bash /tmp/esl-rerun/guarded-run11.sh')" = "SKIP not-listed" ]
+    [ "$(listed 'sleep 8; bash /tmp/watch-research.sh | grep --line-buffered ended')" = "SKIP not-listed" ]
+}
+
+@test "shadow does not queue reads that name a suite" {
+    [ "$(listed 'cat scripts/test-ui.sh; ls scripts')" = "SKIP read-only-tool" ]
+    [ "$(listed "rg -n 'bun test|run test' docs")" = "SKIP read-only-tool" ]
+}
+
+@test "shadow still queues suites, wherever they are named" {
+    [ "$(listed 'bun test')" = "QUEUE long-check" ]
+    [ "$(listed 'bash -c "cd api && bun test"')" = "QUEUE long-check" ]
+    [ "$(listed 'while true; do bun run test; sleep 5; done')" = "QUEUE long-check" ]
+    [ "$(listed 'cd apps/web && bunx vitest run 2>&1 | tail -20')" = "QUEUE long-check" ]
+}
+
+@test "shadow keeps checks on the check lane and file-scoped tests out" {
+    [ "$(listed 'bun run typecheck && ./unknown-tool')" = "QUEUE check-only" ]
+    [ "$(listed 'bun run typecheck && git push')" = "QUEUE long-check" ]
+    [ "$(listed 'bun test src/foo.test.ts')" = "SKIP file-scoped" ]
+    [ "$(listed 'bun test --watch')" = "SKIP watch-or-server" ]
+}
+
+@test "shadow logs only disagreements about queueing" {
+    classify 'bun test' >/dev/null
+    [ ! -s "$BATS_TEST_TMPDIR/queue-hook-shadow.log" ]
+    classify 'ls -la' >/dev/null
+    [ ! -s "$BATS_TEST_TMPDIR/queue-hook-shadow.log" ]
+    classify 'bash /tmp/x.sh' >/dev/null
+    [ "$(awk -F'\t' '{print $2"|"$3"|"$4}' "$BATS_TEST_TMPDIR/queue-hook-shadow.log")" = "QUEUE long-check|SKIP not-listed|bash /tmp/x.sh" ]
+}

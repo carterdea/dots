@@ -799,6 +799,57 @@ decide() {
   echo "SKIP not-heavy"
 }
 
+# Shadow classifier for the opt-in plan in docs/ci-lock-opt-in.md. It queues
+# only commands that name a known suite or check and lets everything else run,
+# the reverse of decide's "unrecognized means queue". It enforces nothing: when
+# the two disagree on whether or where to queue, the pair goes to the shadow
+# log so the switch can be judged on real traffic first.
+listed_verdict() {
+  local cmd="$1" seg scan suite=0 check=0 queued=0
+  if all_read_only "$cmd"; then echo "SKIP read-only-tool"; return; fi
+  if [[ "$cmd" =~ (--watch|[[:space:]]-w([[:space:]]|$)|--ui|interactive) ]] ||
+    [[ "$cmd" =~ (run[[:space:]]+(dev|start|serve)|dev:|expo[[:space:]]+start|vite([[:space:]]|$)|next[[:space:]]+dev) ]]; then
+    echo "SKIP watch-or-server"; return
+  fi
+  while IFS= read -r -d '' seg; do
+    [[ "$seg" =~ [^[:space:]] ]] || continue
+    read_only_seg "$seg" && continue
+    if runs_queue "$seg"; then
+      queued=1
+      continue
+    fi
+    [[ "$seg" =~ (-k[[:space:]]|-t[[:space:]]|--testNamePattern|--grep) ]] && continue
+    file_scoped "$seg" && continue
+    scan="$(quoted_data_blanked "$seg")"
+    if [[ "$scan" =~ (run[[:space:]]+test|bun[[:space:]]+test|vitest[[:space:]]+run|(^|[[:space:]]|\$\()jest([[:space:]]|$)|\$\(jest\)) ]] ||
+      [[ "$scan" =~ run[[:space:]]+--filter[[:space:]]+[^[:space:]]+[[:space:]]+test([[:space:]]|$) ]] ||
+      [[ "$scan" =~ ((^|[[:space:]]|\$\()pytest([[:space:]]|$)|\$\(pytest\)|(^|[[:space:]]|\$\()rspec([[:space:]]|$)|\$\(rspec\)|go[[:space:]]+test) ]] ||
+      [[ "$scan" =~ (playwright|cypress|detox) ]] ||
+      [[ "$scan" =~ xcodebuild[[:space:]](.*[[:space:]])?(build|test|build-for-testing|test-without-building|archive)([[:space:]]|$) ]] ||
+      { [[ "$scan" =~ (^|[[:space:]])swift[[:space:]]+(build|test)([[:space:]]|$) ]] && [[ ! "$scan" =~ [[:space:]]--filter[[:space:]=] ]]; } ||
+      [[ "$scan" =~ (^|[[:space:]/])(rails|rake)[[:space:]]+test(:[a-z]+)?([[:space:]]|$) ]] ||
+      [[ "$scan" =~ (verify[:-](quick|full|silent)|run[[:space:]]+check([[:space:]]|$)|run[[:space:]]+build) ]] ||
+      [[ "$scan" =~ scripts/(verify|test)[^[:space:]]*\.sh ]]; then
+      suite=1
+    elif [[ "$scan" =~ (run[[:space:]]+typecheck|tsc[[:space:]]+--noEmit|swiftc[[:space:]]+-typecheck|basedpyright|run[[:space:]]+lint(:[^[:space:]\"\']*)?([[:space:]\"\']|$)) ]] ||
+      [[ "$scan" =~ (shopify[[:space:]]+theme[[:space:]]+check|run[[:space:]]+check:theme([[:space:]]|$)) ]] ||
+      [[ "$scan" =~ (biome[[:space:]]+check|(^|[[:space:]])eslint|ruff[[:space:]]+check)([[:space:]]+-[^[:space:]]+)*[[:space:]]+\.([[:space:]]|$) ]]; then
+      check=1
+    elif pushes "$scan"; then
+      queued=1
+    fi
+  done < <(split_segments "$cmd")
+  if ((suite)); then
+    echo "QUEUE long-check"
+  elif ((check)); then
+    if ((queued)); then echo "QUEUE long-check"; else echo "QUEUE check-only"; fi
+  elif ((queued)); then
+    echo "SKIP already-queued"
+  else
+    echo "SKIP not-listed"
+  fi
+}
+
 if [[ "$cmd" == *"<<"* ]]; then
   stripped="$(strip_heredocs <<<"$cmd")"
 else
@@ -853,6 +904,14 @@ elif command -v flock >/dev/null 2>&1 &&
   fi
 else
   write_log 2>/dev/null || true
+fi
+
+# Shadow comparison: log where the opt-in classifier would queue differently.
+# Skipped for stream logs, which have no directory to hold a second file.
+listed="$(listed_verdict "$stripped")"
+if ((!stream_log)) && [[ "$listed" != "$verdict" && ( "$action" == QUEUE || "$listed" == QUEUE* ) ]]; then
+  printf '%s\t%s\t%s\t%s\n' "$(date '+%Y-%m-%dT%H:%M:%S')" "$verdict" "$listed" "$log_cmd" \
+    >>"$(dirname "$LOG")/queue-hook-shadow.log" 2>/dev/null || true
 fi
 
 # Dry-run: observe only.
