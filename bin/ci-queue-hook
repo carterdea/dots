@@ -805,7 +805,7 @@ decide() {
 # the two disagree on whether or where to queue, the pair goes to the shadow
 # log so the switch can be judged on real traffic first.
 listed_verdict() {
-  local cmd="$1" seg scan suite=0 check=0 queued=0
+  local cmd="$1" seg scan word inline take suite=0 check=0 queued=0
   if all_read_only "$cmd"; then echo "SKIP read-only-tool"; return; fi
   if [[ "$cmd" =~ (--watch|[[:space:]]-w([[:space:]]|$)|--ui|interactive) ]] ||
     [[ "$cmd" =~ (run[[:space:]]+(dev|start|serve)|dev:|expo[[:space:]]+start|vite([[:space:]]|$)|next[[:space:]]+dev) ]]; then
@@ -817,6 +817,23 @@ listed_verdict() {
     if runs_queue "$seg"; then
       queued=1
       continue
+    fi
+    # An inline script is one segment here; judge its commands one by one so
+    # a scoped test inside it cannot exempt a full suite beside it.
+    if [[ "$seg" =~ ^[[:space:]]*(/[^[:space:]]*/)?(bash|sh|zsh)[[:space:]] ]]; then
+      inline="" take=0
+      while IFS= read -r -d '' word; do
+        if ((take)); then inline="$word"; break; fi
+        [[ "$word" =~ ^-[a-zA-Z]*c[a-zA-Z]*$ ]] && take=1
+      done < <(shell_words "$seg")
+      if [[ -n "$inline" ]]; then
+        case "$(listed_verdict "$inline")" in
+          'QUEUE long-check') suite=1 ;;
+          'QUEUE check-only') check=1 ;;
+          'SKIP already-queued') queued=1 ;;
+        esac
+        continue
+      fi
     fi
     [[ "$seg" =~ (-k[[:space:]]|-t[[:space:]]|--testNamePattern|--grep) ]] && continue
     file_scoped "$seg" && continue

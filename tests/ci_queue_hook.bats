@@ -1042,6 +1042,13 @@ listed() {
     [ "$(listed 'cd apps/web && bunx vitest run 2>&1 | tail -20')" = "QUEUE long-check" ]
 }
 
+@test "shadow judges each command inside an inline shell script" {
+    [ "$(listed 'bash -c "bun test src/foo.test.ts && bun test"')" = "QUEUE long-check" ]
+    [ "$(listed 'bash -c "bun test -t foo && bun test"')" = "QUEUE long-check" ]
+    [ "$(listed 'bash -lc "cd api && bun run typecheck && ./tool"')" = "QUEUE check-only" ]
+    [[ "$(listed 'bash -c "bun test src/foo.test.ts"')" == SKIP* ]]
+}
+
 @test "shadow keeps checks on the check lane and file-scoped tests out" {
     [ "$(listed 'bun run typecheck && ./unknown-tool')" = "QUEUE check-only" ]
     [ "$(listed 'bun run typecheck && git push')" = "QUEUE long-check" ]
