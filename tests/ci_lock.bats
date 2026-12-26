@@ -334,12 +334,23 @@ teardown() {
     [ "$status" -eq 0 ]
 }
 
-@test "pytest -n auto gets half the cores" {
-    half=$(( $(getconf _NPROCESSORS_ONLN) / 2 ))
-    ((half > 0)) || half=1
+@test "pytest -n auto gets at most four workers and half the cores" {
+    expected=$(( $(getconf _NPROCESSORS_ONLN) / 2 ))
+    ((expected > 0)) || expected=1
+    ((expected > 4)) && expected=4
     run env -u PYTEST_XDIST_AUTO_NUM_WORKERS CI_LOCK_LOG="$LOG" CI_LOCK_FILE="$LOCK" \
         "$CI_LOCK" sh -c 'echo "$PYTEST_XDIST_AUTO_NUM_WORKERS"'
-    [ "$output" = "$half" ]
+    [ "$output" = "$expected" ]
+}
+
+@test "pytest -n auto caps at four workers on high-core machines" {
+    mkdir -p "$BATS_TEST_TMPDIR/highcore"
+    printf '#!/bin/sh\necho 24\n' >"$BATS_TEST_TMPDIR/highcore/getconf"
+    chmod +x "$BATS_TEST_TMPDIR/highcore/getconf"
+    run env -u PYTEST_XDIST_AUTO_NUM_WORKERS PATH="$BATS_TEST_TMPDIR/highcore:$PATH" \
+        CI_LOCK_LOG="$LOG" CI_LOCK_FILE="$LOCK" \
+        "$CI_LOCK" sh -c 'echo "$PYTEST_XDIST_AUTO_NUM_WORKERS"'
+    [ "$output" = "4" ]
 }
 
 @test "a caller's own worker count wins" {
