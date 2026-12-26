@@ -47,3 +47,9 @@ setup() {
 @test "agents/pi/APPEND_SYSTEM.md exists" {
     [ -f "$DOTFILES_DIR/agents/pi/APPEND_SYSTEM.md" ]
 }
+
+@test "shell/.zshenv and shell/.bashrc detect Linux Chrome paths" {
+    grep -q '/opt/google/chrome/chrome' "$DOTFILES_DIR/shell/.zshenv"
+    grep -q '/opt/google/chrome/chrome' "$DOTFILES_DIR/shell/.bashrc"
+    grep -q 'PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD' "$DOTFILES_DIR/shell/.bashrc"
+}
