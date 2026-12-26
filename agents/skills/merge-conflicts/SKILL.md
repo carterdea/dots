@@ -38,7 +38,7 @@ git rebase origin/<default-branch>
 - Continue: `git rebase --continue` — repeat until the rebase completes
 - If a conflict is genuinely ambiguous, stop and ask before resolving
 
-5. Run the narrow checks for what the rebase touched: the test files covering each resolved file, plus the project's quiet typecheck/lint. Discover them from the repo (package.json scripts, Makefile, etc.). Leave the full suite to the pre-push hook in step 6; running it here runs it twice. Fix only what the merge broke.
+5. Run only the test files covering each resolved file. Discover them from the repo (package.json scripts, Makefile, etc.). Lefthook owns typecheck, lint and the full suite, and runs them on push in step 6; running them here runs them twice. Only in a repo without lefthook, also run the project's quiet typecheck and lint once. Fix only what the merge broke.
 
 6. Force-push the rebased branch
 ```bash
