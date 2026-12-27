@@ -59,6 +59,7 @@ The goal is less CI spend: every push to a PR pays for a full CI run. Lefthook a
 - Never push to see whether CI passes; reproduce the failing check locally and narrowly instead
 - If the pre-push hook fails, fix it, then push once. Rerun a failing test file if you need to; leave a failing typecheck or lint to the hook
 - A check printing "waiting in queue" is queued, not hung; never kill it
+- To wait on a server, log line, DB row or CI run, use the Monitor tool where you have one, `gh pr checks --watch`, or an inline `until`/`while` loop around `grep`, `curl` or `gh` with a `sleep`. The queue hook can't see into a polling script or a loop that runs `psql`, so it queues them, and they hold the machine-wide heavy lock for the whole wait, in the background too
 - `git push --no-verify` is fine for docs-only changes, tiny follow-ups to a push that already passed, or when I say time is tight. Say when you used it. Never for code changes otherwise
 - When a project file says to run a suite before committing or pushing and the repo's lefthook already runs it, the hook satisfies that instruction
 
