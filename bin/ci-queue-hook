@@ -10,6 +10,8 @@
 # Modes:
 #   dry-run (default) — decide, log to $CI_QUEUE_HOOK_LOG, change nothing
 #   enforce           — CI_QUEUE_HOOK_ENFORCE=1, rewrite the command
+# In both, a queued command the opt-in shadow (docs/ci-lock-opt-in.md) would
+# treat differently gets a SHADOW line after its decision.
 #
 # Always exits 0. A hook on every Bash call must never be the reason one fails.
 #
@@ -551,6 +553,21 @@ all_read_only() {
   done < <(split_segments "$1")
 }
 
+# What the classifier cannot see inside (an opaque script, a dynamic command,
+# an awk program file) queues heavy. As the opt-in shadow (opt_in=1, see
+# docs/ci-lock-opt-in.md), it queues only when its text names a suite or check.
+opaque() {
+  # Quotes and shell punctuation end a word, as whitespace does.
+  local words="${1//[\'\"\`();&|]/ }"
+  if ! ((${opt_in:-0})) || names_suite "$words"; then
+    echo "QUEUE long-check"
+  elif names_check "$words"; then
+    echo "QUEUE check-only"
+  else
+    echo "SKIP not-heavy"
+  fi
+}
+
 # A shell's quoted script is one argument; later tokens supply $0, $1, etc.
 shell_verdict() {
   # A syntax check of script files (bash -n FILE...) runs nothing. Only that
@@ -591,7 +608,7 @@ shell_verdict() {
       echo "SKIP not-heavy"
       return 0
     fi
-    echo "QUEUE long-check"
+    opaque "$1"
     return 0
   fi
   local quote="${BASH_REMATCH[6]}" tail="${BASH_REMATCH[7]}"
@@ -607,19 +624,19 @@ shell_verdict() {
       # shellcheck disable=SC2016 # detect literal shell substitutions
       if [[ "$suffix" == *'$('* || "$suffix" == *'`'* || "$suffix" == *'<('* || "$suffix" == *'>('* ]] ||
         { [[ "$suffix" == *'<'* ]] && ! all_read_only "$script"; }; then
-        echo "QUEUE long-check"
+        opaque "$1"
         return 0
       fi
       # Adjacent quoted/escaped fragments continue the same shell word.
       # We cannot classify a partial script as read-only.
       if [[ -n "${tail:i+1:1}" && ! "${tail:i+1:1}" =~ [[:space:]] ]]; then
-        echo "QUEUE long-check"
+        opaque "$1"
         return 0
       fi
       # Dynamic commands may consume positional parameters implicitly, e.g.
       # `for cmd; do $cmd; done`. Do not evaluate expansions to classify them.
       if [[ "$script" == *'$'* || "$script" == *'`'* ]] && ! all_read_only "$script" data-only; then
-        echo "QUEUE long-check"
+        opaque "$1"
       else
         decide "$script"
       fi
@@ -632,18 +649,42 @@ shell_verdict() {
   return 1
 }
 
+# A watch or server never exits on its own. Holding the machine-wide lock, it
+# would block every project until timeout.
+names_server() {
+  [[ "$1" =~ (--watch|[[:space:]]-w([[:space:]]|$)|--ui|interactive) ]] ||
+    [[ "$1" =~ (run[[:space:]]+(dev|start|serve)|dev:|expo[[:space:]]+start|vite([[:space:]]|$)|next[[:space:]]+dev) ]]
+}
+
+# Full suites, e2e, aggregates, builds: the heavy lane.
+names_suite() {
+  [[ "$1" =~ (run[[:space:]]+test|bun[[:space:]]+test|vitest[[:space:]]+run|(^|[[:space:]]|\$\()jest([[:space:]]|$)|\$\(jest\)) ]] ||
+    [[ "$1" =~ run[[:space:]]+--filter[[:space:]]+[^[:space:]]+[[:space:]]+test([[:space:]]|$) ]] ||
+    [[ "$1" =~ ((^|[[:space:]]|\$\()pytest([[:space:]]|$)|\$\(pytest\)|(^|[[:space:]]|\$\()rspec([[:space:]]|$)|\$\(rspec\)|go[[:space:]]+test) ]] ||
+    [[ "$1" =~ (playwright|cypress|detox) ]] ||
+    [[ "$1" =~ xcodebuild[[:space:]](.*[[:space:]])?(build|test|build-for-testing|test-without-building|archive)([[:space:]]|$) ]] ||
+    { [[ "$1" =~ (^|[[:space:]])swift[[:space:]]+(build|test)([[:space:]]|$) ]] && [[ ! "$1" =~ [[:space:]]--filter[[:space:]=] ]]; } ||
+    [[ "$1" =~ (^|[[:space:]/])(rails|rake)[[:space:]]+test(:[a-z]+)?([[:space:]]|$) ]] ||
+    [[ "$1" =~ (verify[:-](quick|full|silent)|run[[:space:]]+check([[:space:]]|$)|run[[:space:]]+build) ]] ||
+    [[ "$1" =~ scripts/(verify|test)[^[:space:]]*\.sh ]]
+}
+
+# Typecheck and lint only: CPU-bound, no ports, DBs, or fixtures. They get
+# their own lane so a 30s tsc never waits behind a Playwright run.
+names_check() {
+  [[ "$1" =~ (run[[:space:]]+typecheck|tsc[[:space:]]+--noEmit|swiftc[[:space:]]+-typecheck|basedpyright|run[[:space:]]+lint(:[^[:space:]\"\']*)?([[:space:]\"\']|$)) ]] ||
+    [[ "$1" =~ (shopify[[:space:]]+theme[[:space:]]+check|run[[:space:]]+check:theme([[:space:]]|$)) ]] ||
+    [[ "$1" =~ (biome[[:space:]]+check|(^|[[:space:]])eslint|ruff[[:space:]]+check)([[:space:]]+-[^[:space:]]+)*[[:space:]]+\.([[:space:]]|$) ]]
+}
+
 decide() {
   local cmd="$1"
 
   # Interpret loop syntax only after ruling out quoted read-only arguments.
   if all_read_only "$cmd"; then echo "SKIP read-only-tool"; return; fi
 
-  # 1. Never queue anything that does not exit on its own. A watch or server
-  #    holding the machine-wide lock would block every project until timeout.
-  if [[ "$cmd" =~ (--watch|[[:space:]]-w([[:space:]]|$)|--ui|interactive) ]] ||
-    [[ "$cmd" =~ (run[[:space:]]+(dev|start|serve)|dev:|expo[[:space:]]+start|vite([[:space:]]|$)|next[[:space:]]+dev) ]]; then
-    echo "SKIP watch-or-server"; return
-  fi
+  # 1. Never queue anything that does not exit on its own.
+  if names_server "$cmd"; then echo "SKIP watch-or-server"; return; fi
 
   # 1b. A loop that polls until something else finishes spends its life in
   #     sleep. Queued, it would hold the exclusive lock doing nothing. Only
@@ -658,7 +699,7 @@ decide() {
     body="${BASH_REMATCH[3]}"
     while IFS= read -r -d '' body_segment; do
       if dynamic_command "$body_segment"; then
-        echo 'QUEUE long-check'; return
+        opaque "$cmd"; return
       fi
     done < <(split_segments "$body")
     local body_verdict
@@ -670,7 +711,7 @@ decide() {
       while [[ "$condition" =~ $substitution ]]; do
         local expansion="${BASH_REMATCH[0]}" inner="${BASH_REMATCH[1]}"
         if [[ "$inner" == *'$'* ]] && ! all_read_only "$inner"; then
-          echo 'QUEUE long-check'; return
+          opaque "$cmd"; return
         fi
         verdict="$(decide "$inner")"
         [[ "$verdict" == 'QUEUE long-check' ]] && { echo "$verdict"; return; }
@@ -681,7 +722,7 @@ decide() {
       condition="${condition#!}"
       while IFS= read -r -d '' body_segment; do
         if dynamic_command "$body_segment"; then
-          echo 'QUEUE long-check'; return
+          opaque "$cmd"; return
         fi
       done < <(split_segments "$condition")
       verdict="$(decide "$condition")"
@@ -753,26 +794,14 @@ decide() {
     fi
     local scan
     scan="$(quoted_data_blanked "$seg")"
-    # Long: full suites, e2e, aggregates, builds — the heavy lane.
-    if [[ "$scan" =~ (run[[:space:]]+test|bun[[:space:]]+test|vitest[[:space:]]+run|(^|[[:space:]]|\$\()jest([[:space:]]|$)|\$\(jest\)) ]] ||
-      [[ "$scan" =~ run[[:space:]]+--filter[[:space:]]+[^[:space:]]+[[:space:]]+test([[:space:]]|$) ]] ||
-      [[ "$scan" =~ ((^|[[:space:]]|\$\()pytest([[:space:]]|$)|\$\(pytest\)|(^|[[:space:]]|\$\()rspec([[:space:]]|$)|\$\(rspec\)|go[[:space:]]+test) ]] ||
-      [[ "$scan" =~ (playwright|cypress|detox) ]] ||
-      [[ "$scan" =~ xcodebuild[[:space:]](.*[[:space:]])?(build|test|build-for-testing|test-without-building|archive)([[:space:]]|$) ]] ||
-      { [[ "$scan" =~ (^|[[:space:]])swift[[:space:]]+(build|test)([[:space:]]|$) ]] && [[ ! "$scan" =~ [[:space:]]--filter[[:space:]=] ]]; } ||
-      [[ "$scan" =~ (^|[[:space:]/])(rails|rake)[[:space:]]+test(:[a-z]+)?([[:space:]]|$) ]] ||
-      [[ "$scan" =~ (verify[:-](quick|full|silent)|run[[:space:]]+check([[:space:]]|$)|run[[:space:]]+build) ]] ||
-      [[ "$scan" =~ scripts/(verify|test)[^[:space:]]*\.sh ]] ||
+    if names_suite "$scan" ||
       # An awk program file is opaque, like a shell script: it may run anything.
-      [[ "$scan" =~ (^|[^[:alnum:]_])[gmn]?awk[[:space:]]([^\;\&\|]*[[:space:]])?-f ]]; then
+      { [[ "$scan" =~ (^|[^[:alnum:]_])[gmn]?awk[[:space:]]([^\;\&\|]*[[:space:]])?-f ]] &&
+        [[ "$(opaque "$scan")" == 'QUEUE long-check' ]]; }; then
       echo "QUEUE long-check"
       return
     fi
-    # Typecheck and lint only: CPU-bound, no ports, DBs, or fixtures — they
-    # get their own lane so a 30s tsc never waits behind a Playwright run.
-    if [[ "$scan" =~ (run[[:space:]]+typecheck|tsc[[:space:]]+--noEmit|swiftc[[:space:]]+-typecheck|basedpyright|run[[:space:]]+lint(:[^[:space:]\"\']*)?([[:space:]\"\']|$)) ]] ||
-      [[ "$scan" =~ (shopify[[:space:]]+theme[[:space:]]+check|run[[:space:]]+check:theme([[:space:]]|$)) ]] ||
-      [[ "$scan" =~ (biome[[:space:]]+check|(^|[[:space:]])eslint|ruff[[:space:]]+check)([[:space:]]+-[^[:space:]]+)*[[:space:]]+\.([[:space:]]|$) ]]; then
+    if names_check "$scan"; then
       checkonly=1
       continue
     fi
@@ -789,7 +818,7 @@ decide() {
   fi
   ((any_interactive)) && { echo "SKIP watch-or-server"; return; }
   if ((any_install)); then
-    if ((any_other)); then echo "QUEUE long-check"; else echo "SKIP not-a-check"; fi
+    if ((any_other)); then opaque "$cmd"; else echo "SKIP not-a-check"; fi
     return
   fi
   ((any_queued)) && { echo "SKIP already-queued"; return; }
@@ -809,15 +838,28 @@ verdict="$(decide "$stripped")"
 action="${verdict%% *}"
 reason="${verdict#* }"
 
-# Flatten tabs and newlines so one decision is always one four-field line.
+# The opt-in shadow can only release what decide queues, so it runs only then,
+# and is logged only when it would queue differently.
+shadow=""
+if [[ "$action" == QUEUE ]]; then
+  shadow="$(opt_in=1 decide "$stripped")"
+  [[ "$shadow" != "$verdict" ]] || shadow=""
+fi
+
+# Flatten tabs and line breaks so one decision is always one four-field line.
 log_cmd="${cmd:0:200}"
 log_cmd="${log_cmd//$'\t'/ }"
 log_cmd="${log_cmd//$'\n'/ }"
+log_cmd="${log_cmd//$'\r'/ }"
 # Append and rotate under the same mutex, keeping concurrent writers out of
 # the snapshot/rewrite window. Without flock, append only; never rotate a log
-# that another hook may be writing. Logging remains best-effort.
+# that another hook may be writing. Logging remains best-effort. A shadow
+# disagreement follows its decision as a SHADOW line.
 write_log() {
-  printf '%s\t%s\t%s\t%s\n' "$(date '+%Y-%m-%dT%H:%M:%S')" "$action" "$reason" "$log_cmd" >>"$LOG"
+  local ts
+  ts="$(date '+%Y-%m-%dT%H:%M:%S')"
+  printf '%s\t%s\t%s\t%s\n' "$ts" "$action" "$reason" "$log_cmd" >>"$LOG"
+  [[ -z "$shadow" ]] || printf '%s\tSHADOW\t%s\t%s\n' "$ts" "$shadow" "$log_cmd" >>"$LOG"
 }
 if ((stream_log)); then
   write_log || true

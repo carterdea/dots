@@ -1012,3 +1012,56 @@ EOF
 @test "the hyphenated run-silent helper is sourced like run_silent" {
     [ "$(classify "source scripts/run-silent.sh && run_silent 'Backend typecheck' 'bun run typecheck'")" = "QUEUE check-only" ]
 }
+
+# --- opt-in shadow (docs/ci-lock-opt-in.md) ---
+
+# Prints the opt-in shadow's verdict: its SHADOW line, or the decision when
+# the two agree.
+listed() {
+    classify "$1" >/dev/null
+    awk -F'\t' 'NR == 1 {v = $2" "$3} $2 == "SHADOW" {v = $3} END {print v}' "$LOG"
+}
+
+@test "shadow releases what the hook cannot see inside" {
+    [ "$(classify 'bash /tmp/esl-rerun/guarded-run11.sh')" = "QUEUE long-check" ]
+    [ "$(listed 'bash /tmp/esl-rerun/guarded-run11.sh')" = "SKIP not-heavy" ]
+    [[ "$(listed 'sleep 8; bash /tmp/watch-research.sh | grep --line-buffered ended')" == SKIP* ]]
+    [ "$(classify 'while true; do $poll; sleep 5; done')" = "QUEUE long-check" ]
+    [[ "$(listed 'while true; do $poll; sleep 5; done')" == SKIP* ]]
+}
+
+@test "shadow still queues suites, including ones named beside opaque work" {
+    [ "$(listed 'bun test')" = "QUEUE long-check" ]
+    [ "$(listed 'bash -c "bun test src/foo.test.ts && bun test"')" = "QUEUE long-check" ]
+    [ "$(listed 'bash -c "bun test -t foo && bun test"')" = "QUEUE long-check" ]
+    [ "$(listed "bash -c 'echo ok' \"\$(bun test)\"")" = "QUEUE long-check" ]
+    [ "$(listed 'bash scripts/verify.sh')" = "QUEUE long-check" ]
+    [ "$(listed 'while true; do bun run test; sleep 5; done')" = "QUEUE long-check" ]
+    [ "$(listed "bash -c 'cd \"\$repo\"; pytest'")" = "QUEUE long-check" ]
+    [ "$(listed "bash -c 'cd \"\$repo\"; jest'")" = "QUEUE long-check" ]
+    [ "$(listed "bash -c 'cd \"\$repo\" && swift test'")" = "QUEUE long-check" ]
+    [ "$(listed "bash -c 'cd \"\$repo\" && tsc --noEmit'")" = "QUEUE check-only" ]
+}
+
+@test "shadow moves a check beside opaque work to the check lane" {
+    [ "$(classify 'bash /tmp/x.sh && bun run typecheck')" = "QUEUE long-check" ]
+    [ "$(listed 'bash /tmp/x.sh && bun run typecheck')" = "QUEUE check-only" ]
+    [ "$(listed 'bun run typecheck && git push')" = "QUEUE long-check" ]
+}
+
+@test "shadow keeps every decide exemption" {
+    [ "$(listed 'bunx playwright install chromium')" = "SKIP not-a-check" ]
+    [ "$(listed 'while pgrep -f "bun test" >/dev/null; do sleep 5; done')" = "SKIP wait-loop" ]
+    [ "$(listed 'bash -n scripts/verify.sh')" = "SKIP not-heavy" ]
+    [ "$(listed 'bash scripts/typecheck-fast.sh')" = "QUEUE check-only" ]
+    [ "$(listed 'cat scripts/test-ui.sh; ls scripts')" = "SKIP read-only-tool" ]
+}
+
+@test "shadow logs nothing when it agrees and never changes enforcement" {
+    classify 'bun test' >/dev/null
+    [ "$(wc -l < "$LOG" | tr -d ' ')" = "1" ]
+    classify 'bash /tmp/x.sh' >/dev/null
+    [ "$(awk -F'\t' 'NR == 2 {print $2"|"$3"|"$4}' "$LOG")" = "SHADOW|SKIP not-heavy|bash /tmp/x.sh" ]
+    [ "$(enforce 'bash /tmp/x.sh' | jq -r '.hookSpecificOutput.updatedInput.command')" = "$FAKE_HOME/.local/bin/ci-lock bash -c 'bash /tmp/x.sh'" ]
+}
+
