@@ -283,7 +283,8 @@ read_only_seg() {
       [[ "$OSTYPE" == darwin* && ( "${tok[i]}" == /usr/bin/sed ||
         ( "${tok[i]}" == sed && "$(command -v sed)" == /usr/bin/sed ) ) ]] ;;
     grep|rg|cat|head|tail|ls|wc|sort|uniq|cut|tr|jq|echo|printf|cd|pwd|gh) return 0 ;;
-    '['|test|true|false|:|break|continue|exit|return) return 0 ;;
+    # wait only joins background jobs, which are judged as segments of their own.
+    '['|test|true|false|:|break|continue|exit|return|wait) return 0 ;;
     # Setting variables runs nothing; substitutions were rejected above.
     export)
       for ((i++; i < ${#tok[@]}; i++)); do
@@ -746,9 +747,19 @@ decide() {
   # 3. Judge each pipeline segment on its own. A file argument scopes only
   #    the segment it appears in, and a read-only lead-in never excuses a
   #    suite running after && — one heavy segment queues the whole command.
-  local seg after_segment any_queued=0 any_interactive=0 any_file=0 any_name=0 any_ro=0 checkonly=0 any_install=0 any_other=0
-  while IFS= read -r -d '' seg; do
+  local raw seg after_segment any_queued=0 any_interactive=0 any_file=0 any_name=0 any_ro=0 checkonly=0 any_install=0 any_other=0
+  while IFS= read -r -d '' raw; do
+    seg="$raw"
     [[ "$seg" =~ [^[:space:]] ]] || continue
+    # A subshell's parentheses, as in (cd packages/api && tsc --noEmit), group
+    # commands without changing what any of them runs. Splitting leaves a
+    # stray ( on its first segment and ) on its last; without them, "(pytest"
+    # reads as an unknown word and the suite runs unqueued.
+    # Arithmetic (( is left alone, and a ) is dropped only from a segment with
+    # no other parenthesis and when at most redirections follow it, so a
+    # substitution's $( ) and a case pattern's test) stay intact.
+    [[ "$seg" =~ ^[[:space:]]*\(([^\(].*)$ ]] && seg="${BASH_REMATCH[1]}"
+    [[ "$seg" =~ ^([^\(\)]*)\)(([[:space:]]*[0-9]*[\<\>]+\&?[^[:space:]\(\)]*)*[[:space:]]*)$ ]] && seg="${BASH_REMATCH[1]}${BASH_REMATCH[2]}"
     if read_only_seg "$seg"; then
       any_ro=1
       continue
@@ -762,7 +773,7 @@ decide() {
     if verdict="$(shell_verdict "$seg")"; then
       case "$verdict" in
         'SKIP watch-or-server')
-          after_segment="${cmd#*"$seg"}"
+          after_segment="${cmd#*"$raw"}"
           if split_segments "$after_segment" background; then
             any_interactive=1
           else
