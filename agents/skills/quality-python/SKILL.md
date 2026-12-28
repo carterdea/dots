@@ -58,7 +58,7 @@ Use `Decimal` or integer cents for money. Avoid floats and money-as-strings for 
 
 ## Make types honest
 
-Add type hints to public APIs, domain code, and functions whose contracts matter. No type hint is better than a lying one, but precise types are better than both. Hints only pay off when a checker enforces them; run the project's type checker (basedpyright and ty are good defaults).
+Add type hints to public APIs, domain code, and functions whose contracts matter. No type hint is better than a lying one, but precise types are better than both. Hints only pay off when a checker enforces them; make sure the project's hooks run one (basedpyright and ty are good defaults).
 
 Avoid `Any` unless the value is truly unknowable at the boundary. Use `object`, `Protocol`, `TypedDict`, generics, unions, or validators to narrow the shape. Treat `Any` like `# type: ignore`: rare, local, and justified.
 

@@ -123,7 +123,7 @@ If the motion library is no longer imported anywhere, say so and propose removin
 3. **Gate** every candidate through the tree. Record the deciding branch.
 4. **Check hazards** for each Delete and Reduce. Done when each one lists the hazards that applied, or "none".
 5. **Edit.** Apply the deletions and reductions, then the cleanup.
-6. **Verify.** Run the type checker and tests if the project has them. Grep for every removed keyframe, class, and variant name to confirm nothing still references it.
+6. **Verify.** Run the tests covering what you changed, if the project has them; lefthook runs the type checker. Grep for every removed keyframe, class, and variant name to confirm nothing still references it.
 7. **Report** in the format below.
 
 ## Required Output Format

@@ -136,7 +136,7 @@ If the story/test setup feels verbose, create a test helper or fixture that sati
 
 ### 10. Validate the change
 
-Don't run typecheck yourself. Lefthook typechecks the changed package and every app or package that consumes the component on commit and push. When it reports errors in a consumer, fix that call site; do not loosen the prop type. Only in a repo without lefthook, run the quiet typecheck once for the changed package and each consumer.
+Don't run typecheck yourself. Lefthook typechecks the changed package and every app or package that consumes the component on commit and push. When it reports errors in a consumer, fix that call site; do not loosen the prop type.
 
 ## Review Checklist
 
@@ -148,7 +148,7 @@ Don't run typecheck yourself. Lefthook typechecks the changed package and every 
 - Types are derived or extracted where possible rather than manually duplicated.
 - `useState<T>(...)` is used where inference would otherwise widen or obscure the intended state.
 - Shared variants compile against the same narrowed contract.
-- Typecheck passes for the shared package and consuming live app/package.
+- Lefthook's typecheck passes for the shared package and consuming live app/package.
 
 ## Anti-Patterns to Avoid
 
