@@ -296,8 +296,15 @@ read_only_seg() {
       case "${tok[i + 1]:-}" in
         log|diff|show|status|branch|remote|ls-remote|ls-files|rev-parse|blame|describe)
           ! git_runs_program "${tok[@]:i+2}" ;;
+        grep)
+          ! git_runs_program "${tok[@]:i+2}" && ! git_grep_runs_pager "${tok[@]:i+2}" ;;
         *) return 1 ;;
       esac ;;
+    psql)
+      [[ "$seg" != *\\* && "$seg" != *'|'* ]] &&
+      [[ ! "$seg" =~ (^|[^[:alnum:]_])[Pp][Rr][Oo][Gg][Rr][Aa][Mm]([^[:alnum:]_]|$) ]] &&
+      [[ ! "$seg" =~ [[:space:]](-[a-zA-Z]*[foL]|--file|--output|--log-file)([[:space:]=]|$) ]] &&
+      [[ "$seg" =~ [[:space:]](-[a-zA-Z]*c|--command)([[:space:]=]) ]] ;;
     *) return 1 ;;
   esac
 }
@@ -461,6 +468,22 @@ git_runs_program() {
   return 1
 }
 
+git_grep_runs_pager() {
+  local arg name
+  for arg in "$@"; do
+    [[ "$arg" == "--" ]] && return 1
+    if [[ "$arg" == "-O" || "$arg" == -O?* ]]; then
+      return 0
+    fi
+    if [[ "$arg" == --?* ]]; then
+      name="${arg#--}"
+      name="${name%%=*}"
+      [[ "open-files-in-pager" != "$name"* ]] || return 0
+    fi
+  done
+  return 1
+}
+
 # Prints a segment with its multi-word quoted arguments emptied, so a commit
 # message, an awk pattern, or a comment body that names a suite is not read as
 # running one. Only for tools whose quoted arguments are data (git commit,
@@ -569,6 +592,45 @@ opaque() {
   fi
 }
 
+script_body_safe_verdict() {
+  local body="$1"
+  [[ "$body" == '#!'*$'\n'* ]] && body="${body#*$'\n'}"
+  # shellcheck disable=SC2016
+  [[ "$body" == *"<<"* || "$body" == *'<('* || "$body" == *'>('* ]] && return 1
+  # shellcheck disable=SC2016
+  if [[ "$body" == *'$'* || "$body" == *'`'* ]]; then
+    all_read_only "$body" data-only && { echo "SKIP read-only-tool"; return 0; }
+    return 1
+  fi
+  local seg checkonly=0 has_ro=0 scan
+  while IFS= read -r -d '' seg; do
+    [[ "$seg" =~ [^[:space:]] ]] || continue
+    [[ "$seg" =~ ^[[:space:]]*# ]] && continue
+    [[ "$seg" =~ ^[[:space:]]*set([[:space:]]+[-+][a-zA-Z]+|[[:space:]]+[-+]o[[:space:]]+[a-zA-Z0-9_-]+)*[[:space:]]*$ ]] && continue
+    if read_only_seg "$seg"; then
+      has_ro=1
+      continue
+    fi
+    scan="$(quoted_data_blanked "$seg")"
+    if names_suite "$scan"; then
+      echo "QUEUE long-check"
+      return 0
+    fi
+    if names_check "$scan"; then
+      checkonly=1
+      continue
+    fi
+    return 1
+  done < <(split_segments "$body")
+  if ((checkonly)); then
+    echo "QUEUE check-only"
+  elif ((has_ro)); then
+    echo "SKIP read-only-tool"
+  else
+    return 1
+  fi
+}
+
 # A shell's quoted script is one argument; later tokens supply $0, $1, etc.
 shell_verdict() {
   # A syntax check of script files (bash -n FILE...) runs nothing. Only that
@@ -608,6 +670,23 @@ shell_verdict() {
       "$1" != *'$('* && "$1" != *'`'* && "$1" != *'<('* && "$1" != *'>('* ]]; then
       echo "SKIP not-heavy"
       return 0
+    fi
+    # shellcheck disable=SC2016
+    if [[ "$1" != *'$'* && "$1" != *'`'* && "$1" != *'<('* && "$1" != *'>('* ]] &&
+      [[ "$1" =~ ^[[:space:]]*(/[^[:space:]]*/)?(bash|sh|zsh)[[:space:]]+([^-[:space:]\"\'\(\)\<\>;&|][^[:space:]\"\'\(\)\<\>;&|]*)([[:space:]]|$) ]]; then
+      local script_path="${BASH_REMATCH[3]}"
+      if [[ "$script_path" == /* && -f "$script_path" && -r "$script_path" && ! -L "$script_path" ]]; then
+        local script_size
+        script_size="$(stat -f%z "$script_path" 2>/dev/null || stat -c%s "$script_path" 2>/dev/null || echo 999999)"
+        if [[ "$script_size" =~ ^[0-9]+$ ]] && ((script_size <= 65536)); then
+          local script_body safe_verdict
+          script_body="$(cat "$script_path" 2>/dev/null || true)"
+          if [[ -n "$script_body" ]] && safe_verdict="$(script_body_safe_verdict "$script_body")"; then
+            echo "$safe_verdict"
+            return 0
+          fi
+        fi
+      fi
     fi
     opaque "$1"
     return 0
@@ -662,7 +741,7 @@ names_suite() {
   [[ "$1" =~ (run[[:space:]]+test|bun[[:space:]]+test|vitest[[:space:]]+run|(^|[[:space:]]|\$\()jest([[:space:]]|$)|\$\(jest\)) ]] ||
     [[ "$1" =~ run[[:space:]]+--filter[[:space:]]+[^[:space:]]+[[:space:]]+test([[:space:]]|$) ]] ||
     [[ "$1" =~ ((^|[[:space:]]|\$\()pytest([[:space:]]|$)|\$\(pytest\)|(^|[[:space:]]|\$\()rspec([[:space:]]|$)|\$\(rspec\)|go[[:space:]]+test) ]] ||
-    [[ "$1" =~ (playwright|cypress|detox) ]] ||
+    [[ "$1" =~ (^|[^[:alnum:]_.-])(playwright|cypress|detox)($|[^[:alnum:]_.-]) ]] ||
     [[ "$1" =~ xcodebuild[[:space:]](.*[[:space:]])?(build|test|build-for-testing|test-without-building|archive)([[:space:]]|$) ]] ||
     { [[ "$1" =~ (^|[[:space:]])swift[[:space:]]+(build|test)([[:space:]]|$) ]] && [[ ! "$1" =~ [[:space:]]--filter[[:space:]=] ]]; } ||
     [[ "$1" =~ (^|[[:space:]/])(rails|rake)[[:space:]]+test(:[a-z]+)?([[:space:]]|$) ]] ||
@@ -764,6 +843,26 @@ decide() {
       any_ro=1
       continue
     fi
+    # shellcheck disable=SC2016
+    if [[ "$seg" =~ ^[[:space:]]*for[[:space:]]+[A-Za-z_][A-Za-z0-9_]*[[:space:]]+in[[:space:]] ]] &&
+      [[ "$seg" != *'$('* && "$seg" != *'`'* && "$seg" != *'<('* && "$seg" != *'>('* ]]; then
+      after_segment="${cmd#*"$raw"}"
+      if [[ "$after_segment" =~ ^[[:space:]]*(;|[[:space:]])*[[:space:]]*do[[:space:]]+(.*)[[:space:]]done([[:space:];&|]|$) ]]; then
+        local loop_body="${BASH_REMATCH[2]}" loop_seg loop_dynamic=0
+        while IFS= read -r -d '' loop_seg; do
+          if dynamic_command "$loop_seg"; then
+            loop_dynamic=1
+            break
+          fi
+        done < <(split_segments "$loop_body")
+        if ((loop_dynamic)); then
+          opaque "$cmd"
+          return
+        fi
+        any_ro=1
+        continue
+      fi
+    fi
     # Already queued: the segment runs ci-lock or lefthook itself. Merely
     # naming one (cat lefthook.yml) does not count.
     if runs_queue "$seg"; then
@@ -782,8 +881,11 @@ decide() {
         'QUEUE long-check') echo "$verdict"; return ;;
         'QUEUE check-only') checkonly=1 ;;
         'SKIP already-queued') any_queued=1 ;;
+        'SKIP file-scoped') any_file=1 ;;
+        'SKIP name-filtered') any_name=1 ;;
+        'SKIP read-only-tool') any_ro=1 ;;
         'SKIP not-a-check') any_install=1 ;;
-        'SKIP not-heavy') any_other=1 ;;
+        'SKIP not-heavy'|'SKIP wait-loop') any_other=1 ;;
       esac
       continue
     fi

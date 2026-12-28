@@ -42,7 +42,7 @@ fi
 # it, and a single slot left suites waiting hours on busy days. A private lock
 # file (CI_LOCK_FILE) stays a plain mutex unless it asks for more.
 SHARED_LANE=0
-[[ "$LANE" != "heavy" || -n "${CI_LOCK_FILE:-}" ]] || SHARED_LANE=1
+[[ ("$LANE" != "heavy" && "$LANE" != "check") || -n "${CI_LOCK_FILE:-}" ]] || SHARED_LANE=1
 if ((SHARED_LANE)); then
   SLOTS="${CI_LOCK_SLOTS:-2}"
 else
