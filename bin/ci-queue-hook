@@ -301,9 +301,10 @@ read_only_seg() {
         *) return 1 ;;
       esac ;;
     psql)
-      [[ "$seg" != *'\!'* ]] &&
-      [[ ! "$seg" =~ [[:space:]](-f|--file)([[:space:]=]|$) ]] &&
-      [[ "$seg" =~ [[:space:]]-[a-zA-Z]*c[[:space:]] ]] ;;
+      [[ "$seg" != *\\* && "$seg" != *'|'* ]] &&
+      [[ ! "$seg" =~ (^|[^[:alnum:]_])[Pp][Rr][Oo][Gg][Rr][Aa][Mm]([^[:alnum:]_]|$) ]] &&
+      [[ ! "$seg" =~ [[:space:]](-[a-zA-Z]*[foL]|--file|--output|--log-file)([[:space:]=]|$) ]] &&
+      [[ "$seg" =~ [[:space:]](-[a-zA-Z]*c|--command)([[:space:]=]) ]] ;;
     *) return 1 ;;
   esac
 }
@@ -636,7 +637,7 @@ shell_verdict() {
       [[ "$1" != *'$'* && "$1" != *'`'* && "$1" != *'<('* && "$1" != *'>('* ]] &&
       [[ "$1" =~ ^[[:space:]]*(/[^[:space:]]*/)?(bash|sh|zsh)[[:space:]]+([^-[:space:]\"\'\(\)\<\>;&|][^[:space:]\"\'\(\)\<\>;&|]*)([[:space:]]|$) ]]; then
       local script_path="${BASH_REMATCH[3]}"
-      if [[ -f "$script_path" && -r "$script_path" && ! -L "$script_path" ]]; then
+      if [[ "$script_path" == /* && -f "$script_path" && -r "$script_path" && ! -L "$script_path" ]]; then
         local script_size
         script_size="$(stat -f%z "$script_path" 2>/dev/null || stat -c%s "$script_path" 2>/dev/null || echo 999999)"
         if [[ "$script_size" =~ ^[0-9]+$ ]] && ((script_size <= 65536)); then
@@ -814,8 +815,22 @@ decide() {
     # shellcheck disable=SC2016
     if [[ "$seg" =~ ^[[:space:]]*for[[:space:]]+[A-Za-z_][A-Za-z0-9_]*[[:space:]]+in[[:space:]] ]] &&
       [[ "$seg" != *'$('* && "$seg" != *'`'* && "$seg" != *'<('* && "$seg" != *'>('* ]]; then
-      any_ro=1
-      continue
+      after_segment="${cmd#*"$raw"}"
+      if [[ "$after_segment" =~ ^[[:space:]]*(;|[[:space:]])*[[:space:]]*do[[:space:]]+(.*)[[:space:]]done([[:space:];&|]|$) ]]; then
+        local loop_body="${BASH_REMATCH[2]}" loop_seg loop_dynamic=0
+        while IFS= read -r -d '' loop_seg; do
+          if dynamic_command "$loop_seg"; then
+            loop_dynamic=1
+            break
+          fi
+        done < <(split_segments "$loop_body")
+        if ((loop_dynamic)); then
+          opaque "$cmd"
+          return
+        fi
+        any_ro=1
+        continue
+      fi
     fi
     # Already queued: the segment runs ci-lock or lefthook itself. Merely
     # naming one (cat lefthook.yml) does not count.

@@ -1097,6 +1097,8 @@ listed() {
     [ "$(classify 'for b in blueprint.service playwright-node-runner; do echo "$b"; done')" = "SKIP read-only-tool" ]
     [ "$(classify 'for t in skylos "jest" "pnpm"; do echo "$t"; done')" = "SKIP read-only-tool" ]
     [ "$(classify 'for b in a b; do bun run test; done')" = "QUEUE long-check" ]
+    [ "$(classify 'for runner in pytest rspec; do "$runner"; done')" = "QUEUE long-check" ]
+    [ "$(classify "for suite in 'bun test' 'pnpm run test'; do eval \"\$suite\"; done")" = "QUEUE long-check" ]
 }
 
 @test "playwright substring inside an identifier or filename does not queue" {
@@ -1108,6 +1110,8 @@ listed() {
 @test "polling loops using psql -c stay out of the heavy lane" {
     [ "$(classify 'U=postgresql://postgres@127.0.0.1:5435/rezio_dev; until [ "$(psql $U -Atc "select status from runs")" = "done" ]; do sleep 5; done')" = "SKIP wait-loop" ]
     [ "$(classify 'psql -f scripts/reset.sql && bun run test')" = "QUEUE long-check" ]
+    [ "$(classify "psql -c \"\\copy (SELECT 1) TO PROGRAM 'bun run test'\"")" = "QUEUE long-check" ]
+    [ "$(classify "psql -c \"COPY (SELECT 1) TO PROGRAM 'bun run test'\"")" = "QUEUE long-check" ]
 }
 
 @test "readable local scripts passed to bash are classified by their contents" {
@@ -1123,4 +1127,8 @@ listed() {
     [ "$(classify "bash $heavy")" = "QUEUE long-check" ]
     [ "$(classify "bash $chk")" = "QUEUE check-only" ]
     [ "$(classify "bash $dyn bun test")" = "QUEUE long-check" ]
+    mkdir -p "$BATS_TEST_TMPDIR/child"
+    printf '#!/usr/bin/env bash\necho innocent\n' > "$BATS_TEST_TMPDIR/runner.sh"
+    printf '#!/usr/bin/env bash\nbun run test\n' > "$BATS_TEST_TMPDIR/child/runner.sh"
+    (cd "$BATS_TEST_TMPDIR" && [ "$(classify 'cd child && bash runner.sh')" = "QUEUE long-check" ])
 }
