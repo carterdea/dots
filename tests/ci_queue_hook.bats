@@ -1131,4 +1131,7 @@ listed() {
     printf '#!/usr/bin/env bash\necho innocent\n' > "$BATS_TEST_TMPDIR/runner.sh"
     printf '#!/usr/bin/env bash\nbun run test\n' > "$BATS_TEST_TMPDIR/child/runner.sh"
     (cd "$BATS_TEST_TMPDIR" && [ "$(classify 'cd child && bash runner.sh')" = "QUEUE long-check" ])
+    local delegate="$BATS_TEST_TMPDIR/delegate.sh"
+    printf '#!/usr/bin/env bash\nsource %s\n' "$heavy" > "$delegate"
+    [ "$(classify "bash $delegate")" = "QUEUE long-check" ]
 }

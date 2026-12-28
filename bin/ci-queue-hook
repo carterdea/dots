@@ -592,6 +592,45 @@ opaque() {
   fi
 }
 
+script_body_safe_verdict() {
+  local body="$1"
+  [[ "$body" == '#!'*$'\n'* ]] && body="${body#*$'\n'}"
+  # shellcheck disable=SC2016
+  [[ "$body" == *"<<"* || "$body" == *'<('* || "$body" == *'>('* ]] && return 1
+  # shellcheck disable=SC2016
+  if [[ "$body" == *'$'* || "$body" == *'`'* ]]; then
+    all_read_only "$body" data-only && { echo "SKIP read-only-tool"; return 0; }
+    return 1
+  fi
+  local seg checkonly=0 has_ro=0 scan
+  while IFS= read -r -d '' seg; do
+    [[ "$seg" =~ [^[:space:]] ]] || continue
+    [[ "$seg" =~ ^[[:space:]]*# ]] && continue
+    [[ "$seg" =~ ^[[:space:]]*set([[:space:]]+[-+][a-zA-Z]+|[[:space:]]+[-+]o[[:space:]]+[a-zA-Z0-9_-]+)*[[:space:]]*$ ]] && continue
+    if read_only_seg "$seg"; then
+      has_ro=1
+      continue
+    fi
+    scan="$(quoted_data_blanked "$seg")"
+    if names_suite "$scan"; then
+      echo "QUEUE long-check"
+      return 0
+    fi
+    if names_check "$scan"; then
+      checkonly=1
+      continue
+    fi
+    return 1
+  done < <(split_segments "$body")
+  if ((checkonly)); then
+    echo "QUEUE check-only"
+  elif ((has_ro)); then
+    echo "SKIP read-only-tool"
+  else
+    return 1
+  fi
+}
+
 # A shell's quoted script is one argument; later tokens supply $0, $1, etc.
 shell_verdict() {
   # A syntax check of script files (bash -n FILE...) runs nothing. Only that
@@ -633,25 +672,17 @@ shell_verdict() {
       return 0
     fi
     # shellcheck disable=SC2016
-    if ((SHELL_FILE_DEPTH < 2)) &&
-      [[ "$1" != *'$'* && "$1" != *'`'* && "$1" != *'<('* && "$1" != *'>('* ]] &&
+    if [[ "$1" != *'$'* && "$1" != *'`'* && "$1" != *'<('* && "$1" != *'>('* ]] &&
       [[ "$1" =~ ^[[:space:]]*(/[^[:space:]]*/)?(bash|sh|zsh)[[:space:]]+([^-[:space:]\"\'\(\)\<\>;&|][^[:space:]\"\'\(\)\<\>;&|]*)([[:space:]]|$) ]]; then
       local script_path="${BASH_REMATCH[3]}"
       if [[ "$script_path" == /* && -f "$script_path" && -r "$script_path" && ! -L "$script_path" ]]; then
         local script_size
         script_size="$(stat -f%z "$script_path" 2>/dev/null || stat -c%s "$script_path" 2>/dev/null || echo 999999)"
         if [[ "$script_size" =~ ^[0-9]+$ ]] && ((script_size <= 65536)); then
-          local script_body
+          local script_body safe_verdict
           script_body="$(cat "$script_path" 2>/dev/null || true)"
-          if [[ -n "$script_body" ]]; then
-            [[ "$script_body" == *"<<"* ]] && script_body="$(strip_heredocs <<<"$script_body")"
-            if [[ "$script_body" == *'$'* || "$script_body" == *'`'* ]] && ! all_read_only "$script_body" data-only; then
-              opaque "$1"
-            else
-              SHELL_FILE_DEPTH=$((SHELL_FILE_DEPTH + 1))
-              decide "$script_body"
-              SHELL_FILE_DEPTH=$((SHELL_FILE_DEPTH - 1))
-            fi
+          if [[ -n "$script_body" ]] && safe_verdict="$(script_body_safe_verdict "$script_body")"; then
+            echo "$safe_verdict"
             return 0
           fi
         fi
@@ -910,7 +941,6 @@ decide() {
   echo "SKIP not-heavy"
 }
 
-SHELL_FILE_DEPTH=0
 if [[ "$cmd" == *"<<"* ]]; then
   stripped="$(strip_heredocs <<<"$cmd")"
 else
