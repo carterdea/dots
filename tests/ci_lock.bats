@@ -127,6 +127,17 @@ setup() {
     [ "$(head -1 "$LOG" | awk -F'\t' '{print $5}')" = "3" ]
 }
 
+@test "a clock that dies during the run still logs a real duration" {
+    mkdir "$BATS_TEST_TMPDIR/shims"
+    cp "$DIR/fixtures/stopped-clock-perl.bash" "$BATS_TEST_TMPDIR/shims/perl"
+    chmod +x "$BATS_TEST_TMPDIR/shims/perl"
+    run env PATH="$BATS_TEST_TMPDIR/shims:$PATH" CI_TEST_REAL_PERL="$(command -v perl)" \
+        CI_TEST_CLOCK_MARKER="$BATS_TEST_TMPDIR/clock" \
+        CI_LOCK_LOG="$LOG" CI_LOCK_FILE="$LOCK" "$CI_LOCK" bash -c 'sleep 1; touch "$1"' sh "$BATS_TEST_TMPDIR/clock"
+    [ "$status" -eq 0 ]
+    [ "$(head -1 "$LOG" | awk -F'\t' '{print $4}')" -ge 1 ]
+}
+
 @test "ci-lock log keeps a multiline command to one six-field record" {
     CI_LOCK_LOG="$LOG" CI_LOCK_FILE="$BATS_TEST_TMPDIR/l.lock" "$CI_LOCK" bash -c "$(printf 'true\ntrue')"
     [ "$(wc -l < "$LOG" | tr -d ' ')" = "1" ]
