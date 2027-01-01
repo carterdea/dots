@@ -361,7 +361,9 @@ install_sync_launchd() {
     fi
 
     mkdir -p "$(dirname "$plist")" "$(dirname "$log")"
-    cat > "$plist" << EOF
+    local tmp
+    tmp="$(mktemp "$plist.XXXXXX")"
+    cat > "$tmp" << EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -391,14 +393,22 @@ install_sync_launchd() {
 </plist>
 EOF
 
-    if ! launchctl print "$domain/$label" >/dev/null 2>&1; then
-        launchctl bootstrap "$domain" "$plist"
-        info "Loaded $label (every 30 minutes, log: $log)"
-    elif [[ -z "${REPOS_SYNC_RUNNING:-}" ]]; then
+    if launchctl print "$domain/$label" >/dev/null 2>&1; then
+        if cmp -s "$tmp" "$plist"; then
+            rm -f "$tmp"
+            return
+        fi
+        if [[ -n "${REPOS_SYNC_RUNNING:-}" ]]; then
+            rm -f "$tmp"
+            warn "$label changed but can't reload itself mid-sync; run install.sh --sync"
+            return
+        fi
         launchctl bootout "$domain/$label"
-        launchctl bootstrap "$domain" "$plist"
-        info "Reloaded $label"
     fi
+
+    mv -f "$tmp" "$plist"
+    launchctl bootstrap "$domain" "$plist"
+    info "Loaded $label (every 30 minutes, log: $log)"
 }
 
 install_sync_systemd() {
