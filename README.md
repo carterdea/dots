@@ -212,7 +212,7 @@ dots/
 └── agents/                 # Shared agent config (Claude, Codex, Antigravity)
     ├── AGENTS.md           # Global instructions
     ├── subagents/          # Subagent definitions (14 agents)
-    └── skills/             # Skills (105 skills)
+    └── skills/             # Skills (104 skills)
 ```
 
 ## AI Assistant Configuration
@@ -255,7 +255,6 @@ Some shared skills include a `package.json` for local validation helpers. Any ag
 - `/react-router` - React Router patterns and mode-specific guidance
 - `/vercel-react-best-practices` - React/Next.js performance patterns
 - `/security-audit` - Multi-phase security audit with isolated hunters, adversarial validation, and schema-checked findings. Vendored from [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill)
-- `/audit-ai-frontend` - Triage AI-looking UI (generic aesthetics, weak copy, a11y gaps)
 - `/improve` - Senior codebase survey and improvement plan
 - `/improve-codebase-architecture` - Find deepening opportunities toward deep modules
 - `/refactor-campaigns` - Refactor orchestration-heavy code toward smaller modules

@@ -15,7 +15,6 @@ agents/
 │   └── python-code-simplifier.md
 └── skills/                  # Skills
     ├── app-store-preflight-compliance/    # App Store submission readiness
-    ├── audit-ai-frontend/                # Audit AI-looking frontend implementations
     ├── baseline/                         # Install quality baseline (linter, hooks, dead-code)
     ├── claude-review/                    # Second opinion via Claude Code CLI
     ├── clean-worktrees/                  # Audit/clean agent worktrees and gone branches safely
@@ -124,7 +123,6 @@ Each review skill installs everywhere except its own agent. `agents/antigravity/
 - `/react-router` — React Router patterns and mode-specific guidance
 - `/vercel-react-best-practices` — React/Next.js performance patterns
 - `/security-audit` — Multi-phase security audit with adversarial validation (vendored from cloudflare/security-audit-skill)
-- `/audit-ai-frontend` — Triage AI-looking UI: generic aesthetics, weak copy, a11y gaps
 - `/improve` — Senior codebase survey and improvement plan
 - `/improve-codebase-architecture` — Find deepening opportunities toward deep modules
 - `/refactor-campaigns` — Refactor orchestration-heavy code toward smaller modules
