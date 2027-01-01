@@ -101,10 +101,11 @@ setup() {
     plist="$agents/com.dots.repos-sync.plist"
     mkdir -p "$agents" "$shims"
     printf '#!/bin/sh\necho Darwin\n' > "$shims/uname"
-    printf '#!/bin/sh\n[ "$1" = print ] || echo "$1" >> "%s"\n' "$calls" > "$shims/launchctl"
+    printf '#!/bin/sh\ncase "$1" in\n print) [ -e "%s/loaded" ]; exit ;;\n bootout) rm "%s/loaded" ;;\n bootstrap) touch "%s/loaded" ;;\nesac\necho "$1" >> "%s"\n' "$HOME" "$HOME" "$HOME" "$calls" > "$shims/launchctl"
     chmod +x "$shims/uname" "$shims/launchctl"
     export PATH="$shims:$PATH"
     echo old > "$plist"
+    touch "$HOME/loaded"
 
     REPOS_SYNC_RUNNING=1 "$INSTALL_SCRIPT" --sync
     [ "$(cat "$plist")" = old ]

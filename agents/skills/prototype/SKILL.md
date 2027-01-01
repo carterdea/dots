@@ -65,7 +65,7 @@ Do not pre-pick in the table. If asked for a favorite, answer from the product's
 
 End with a clickable absolute link (the route's full URL, or a URL-encoded `file://` link to the full path), open that same link in Carter's browser, and give the keys: `1`-`N` or arrows to switch, `R` to replay. If Carter's reply names parts of more than one variant ("Quiet, but with Dense's header"), run [MIX.md](MIX.md) instead of asking for a description.
 
-Before asking for a pick in a later turn or from another session, check the link still opens. If the file is gone, rebuild it first.
+Before asking for a pick in a later turn or from another session, check the link still opens. If it doesn't, rebuild it first.
 
 ### 7. Promote
 

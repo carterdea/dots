@@ -352,8 +352,7 @@ install_sync_launchd() {
     local log=$1
     local label="com.dots.repos-sync"
     local plist="$HOME/Library/LaunchAgents/$label.plist"
-    local domain
-    domain="gui/$(id -u)"
+    local domain="gui/$UID"
 
     if [[ "$DRY_RUN" == true ]]; then
         info "[DRY RUN] Would write $plist (every 30 minutes) and load it"
@@ -404,6 +403,10 @@ EOF
             return
         fi
         launchctl bootout "$domain/$label"
+        for _ in {1..30}; do
+            launchctl print "$domain/$label" >/dev/null 2>&1 || break
+            sleep 1
+        done
     fi
 
     mv -f "$tmp" "$plist"
@@ -442,7 +445,6 @@ Description=Run repos-sync every 30 minutes
 
 [Timer]
 OnCalendar=*:0/30
-Persistent=true
 
 [Install]
 WantedBy=timers.target

@@ -51,6 +51,21 @@ EOF
     [ "$(cat "$HOME/kicked")" = "gui/$(id -u)/com.dots.repos-sync" ]
 }
 
+@test "waits for a running sync and trims an oversized log" {
+    export HOME="$BATS_TEST_TMPDIR/home" REPOS_SYNC_ROOT="$BATS_TEST_TMPDIR/empty"
+    state="$HOME/.local/state"
+    mkdir -p "$state" "$REPOS_SYNC_ROOT"
+    head -c 1000001 /dev/zero > "$state/repos-sync.log"
+    if command -v lockf >/dev/null 2>&1; then lock=(lockf -k); else lock=(flock); fi
+    "${lock[@]}" "$state/repos-sync.lock" sh -c 'touch "$1/held"; sleep 1; touch "$1/released"' _ "$state" &
+    until [ -e "$state/held" ]; do sleep 0.05; done
+    run "$REPOS_SYNC"
+    [ "$status" -eq 0 ]
+    [ -z "$output" ]
+    [ -e "$state/released" ]
+    [ ! -s "$state/repos-sync.log" ]
+}
+
 @test "succeeds when the root has no repos" {
     export REPOS_SYNC_ROOT="$BATS_TEST_TMPDIR/empty"
     mkdir "$REPOS_SYNC_ROOT"

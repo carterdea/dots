@@ -93,7 +93,7 @@ The goal is less CI spend: every push to a PR pays for a full CI run. Lefthook a
 
 ## UI quality
 - When end-to-end testing a website or app, be picky about the UI and aim for pixel polish
-- Route unrelated or non-trivial UI changes through Visual and design work below
+- Route non-trivial UI changes through Visual and design work below
 
 ## Visual and design work
 - Do not edit real components first. For any non-trivial UI, layout, interaction, or copy change, use the `prototype` skill: working variants that diverge on named axes, shown one at a time behind a picker. Give me an absolute link I can click, never a relative path, and stop. Wait for a pick before implementing
@@ -125,7 +125,7 @@ The goal is less CI spend: every push to a PR pays for a full CI run. Lefthook a
 
 ## Autonomy
 - Default to action; only ask when a decision is truly blocking
-- Do dashboard, browser and terminal steps yourself; hand me only sign-ins and ID checks. Still ask before sending email, touching production or changing access
+- Do dashboard, browser and terminal steps yourself; hand me only sign-ins, CAPTCHAs and ID checks. Still ask before sending email, spending money, changing access, or anything under Blast radius
 - Fix problems you find in the feature you're changing, even old ones. Leave only product decisions, non-trivial UI or risky changes, and say why
 - When you need a decision or are blocked, explain unfamiliar terms in plain words and say what changes for me
 - Don't be scared to propose bold ideas if they can meaningfully benefit our work
