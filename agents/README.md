@@ -30,7 +30,7 @@ agents/
     ├── gh-address-pr-comments/           # Watch PR review, reply and resolve threads
     ├── gh-fix-ci/                        # Fix first failing CI check
     ├── improve/                          # Senior codebase survey and improvement plan
-    ├── improve-codebase-architecture/    # Find deepening opportunities
+    ├── improve-codebase-architecture/    # Propose refactors or untangle it all
     ├── merge-conflicts/                  # Rebase, resolve conflicts, force-push
     ├── no-ui-flash/                      # Prevent wrong-state UI flashes
     ├── prototype/                        # Divergent working UI variants behind a picker

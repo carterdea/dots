@@ -1,20 +1,8 @@
----
-name: untangle-codebase
-description: Untangle a whole codebase in one pass, so agents working in it read less per change, break less without noticing, and debug faster.
-disable-model-invocation: true
-argument-hint: "[optional area or concern to focus on]"
----
+# Untangle
 
-Start a thorough refactor of this codebase and complete it to the end.
+Start a thorough refactor of this codebase, or the area the user named, and complete it to the end. Treat this as a goal.
 
-Treat this as a goal.
-
-**Why do this at all?**
-
-- **Better output:** agents write better code in a well-structured codebase.
-- **Cheaper & faster changes:** agents spend fewer tokens searching and more on the problem.
-- **Fewer silent breaks:** agents break less without noticing.
-- **Faster debugging:** agents find root causes faster.
+Based on `untangle-codebase` by Maze, used under [its MIT license](LICENSE-UNTANGLE).
 
 **1. Ask**
 
@@ -31,35 +19,7 @@ List these (with their exact descriptions) for the user and ask which ones to do
 
 Don't change anything yet.
 
-Go through the codebase asking one thing: **should these pieces change together?** Write down every place the code gets the answer wrong, as in the [decision log example](#decision-log-example). There are only three ways to get it wrong.
-
-**Hidden links:** pieces that must change together, where the code doesn't show it.
-
-- Copies of logic or values: change one and the others must change too, but nothing says so.
-- A module that reads a global or file set by another module: change that module and this one breaks, but nothing shows it (self-contained code).
-- A feature split across folders by layer, or related code in different folders: one change needs all of them, but the layout hides that (domain-driven code, colocation).
-- A call order or convention callers just have to know: change it and callers break, but nothing warns them (explicit over implicit).
-
-**Needless links:** pieces tied together that change for different reasons.
-
-- Callers that depend on internals: the internals change for their own reasons, and the callers break anyway (encapsulation).
-- Stable code that imports something more volatile: the stable code has to change whenever the volatile code does (dependency direction).
-- A general function with a parameter only one workflow understands: the function has to change whenever that workflow does (caller vocabulary).
-- A shallow module: its interface changes whenever its internals do, so its callers change with it (deep modules).
-
-**Surplus:** pieces with no reason of their own to change.
-
-- Wrappers: they only change when the thing they wrap does (pass-through wrappers).
-- Extension points and config for things that never vary: nothing will ever change them (speculative generality).
-- Dead code: nothing uses it, so nothing will ever need it to change.
-
-Also write down every **special case**: code that exists for one situation instead of following from how the system works. Each one is a requirement the design never accounted for, so use them to work out what the system needs to be.
-
-- An `if` for one value
-- A parameter for a specific caller
-- A swallowed exception
-- A retry or sleep
-- A disabled test
+Read `CONTEXT.md` and `docs/adr/` if they exist, and leave decisions recorded there alone. Then go through the codebase with [What to look for](SKILL.md#what-to-look-for) and write down every hidden link, needless link, surplus piece and special case, as in the [decision log example](#decision-log-example).
 
 **3. Redesign from first principles**
 
@@ -77,7 +37,7 @@ If the user chose Comments:
 
 - Comments that restate the implementation, like `// sort first so the binary search works`, only change when it does, so they have no reason of their own to change. Remove them, even if they're phrased as a why.
 - Comments about something outside the code, like `// the proxy drops websockets, so we poll`, change when that does, and the code can't show it. Keep them.
-- Comments that explain a workaround om the codebase, like `// wait 100ms because the cache isn't ready yet`, only change when the problem behind the workaround does. They go when the redesign removes that problem.
+- Comments that explain a workaround in the codebase, like `// wait 100ms because the cache isn't ready yet`, only change when the problem behind the workaround does. They go when the redesign removes that problem.
 
 If the user chose Tests, do this last, because tests are your regression safety net. A test should fail on a regression, and only then:
 
