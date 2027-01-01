@@ -36,7 +36,6 @@ agents/
     ├── prototype/                        # Divergent working UI variants behind a picker
     ├── prove-it-bug-fix/                 # Failing test before fix
     ├── qa/                               # Browser QA against plan file
-    ├── quality-react/                    # React structure, state, effects, and a11y
     ├── rams/                             # Accessibility / visual design review
     ├── react-doctor/                     # Catch React issues early
     ├── react-native-skills/              # React Native and Expo performance patterns
@@ -117,7 +116,6 @@ The core usage guide ships with the installed CLI and always matches its version
 Each review skill installs everywhere except its own agent. `agents/antigravity/skills.json` registers `~/.agents/skills` for Antigravity (including custom `--gemini-dir` sessions such as T3 Code) and hides `gemini-review` there.
 - `/code-simplifier` — Simplify, restructure, and de-slop changed code before a PR
 - `/baseline` — Install quality baseline (linter, formatter, hooks, dead-code scan)
-- `/quality-react` — React structure, state ownership, effects, accessibility, and tests
 - `/react-doctor` — Catch React issues after changes
 - `/react-native-skills` — React Native and Expo performance patterns
 - `/react-router` — React Router patterns and mode-specific guidance
