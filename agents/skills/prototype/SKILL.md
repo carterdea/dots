@@ -63,7 +63,9 @@ Then present the set and stop:
 
 Do not pre-pick in the table. If asked for a favorite, answer from the product's personality and how often the piece is used. If two variants converged while building, cut one and say so.
 
-End with where it runs (URL or file path) and the keys: `1`-`N` or arrows to switch, `R` to replay. If Carter's reply names parts of more than one variant ("Quiet, but with Dense's header"), run [MIX.md](MIX.md) instead of asking for a description.
+End with a clickable absolute link (the route's full URL, or `file://` plus the full path), open that same link in Carter's browser with `open`, and give the keys: `1`-`N` or arrows to switch, `R` to replay. If Carter's reply names parts of more than one variant ("Quiet, but with Dense's header"), run [MIX.md](MIX.md) instead of asking for a description.
+
+Before asking for a pick in a later turn or from another session, check the link still opens. If the file is gone, rebuild it first.
 
 ### 7. Promote
 
