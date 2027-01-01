@@ -212,7 +212,7 @@ dots/
 └── agents/                 # Shared agent config (Claude, Codex, Antigravity)
     ├── AGENTS.md           # Global instructions
     ├── subagents/          # Subagent definitions (14 agents)
-    └── skills/             # Skills (109 skills)
+    └── skills/             # Skills (105 skills)
 ```
 
 ## AI Assistant Configuration
@@ -234,7 +234,6 @@ Some shared skills include a `package.json` for local validation helpers. Any ag
 - `/merge-conflicts` - Rebase onto main, resolve conflicts, force-push
 
 **GitHub Workflow:**
-- `/gh-review-pr` - Thorough PR review
 - `/gh-address-pr-comments` - Watch PR comments and fix valid review feedback
 - `/gh-fix-ci` - Fix first failing CI check
 - `/clean-worktrees` - Audit and clean agent worktrees and gone branches safely
@@ -252,7 +251,6 @@ Some shared skills include a `package.json` for local validation helpers. Any ag
 - `/code-simplifier` - Simplify, restructure, and de-slop changed code before a PR
 - `/baseline` - Install quality baseline (linter, hooks, dead-code scan)
 - `/quality-react` - React structure, state ownership, effects, accessibility, and tests
-- `/quality-ruby` - Ruby/Rails structure, ActiveRecord, errors, and RSpec quality
 - `/react-doctor` - Catch React issues after changes
 - `/react-router` - React Router patterns and mode-specific guidance
 - `/vercel-react-best-practices` - React/Next.js performance patterns
@@ -263,14 +261,12 @@ Some shared skills include a `package.json` for local validation helpers. Any ag
 - `/refactor-campaigns` - Refactor orchestration-heavy code toward smaller modules
 
 **Planning and Thinking:**
-- `/zoom-out` - Higher-level perspective on a section of code
 - `/prove-it-bug-fix` - Failing reproduction test before fix
 
 **Frontend and Design:**
 - `/emil-design-eng` - Emil Kowalski's broad design engineering skill, for tasks wider than any focused `emil-*` skill. From [emilkowalski/skills](https://github.com/emilkowalski/skills/tree/main/skills/emil-design-eng)
 - `/stageshow` - Product UI illustrations and animated cursor demos. Vendored from [benjitaylor/skills](https://github.com/benjitaylor/skills/tree/main/stageshow)
 - `/no-ui-flash` - Prevent wrong-state flashes in SPA/SSR auth and state gates
-- `/vertical-feature-architect` - Add net-new product workflows across a stack
 
 **Emil Kowalski UI Skills:**
 By Emil Kowalski: [AI for UI](https://aiforui.dev/) and [emilkowalski/skills](https://github.com/emilkowalski/skills). Start with `/emil-ask-emil` to pick one.

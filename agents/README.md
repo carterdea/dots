@@ -30,7 +30,6 @@ agents/
     ├── frontend/                         # UI build guided by past design feedback
     ├── gh-address-pr-comments/           # Watch PR review, reply and resolve threads
     ├── gh-fix-ci/                        # Fix first failing CI check
-    ├── gh-review-pr/                     # Review GitHub PR
     ├── improve/                          # Senior codebase survey and improvement plan
     ├── improve-codebase-architecture/    # Find deepening opportunities
     ├── merge-conflicts/                  # Rebase, resolve conflicts, force-push
@@ -39,7 +38,6 @@ agents/
     ├── prove-it-bug-fix/                 # Failing test before fix
     ├── qa/                               # Browser QA against plan file
     ├── quality-react/                    # React structure, state, effects, and a11y
-    ├── quality-ruby/                     # Ruby/Rails structure, AR, errors, and specs
     ├── rams/                             # Accessibility / visual design review
     ├── react-doctor/                     # Catch React issues early
     ├── react-native-skills/              # React Native and Expo performance patterns
@@ -58,11 +56,9 @@ agents/
     ├── trello-delivery/                  # Trello ticket → reviewable PR (non-Shopify)
     ├── trello-qa/                        # Verify finished Trello ticket work
     ├── vercel-react-best-practices/      # React/Next.js performance patterns
-    ├── vertical-feature-architect/       # Net-new workflow architecture
     ├── wizard/                           # Interactive bash wizards
     ├── write-better-error-messages/      # Product error message quality
-    ├── writing-great-skills/             # Skill-writing reference
-    └── zoom-out/                         # Higher-level perspective on code
+    └── writing-great-skills/             # Skill-writing reference
 ```
 
 ## Install
@@ -104,7 +100,6 @@ The core usage guide ships with the installed CLI and always matches its version
 
 ### GitHub Workflow
 
-- `/gh-review-pr` — Thorough PR review (correctness, tests, risk)
 - `/gh-address-pr-comments` — Watch PR review, fix feedback, reply and resolve eligible threads
 - `/gh-fix-ci` — Debug and fix first failing CI check
 - `/clean-worktrees` — Audit and clean agent worktrees and gone branches safely
@@ -124,7 +119,6 @@ Each review skill installs everywhere except its own agent. `agents/antigravity/
 - `/code-simplifier` — Simplify, restructure, and de-slop changed code before a PR
 - `/baseline` — Install quality baseline (linter, formatter, hooks, dead-code scan)
 - `/quality-react` — React structure, state ownership, effects, accessibility, and tests
-- `/quality-ruby` — Ruby/Rails structure, ActiveRecord, errors, and RSpec quality
 - `/react-doctor` — Catch React issues after changes
 - `/react-native-skills` — React Native and Expo performance patterns
 - `/react-router` — React Router patterns and mode-specific guidance
@@ -137,7 +131,6 @@ Each review skill installs everywhere except its own agent. `agents/antigravity/
 
 ### Planning and Thinking
 
-- `/zoom-out` — Higher-level perspective on a section of code
 - `/prove-it-bug-fix` — Failing reproduction test before fixing
 
 ### Frontend and Design
@@ -146,7 +139,6 @@ Each review skill installs everywhere except its own agent. `agents/antigravity/
 - `/frontend` — Build UI after pulling your own past design feedback, then check four widths. Vendored from [adamholter/frontend-skill](https://github.com/adamholter/frontend-skill); run its `SETUP.md` per machine to build the feedback library
 - `/stageshow` — Product UI illustrations and animated cursor demos. Vendored from [benjitaylor/skills](https://github.com/benjitaylor/skills/tree/main/stageshow)
 - `/no-ui-flash` — Prevent wrong-state flashes in SPA/SSR auth and state gates
-- `/vertical-feature-architect` — Add net-new product workflows across a stack
 
 ### Emil Kowalski UI Skills
 
