@@ -77,7 +77,7 @@ setup() {
     [ "$(git config user.name)" = "Real Name" ]
 }
 
-@test "install.sh --sync enables a nightly systemd user timer on Linux" {
+@test "install.sh --sync enables a half-hourly systemd user timer on Linux" {
     export HOME="$BATS_TEST_TMPDIR/home"
     shims="$BATS_TEST_TMPDIR/bin"
     mkdir -p "$HOME" "$shims"
@@ -89,7 +89,7 @@ setup() {
 
     units="$HOME/.config/systemd/user"
     grep -qx "ExecStart=$DOTFILES_DIR/bin/repos-sync" "$units/repos-sync.service"
-    grep -qx 'OnCalendar=\*-\*-\* 03:00:00' "$units/repos-sync.timer"
+    grep -qx 'OnCalendar=\*:0/30' "$units/repos-sync.timer"
     grep -qx -- '--user enable --now repos-sync.timer' "$BATS_TEST_TMPDIR/systemctl.log"
 }
 
