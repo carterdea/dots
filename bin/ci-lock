@@ -4,6 +4,7 @@
 {
 # Machine-wide semaphore for CI-style checks.
 # Usage: [CI_LOCK_LANE=<lane>] [CI_LOCK_SLOTS=<n>] ci-lock <command> [args...]
+#        ci-lock --release   (from inside a queued command: give its slot back)
 # Commands queue per lane across every project, no matter how many agents
 # commit/push at once. Fast and check lanes run one at a time; heavy runs two
 # (the second only while memory is not under pressure),
@@ -12,9 +13,34 @@
 # commit only ever waits behind other commits, not behind a test suite.
 set -euo pipefail
 
-if [[ $# -eq 0 ]]; then
-  echo "usage: [CI_LOCK_LANE=<lane>] ci-lock <command> [args...]" >&2
+if [[ $# -eq 0 ]] || [[ "$1" == --release && $# -gt 1 ]]; then
+  echo "usage: [CI_LOCK_LANE=<lane>] ci-lock <command> [args...] | ci-lock --release" >&2
   exit 64
+fi
+
+HOME="${HOME:-$(echo ~)}"
+RUNNING_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/ci-lock/running"
+
+# macOS date and Bash 3.2 lack subsecond clocks; system Perl supplies one.
+now_ms() { perl -MTime::HiRes=clock_gettime,CLOCK_MONOTONIC -e 'printf "%.0f", clock_gettime(CLOCK_MONOTONIC) * 1000'; }
+
+process_identity() {
+  TZ=UTC LC_ALL=C ps -o stat= -o lstart= -p "$1" 2>/dev/null |
+    awk '$1 !~ /Z/ { $1 = ""; $2 = $2; print }'
+}
+
+release_ancestors() {
+  local pid=$$ started
+  while pid="$(ps -o ppid= -p "$pid" 2>/dev/null | tr -d '[:space:]')" && [[ "$pid" =~ ^[0-9]+$ ]] && ((pid > 1)); do
+    started="$(cat "$RUNNING_DIR/$pid" 2>/dev/null)" || continue
+    [[ -n "$started" && ! -e "$RUNNING_DIR/$pid.released" && "$started" == "$(process_identity "$pid")" ]] || continue
+    { now_ms >"$RUNNING_DIR/$pid.tmp$$" && mv "$RUNNING_DIR/$pid.tmp$$" "$RUNNING_DIR/$pid.released"; } 2>/dev/null || true
+  done
+}
+
+if [[ "$1" == --release ]]; then
+  release_ancestors
+  exit 0
 fi
 
 LANE="${CI_LOCK_LANE:-heavy}"
@@ -98,7 +124,7 @@ if [[ "${!HELD_VAR:-}" == "$LOCK_FILE:"* ]]; then
   held="${!HELD_VAR#"$LOCK_FILE:"}"
   holder="${held##*:}"
   # A zombie still answers kill -0, but its locks are already closed.
-  if kill -0 "$holder" 2>/dev/null && [[ ! "$(ps -o stat= -p "$holder" 2>/dev/null)" =~ Z ]]; then
+  if [[ ! -e "$RUNNING_DIR/$holder.released" ]] && kill -0 "$holder" 2>/dev/null && [[ ! "$(ps -o stat= -p "$holder" 2>/dev/null)" =~ Z ]]; then
     # A marker without a repository field ("<lock file>:<pid>") comes from a
     # ci-lock started before the update; its repository is unknown, so reuse
     # it rather than fail a check already in progress.
@@ -132,8 +158,6 @@ if ! [[ "$LOCK_TIMEOUT" =~ ^([0-9]+([.][0-9]*)?|[.][0-9]+)$ ]]; then
   echo "ci-lock: invalid timeout '$LOCK_TIMEOUT' (want nonnegative seconds)" >&2
   exit 64
 fi
-# macOS date and Bash 3.2 lack subsecond clocks; system Perl supplies one.
-now_ms() { perl -MTime::HiRes=clock_gettime,CLOCK_MONOTONIC -e 'printf "%.0f", clock_gettime(CLOCK_MONOTONIC) * 1000'; }
 boot_id="$(sysctl -n kern.bootsessionuuid 2>/dev/null || cat /proc/sys/kernel/random/boot_id 2>/dev/null || echo unknown)"
 if ! queued_ms="$(now_ms 2>/dev/null)" ||
   ! timeout_ms="$(perl -e 'printf "%.0f", $ARGV[0] * 1000' "$LOCK_TIMEOUT" 2>/dev/null)"; then
@@ -399,7 +423,13 @@ acquire() {
 # The ticket has to go even if the wait is cut short. The signal traps exit
 # rather than clean up directly so there is one removal path; they are
 # replaced with child-forwarding traps once the command is running.
-trap 'rm -f "$TICKET" "$REPO_NOTE" "$QUEUE_DIR/.$$"' EXIT
+unlock() {
+  local fd
+  for fd in 196 198 199; do
+    [[ "$LOCK_FDS" != *"$fd>"* ]] || flock -u "$fd" 2>/dev/null || true
+  done
+}
+trap 'unlock; rm -f "$TICKET" "$REPO_NOTE" "$QUEUE_DIR/.$$"; rm -f "$RUNNING_DIR/$$" "$RUNNING_DIR/$$.released" 2>/dev/null || true' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 trap 'exit 129' HUP
@@ -423,6 +453,30 @@ export PYTEST_XDIST_AUTO_NUM_WORKERS="${PYTEST_XDIST_AUTO_NUM_WORKERS:-$workers}
 
 started_ms="$(now_ms)"
 started_s=$SECONDS
+
+watch_release() {
+  local fd
+  trap - EXIT
+  trap '' HUP INT TERM
+  for ((fd = 3; fd < 196; fd++)); do eval "exec $fd>&-"; done
+  while [[ "$(process_identity "$$")" == "$identity" ]]; do
+    if [[ -e "$RUNNING_DIR/$$.released" ]]; then
+      unlock
+      return
+    fi
+    [[ -e "$RUNNING_DIR/$$" ]] || return 0
+    eval "sleep 1 $LOCK_FDS"
+  done
+  [[ "$(cat "$RUNNING_DIR/$$")" != "$identity" ]] || rm -f "$RUNNING_DIR/$$" "$RUNNING_DIR/$$.released"
+}
+
+identity="$(process_identity "$$")" || identity=""
+if [[ -n "$identity" ]] && {
+  mkdir -p "$RUNNING_DIR" && rm -f "$RUNNING_DIR/$$.released" &&
+    printf '%s\n' "$identity" >"$RUNNING_DIR/$$"
+} 2>/dev/null; then
+  (watch_release) </dev/null >/dev/null 2>&1 &
+fi
 
 # LOCK_FDS closes the lock descriptors for the command and everything it spawns.
 # Without it, a check that leaves a background process behind (a test server,
@@ -470,7 +524,7 @@ set -e
 # The clock is a perl process, and whatever stopped the command can stop that
 # process too. An empty reading once logged a run of minus the machine's
 # uptime. Bash's own SECONDS counter, which cannot fail, measures it instead.
-if finished_ms="$(now_ms)" && [[ -n "$finished_ms" ]]; then
+if finished_ms="$(cat "$RUNNING_DIR/$$.released" 2>/dev/null || now_ms)" && [[ -n "$finished_ms" ]]; then
   ran=$(((finished_ms - started_ms) / 1000))
 else
   ran=$((SECONDS - started_s))

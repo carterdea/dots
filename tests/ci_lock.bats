@@ -10,6 +10,7 @@ setup() {
     # Run from a git hook, these would redirect the fixture repositories.
     unset GIT_DIR GIT_COMMON_DIR GIT_WORK_TREE GIT_INDEX_FILE
     unset "${!CI_LOCK_@}"
+    export XDG_STATE_HOME="$BATS_TEST_TMPDIR/state"
     mkdir -p "$BATS_TEST_TMPDIR/pressure"
     ln -sf "$DIR/fixtures/pressure-sysctl.bash" "$BATS_TEST_TMPDIR/pressure/sysctl"
     export PATH="$BATS_TEST_TMPDIR/pressure:$PATH"
@@ -682,4 +683,83 @@ linux_memory() {
     kill "$holder" 2>/dev/null || true
     wait "$holder" 2>/dev/null || true
     [ "$status" -eq 0 ]
+}
+
+@test "a released slot goes to the next check while the command keeps running" {
+    CI_LOCK_LOG="$LOG" CI_LOCK_FILE="$LOCK" "$CI_LOCK" bash -c \
+        'env -i PATH="$PATH" TZ=Asia/Tokyo XDG_STATE_HOME="$XDG_STATE_HOME" "$1" --release
+         touch "$2/released"
+         until [ -e "$2/next" ]; do sleep 0.05; done; sleep 3; exit 7' _ "$CI_LOCK" "$BATS_TEST_TMPDIR" &
+    holder=$!
+    await "$BATS_TEST_TMPDIR/released"
+    run env CI_LOCK_LOG=/dev/null CI_LOCK_FILE="$LOCK" CI_LOCK_TIMEOUT=5 "$CI_LOCK" true
+    touch "$BATS_TEST_TMPDIR/next"
+    holder_status=0
+    wait "$holder" || holder_status=$?
+    [ "$status" -eq 0 ]
+    [ "$holder_status" -eq 7 ]
+    [ -z "$(ls -A "$XDG_STATE_HOME/ci-lock/running")" ]
+    [ "$(cut -f4 "$LOG")" -le 2 ]
+}
+
+@test "a killed holder's lock frees and its marker is removed" {
+    CI_LOCK_LOG="$LOG" CI_LOCK_FILE="$LOCK" "$CI_LOCK" bash -c \
+        'touch "$1/held"; until [ -e "$1/stop" ]; do sleep 0.05; done' _ "$BATS_TEST_TMPDIR" &
+    holder=$!
+    await "$BATS_TEST_TMPDIR/held"
+    [ -e "$XDG_STATE_HOME/ci-lock/running/$holder" ]
+    kill -9 "$holder"
+    wait "$holder" 2>/dev/null || true
+    run env CI_LOCK_LOG="$LOG" CI_LOCK_FILE="$LOCK" CI_LOCK_TIMEOUT=5 "$CI_LOCK" true
+    touch "$BATS_TEST_TMPDIR/stop"
+    [ "$status" -eq 0 ]
+    [ ! -e "$XDG_STATE_HOME/ci-lock/running/$holder" ]
+}
+
+@test "nothing keeps a caller's descriptors open after a run" {
+    exec 9>"$BATS_TEST_TMPDIR/caller"
+    flock -n 9
+    CI_LOCK_LOG="$LOG" CI_LOCK_FILE="$LOCK" "$CI_LOCK" true
+    exec 9>&-
+    flock -n "$BATS_TEST_TMPDIR/caller" true
+}
+
+@test "a release right before the command ends leaves nothing behind" {
+    CI_LOCK_LOG="$LOG" CI_LOCK_FILE="$LOCK" "$CI_LOCK" bash -c '"$1" --release; "$1" --release' _ "$CI_LOCK"
+    sleep 1.5
+    [ -z "$(ls -A "$XDG_STATE_HOME/ci-lock/running")" ]
+}
+
+@test "an unusable state directory does not stop the check" {
+    touch "$BATS_TEST_TMPDIR/file"
+    run env XDG_STATE_HOME="$BATS_TEST_TMPDIR/file" CI_LOCK_LOG="$LOG" CI_LOCK_FILE="$LOCK" "$CI_LOCK" echo ran
+    [ "$status" -eq 0 ]
+    [ "$output" = ran ]
+}
+
+@test "a released shared-lane slot frees its repository too" {
+    repo="$BATS_TEST_TMPDIR/repo"
+    git init -q "$repo"
+    cd "$repo"
+    run env CI_LOCK_LOG="$LOG" "$CI_LOCK" bash -c \
+        '"$1" --release; env -u CI_LOCK_HELD_HEAVY CI_LOCK_TIMEOUT=5 "$1" true' _ "$CI_LOCK"
+    [ "$status" -eq 0 ]
+}
+
+@test "a check after a release queues again instead of reusing the slot" {
+    run env CI_LOCK_LOG="$LOG" CI_LOCK_FILE="$LOCK" CI_LOCK_TIMEOUT=5 "$CI_LOCK" bash -c \
+        '"$1" --release; "$1" true' _ "$CI_LOCK"
+    [ "$status" -eq 0 ]
+    [ "$(wc -l <"$LOG")" -eq 2 ]
+}
+
+@test "the lock is free the moment a command ends" {
+    CI_LOCK_LOG="$LOG" CI_LOCK_FILE="$LOCK" "$CI_LOCK" true
+    CI_LOCK_LOG="$LOG" CI_LOCK_FILE="$LOCK" CI_LOCK_TIMEOUT=0 "$CI_LOCK" true
+}
+
+@test "release outside a queued command does nothing" {
+    run "$CI_LOCK" --release
+    [ "$status" -eq 0 ]
+    [ -z "$output" ]
 }
