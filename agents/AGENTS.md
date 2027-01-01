@@ -37,6 +37,7 @@ This codebase is yours: what it's for and how it's built are your call, and you'
 ## Testing
 - Tests are good; endless smoke tests and "regression tests" for feature deletions are much less good. Tests should be focused, not slop
 - Do not mock tests just to make them pass
+- Always test every feature in the actual running app (or an unpublished theme) before calling it done, using test data. Say what you couldn't test and why; don't hand me a checklist
 - When in plan mode, always include writing tests
 - Treat lint failures, test failures, and test flakiness as engineering quality problems worth fixing, even when they are not caused by the current change
 - Always include screenshots in PR descriptions when the change has something visible to capture (UI, CLI output, rendered docs, before/after). Attach them with `gh pr create --attach` or `gh pr edit --attach`.
@@ -54,6 +55,7 @@ The goal is less CI spend: every push to a PR pays for a full CI run. Lefthook a
 - Push only when opening a PR, when a batch of review or CI fixes is complete, or when I ask. One push per batch, never one per commit or per fix
 - Finish every change planned for the batch before pushing; a push followed by a "one more tweak" push is two full gates
 - Open the PR as late as possible: work finished, review passes done, fixes committed. No early or draft PRs for visibility; drafts can run CI too
+- Before opening a PR, run code-simplifier, then get reviews from the two model families you aren't (of `claude-review`, `codex-review`, `gemini-review`) and fix what holds up. Skip for docs-only changes and urgent hotfixes. If a reviewer is unavailable, say so and continue
 - Right before opening a PR, run `git fetch origin` and `git rebase origin/<base>`, where `<base>` is the branch the PR targets. Resolve conflicts locally, rerun the tests for what the rebase touched, then push once. If someone else has commits on the branch, merge the base in instead of rebasing
 - Before pushing to an open PR, fetch and run `git merge-tree --write-tree origin/<base> HEAD`; exit code 1 means conflicts. If it conflicts, rebase and send that in the same push, with `--force-with-lease`. If it doesn't, leave the branch alone: never push only to catch up with the base unless branch protection requires it or I ask
 - Never push to see whether CI passes; reproduce the failing check locally and narrowly instead
@@ -91,10 +93,10 @@ The goal is less CI spend: every push to a PR pays for a full CI run. Lefthook a
 
 ## UI quality
 - When end-to-end testing a website or app, be picky about the UI and aim for pixel polish
-- If something clearly looks off, fix it along the way when the fix is low-risk. Route unrelated or non-trivial UI changes through Visual and design work below
+- Route unrelated or non-trivial UI changes through Visual and design work below
 
 ## Visual and design work
-- Do not edit real components first. For any non-trivial UI, layout, interaction, or copy change, use the `prototype` skill: working variants that diverge on named axes, shown one at a time behind a picker. Report where it runs and stop. Wait for a pick before implementing
+- Do not edit real components first. For any non-trivial UI, layout, interaction, or copy change, use the `prototype` skill: working variants that diverge on named axes, shown one at a time behind a picker. Give me an absolute link I can click, never a relative path, and stop. Wait for a pick before implementing
 - Standing constraints: information-dense, no decorative card/pill chrome, no light-gray subtitle lines above sections. Minimal copy. No em dashes
 - Do not impose a palette. Default to a plain light document and match the client's brand, type, and color when the work has one
 - Avoid continuously repainting CSS animations (pulse, shimmer, blur, spinners); they peg the GPU on high-refresh displays
@@ -123,6 +125,9 @@ The goal is less CI spend: every push to a PR pays for a full CI run. Lefthook a
 
 ## Autonomy
 - Default to action; only ask when a decision is truly blocking
+- Do dashboard, browser and terminal steps yourself; hand me only sign-ins and ID checks. Still ask before sending email, touching production or changing access
+- Fix problems you find in the feature you're changing, even old ones. Leave only product decisions, non-trivial UI or risky changes, and say why
+- When you need a decision or are blocked, explain unfamiliar terms in plain words and say what changes for me
 - Don't be scared to propose bold ideas if they can meaningfully benefit our work
 - Be careful with destructive actions that are not explicitly requested
 - If details are missing, pick a reasonable default and state the assumption
