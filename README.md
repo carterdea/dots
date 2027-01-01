@@ -212,7 +212,7 @@ dots/
 └── agents/                 # Shared agent config (Claude, Codex, Antigravity)
     ├── AGENTS.md           # Global instructions
     ├── subagents/          # Subagent definitions (14 agents)
-    └── skills/             # Skills (88 skills)
+    └── skills/             # Skills (109 skills)
 ```
 
 ## AI Assistant Configuration
@@ -250,16 +250,12 @@ Some shared skills include a `package.json` for local validation helpers. Any ag
 - `/claude-review` - Second opinion via Claude Code CLI
 - `/gemini-review` - Second opinion via Gemini 4 Neon through the Antigravity CLI
 - `/code-simplifier` - Simplify, restructure, and de-slop changed code before a PR
-- `/database-schema-designer` - Design robust SQL and NoSQL schemas
 - `/baseline` - Install quality baseline (linter, hooks, dead-code scan)
-- `/quality-python` - Python structure, typing, error handling, IO, and tests
 - `/quality-react` - React structure, state ownership, effects, accessibility, and tests
 - `/quality-ruby` - Ruby/Rails structure, ActiveRecord, errors, and RSpec quality
-- `/quality-typescript` - Stronger TypeScript domain types, strictness, and test boundaries
 - `/react-doctor` - Catch React issues after changes
 - `/react-router` - React Router patterns and mode-specific guidance
 - `/vercel-react-best-practices` - React/Next.js performance patterns
-- `/nestjs-best-practices` - NestJS architecture and API patterns
 - `/security-audit` - Multi-phase security audit with isolated hunters, adversarial validation, and schema-checked findings. Vendored from [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill)
 - `/audit-ai-frontend` - Triage AI-looking UI (generic aesthetics, weak copy, a11y gaps)
 - `/improve` - Senior codebase survey and improvement plan

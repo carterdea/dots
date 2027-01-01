@@ -22,7 +22,6 @@ agents/
     ├── code-simplifier/                  # Simplify, restructure, de-slop changed code
     ├── codex-review/                     # Second opinion via OpenAI Codex CLI
     ├── refactor-campaigns/               # Collapse orchestration-heavy code
-    ├── database-schema-designer/         # SQL/NoSQL schema design patterns
     ├── design-doc/                       # Create technical design documents
     ├── dogfood/                          # Exploratory test web app, structured bug report
     ├── gemini-review/                    # Second opinion via Gemini 4 Neon (Antigravity CLI)
@@ -35,15 +34,12 @@ agents/
     ├── improve/                          # Senior codebase survey and improvement plan
     ├── improve-codebase-architecture/    # Find deepening opportunities
     ├── merge-conflicts/                  # Rebase, resolve conflicts, force-push
-    ├── nestjs-best-practices/            # NestJS architecture and API patterns
     ├── no-ui-flash/                      # Prevent wrong-state UI flashes
     ├── prototype/                        # Divergent working UI variants behind a picker
     ├── prove-it-bug-fix/                 # Failing test before fix
     ├── qa/                               # Browser QA against plan file
-    ├── quality-python/                   # Python structure, typing, IO, and tests
     ├── quality-react/                    # React structure, state, effects, and a11y
     ├── quality-ruby/                     # Ruby/Rails structure, AR, errors, and specs
-    ├── quality-typescript/               # Strong TypeScript domain modeling
     ├── rams/                             # Accessibility / visual design review
     ├── react-doctor/                     # Catch React issues early
     ├── react-native-skills/              # React Native and Expo performance patterns
@@ -126,17 +122,13 @@ The core usage guide ships with the installed CLI and always matches its version
 
 Each review skill installs everywhere except its own agent. `agents/antigravity/skills.json` registers `~/.agents/skills` for Antigravity (including custom `--gemini-dir` sessions such as T3 Code) and hides `gemini-review` there.
 - `/code-simplifier` — Simplify, restructure, and de-slop changed code before a PR
-- `/database-schema-designer` — Design robust SQL and NoSQL schemas
 - `/baseline` — Install quality baseline (linter, formatter, hooks, dead-code scan)
-- `/quality-python` — Python structure, typing, error handling, IO, and tests
 - `/quality-react` — React structure, state ownership, effects, accessibility, and tests
 - `/quality-ruby` — Ruby/Rails structure, ActiveRecord, errors, and RSpec quality
-- `/quality-typescript` — Stronger TypeScript domain types, strictness, and test boundaries
 - `/react-doctor` — Catch React issues after changes
 - `/react-native-skills` — React Native and Expo performance patterns
 - `/react-router` — React Router patterns and mode-specific guidance
 - `/vercel-react-best-practices` — React/Next.js performance patterns
-- `/nestjs-best-practices` — NestJS architecture and API patterns
 - `/security-audit` — Multi-phase security audit with adversarial validation (vendored from cloudflare/security-audit-skill)
 - `/audit-ai-frontend` — Triage AI-looking UI: generic aesthetics, weak copy, a11y gaps
 - `/improve` — Senior codebase survey and improvement plan
