@@ -361,9 +361,7 @@ install_sync_launchd() {
     fi
 
     mkdir -p "$(dirname "$plist")" "$(dirname "$log")"
-    local tmp
-    tmp="$(mktemp "$plist.XXXXXX")"
-    cat > "$tmp" << EOF
+    cat > "$plist" << EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -392,8 +390,6 @@ install_sync_launchd() {
 </dict>
 </plist>
 EOF
-
-    mv -f "$tmp" "$plist"
 
     if ! launchctl print "$domain/$label" >/dev/null 2>&1; then
         launchctl bootstrap "$domain" "$plist"
