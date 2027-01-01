@@ -51,7 +51,7 @@ OPTIONS:
     --git           Install git configurations
     --config        Install tool configs (ripgrep, gh, ghostty)
     --ssh           Install SSH config
-    --sync          Schedule nightly bin/repos-sync (launchd on macOS, systemd timer on Linux)
+    --sync          Schedule bin/repos-sync every 30 minutes (launchd on macOS, systemd timer on Linux)
     --claude        Install skills to Claude Code (~/.claude)
     --codex         Install skills (~/.agents) and subagents (~/.codex/agents) to Codex
     --antigravity   Install AGENTS.md and skills for Antigravity (~/.gemini, ~/.agents/skills)
@@ -339,7 +339,7 @@ install_config() {
 }
 
 install_sync() {
-    info "Scheduling nightly repos-sync..."
+    info "Scheduling repos-sync every 30 minutes..."
     local log="$HOME/.local/state/repos-sync.log"
     if [[ "$(uname -s)" == Darwin ]]; then
         install_sync_launchd "$log"
@@ -352,11 +352,10 @@ install_sync_launchd() {
     local log=$1
     local label="com.dots.repos-sync"
     local plist="$HOME/Library/LaunchAgents/$label.plist"
-    local domain
-    domain="gui/$(id -u)"
+    local domain="gui/$UID"
 
     if [[ "$DRY_RUN" == true ]]; then
-        info "[DRY RUN] Would write $plist (daily 03:00) and load it"
+        info "[DRY RUN] Would write $plist (every 30 minutes) and load it"
         return
     fi
 
@@ -375,12 +374,16 @@ install_sync_launchd() {
         <string>$DOTFILES_DIR/bin/repos-sync</string>
     </array>
     <key>StartCalendarInterval</key>
-    <dict>
-        <key>Hour</key>
-        <integer>3</integer>
-        <key>Minute</key>
-        <integer>0</integer>
-    </dict>
+    <array>
+        <dict>
+            <key>Minute</key>
+            <integer>0</integer>
+        </dict>
+        <dict>
+            <key>Minute</key>
+            <integer>30</integer>
+        </dict>
+    </array>
     <key>StandardOutPath</key>
     <string>$log</string>
     <key>StandardErrorPath</key>
@@ -389,18 +392,26 @@ install_sync_launchd() {
 </plist>
 EOF
 
-    local changed=true
-    cmp -s "$tmp" "$plist" && changed=false
-    mv -f "$tmp" "$plist"
-
-    if ! launchctl print "$domain/$label" >/dev/null 2>&1; then
-        launchctl bootstrap "$domain" "$plist"
-        info "Loaded $label (daily 03:00, log: $log)"
-    elif [[ "$changed" == true && -z "${REPOS_SYNC_RUNNING:-}" ]]; then
+    if launchctl print "$domain/$label" >/dev/null 2>&1; then
+        if cmp -s "$tmp" "$plist"; then
+            rm -f "$tmp"
+            return
+        fi
+        if [[ -n "${REPOS_SYNC_RUNNING:-}" ]]; then
+            rm -f "$tmp"
+            warn "$label changed but can't reload itself mid-sync; run install.sh --sync"
+            return
+        fi
         launchctl bootout "$domain/$label"
-        launchctl bootstrap "$domain" "$plist"
-        info "Reloaded $label"
+        for _ in {1..30}; do
+            launchctl print "$domain/$label" >/dev/null 2>&1 || break
+            sleep 1
+        done
     fi
+
+    mv -f "$tmp" "$plist"
+    launchctl bootstrap "$domain" "$plist"
+    info "Loaded $label (every 30 minutes, log: $log)"
 }
 
 install_sync_systemd() {
@@ -408,12 +419,12 @@ install_sync_systemd() {
     local dir="$HOME/.config/systemd/user"
 
     if ! command -v systemctl >/dev/null 2>&1; then
-        warn "systemctl not found; skipping nightly repos-sync"
+        warn "systemctl not found; skipping the repos-sync timer"
         return
     fi
 
     if [[ "$DRY_RUN" == true ]]; then
-        info "[DRY RUN] Would write $dir/repos-sync.{service,timer} (daily 03:00) and enable it"
+        info "[DRY RUN] Would write $dir/repos-sync.{service,timer} (every 30 minutes) and enable it"
         return
     fi
 
@@ -430,11 +441,10 @@ StandardError=append:$log
 EOF
     cat > "$dir/repos-sync.timer" << EOF
 [Unit]
-Description=Nightly repos-sync
+Description=Run repos-sync every 30 minutes
 
 [Timer]
-OnCalendar=*-*-* 03:00:00
-Persistent=true
+OnCalendar=*:0/30
 
 [Install]
 WantedBy=timers.target
@@ -444,7 +454,7 @@ EOF
         warn "systemd user manager unreachable; enable repos-sync.timer from a login session"
         return
     fi
-    info "Enabled repos-sync.timer (daily 03:00, log: $log)"
+    info "Enabled repos-sync.timer (every 30 minutes, log: $log)"
 }
 
 install_ssh() {

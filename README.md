@@ -90,7 +90,7 @@ cd ~/dots
 - `--git` - Install git configurations
 - `--config` - Install tool configs (ripgrep, gh, ghostty)
 - `--ssh` - Install SSH config
-- `--sync` - Schedule nightly `repos-sync` at 03:00 (launchd on macOS, systemd timer on Linux)
+- `--sync` - Schedule `repos-sync` every 30 minutes (launchd on macOS, systemd timer on Linux)
 - `--claude` - Install skills to Claude Code (~/.claude)
 - `--codex` / `--openai` - Install skills to Codex (~/.agents)
 - `--antigravity` - Install AGENTS.md and skills for Antigravity (~/.gemini, ~/.agents/skills)
@@ -136,7 +136,7 @@ exec zsh
 
 `repos-sync` fast-forwards the default branch of every repo in `~/Sites` to origin. It skips any repo with uncommitted changes on that branch, local commits, or the branch checked out in another worktree, and never stashes, merges, or resets. If `dots` moved, it re-runs `install.sh --all` (override with `REPOS_SYNC_INSTALL_ARGS`).
 
-`install.sh --sync` (part of `--all`) runs it nightly: launchd on macOS, a systemd user timer on Linux. Logs go to `~/.local/state/repos-sync.log`. Over ssh on macOS, `repos-sync` starts that launchd job instead of syncing in the ssh session, because only the login session can unlock the keychain and ssh agent that private repos need. It waits for the job and prints its log.
+`install.sh --sync` (part of `--all`) runs it every 30 minutes: launchd on macOS, a systemd user timer on Linux. Logs go to `~/.local/state/repos-sync.log`. Over ssh on macOS, `repos-sync` starts that launchd job instead of syncing in the ssh session, because only the login session can unlock the keychain and ssh agent that private repos need. It waits for the job and prints its log. The scheduled job can't reload itself, so after the schedule changes, run `install.sh --sync` once by hand on each Mac.
 
 `up` runs `repos-sync`, then upgrades the machine: on macOS `brew upgrade` (it does not install new Brewfile entries; run `brew bundle` for that); on Omarchy `omarchy-update -y`; everywhere `uv tool`, `bun -g`, `gh` extensions, and `claude`. It keeps going past a failed step and exits non-zero at the end.
 
@@ -148,7 +148,7 @@ fleet up              # upgrade every host
 fleet 'brew bundle'   # or any other command
 ```
 
-Each host needs SSH from every other host with no prompt, and `gh auth login` once so night fetches can authenticate. Omarchy's updater needs passwordless sudo.
+Each host needs SSH from every other host with no prompt, and `gh auth login` once so scheduled fetches can authenticate. Omarchy's updater needs passwordless sudo.
 
 - macOS: turn on Remote Login and add each other host's public key to `~/.ssh/authorized_keys`. The key ssh offers must work unattended: no passphrase, or already loaded in the agent.
 - Linux: `tailscale set --ssh`, and the tailnet policy's `ssh` rule needs `"action": "accept"`. With `"check"`, each connection waits for a browser login and `fleet` hangs until it times out.

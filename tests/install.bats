@@ -77,7 +77,7 @@ setup() {
     [ "$(git config user.name)" = "Real Name" ]
 }
 
-@test "install.sh --sync enables a nightly systemd user timer on Linux" {
+@test "install.sh --sync enables a half-hourly systemd user timer on Linux" {
     export HOME="$BATS_TEST_TMPDIR/home"
     shims="$BATS_TEST_TMPDIR/bin"
     mkdir -p "$HOME" "$shims"
@@ -89,8 +89,35 @@ setup() {
 
     units="$HOME/.config/systemd/user"
     grep -qx "ExecStart=$DOTFILES_DIR/bin/repos-sync" "$units/repos-sync.service"
-    grep -qx 'OnCalendar=\*-\*-\* 03:00:00' "$units/repos-sync.timer"
+    grep -qx 'OnCalendar=\*:0/30' "$units/repos-sync.timer"
     grep -qx -- '--user enable --now repos-sync.timer' "$BATS_TEST_TMPDIR/systemctl.log"
+}
+
+@test "install.sh --sync reloads the launchd job only when its plist changed outside a sync" {
+    export HOME="$BATS_TEST_TMPDIR/home"
+    shims="$BATS_TEST_TMPDIR/bin"
+    calls="$BATS_TEST_TMPDIR/launchctl.log"
+    agents="$HOME/Library/LaunchAgents"
+    plist="$agents/com.dots.repos-sync.plist"
+    mkdir -p "$agents" "$shims"
+    printf '#!/bin/sh\necho Darwin\n' > "$shims/uname"
+    printf '#!/bin/sh\ncase "$1" in\n print) [ -e "%s/loaded" ]; exit ;;\n bootout) rm "%s/loaded" ;;\n bootstrap) touch "%s/loaded" ;;\nesac\necho "$1" >> "%s"\n' "$HOME" "$HOME" "$HOME" "$calls" > "$shims/launchctl"
+    chmod +x "$shims/uname" "$shims/launchctl"
+    export PATH="$shims:$PATH"
+    echo old > "$plist"
+    touch "$HOME/loaded"
+
+    REPOS_SYNC_RUNNING=1 "$INSTALL_SCRIPT" --sync
+    [ "$(cat "$plist")" = old ]
+    [ ! -e "$calls" ]
+
+    "$INSTALL_SCRIPT" --sync
+    [ "$(grep -c '<key>Minute</key>' "$plist")" -eq 2 ]
+    [ "$(paste -sd' ' "$calls")" = "bootout bootstrap" ]
+
+    "$INSTALL_SCRIPT" --sync
+    [ "$(paste -sd' ' "$calls")" = "bootout bootstrap" ]
+    [ "$(ls "$agents")" = com.dots.repos-sync.plist ]
 }
 
 @test "on Omarchy, install leaves the bash and ghostty configs Omarchy owns" {
