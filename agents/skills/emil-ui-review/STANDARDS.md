@@ -29,7 +29,7 @@ A finding is a place where the code violates one of these. Rank by the priority 
 - No font-weight change on hover/active/selected — swapping weight reflows the text by a pixel. Use color, background, or a non-reflowing indicator instead.
 - Skeletons and spinners occupy the same box the loaded content will.
 
-## Motion · see `emil-animate`
+## Motion · see `emil-design-eng`
 
 - Every animation answers "why does this move?" — feedback, spatial continuity, state change, or preventing a jarring jump. "Looks cool" on a frequently-seen element is a block.
 - Frequency-appropriate: keyboard-initiated and 100+/day actions get no animation; occasional gets standard; rare/first-run can have delight.

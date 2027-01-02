@@ -62,7 +62,7 @@ Radix animates **exit** via `[data-state="open"|"closed"]` (it suspends unmount 
 .el { animation: fade-in 1s ease; }
 ```
 
-- `animation-fill-mode: forwards` keeps the end state (most common — dialogs/popovers). `backwards` applies the first keyframe before the animation starts (useful for delayed enters so you don't set initial styles by hand). `both` does both.
+- `animation-fill-mode: backwards` applies the first keyframe before the animation starts, which is what a delayed enter needs. `forwards` keeps the end state, for an exit that waits to be unmounted. Don't use `forwards` or `both` on an entrance: the transform it keeps, even `translateY(0)`, makes `position: fixed` children scroll with the element.
 - Omitting `0%`/`100%` makes CSS use the element's existing values there (`@keyframes blink { 50% { visibility: hidden; } }`).
 - `animation-iteration-count: infinite` for loops; `animation-direction: alternate` for back-and-forth; `animation-play-state: paused` to pause (transitions can't).
 - Re-trigger a keyframe animation in React by changing the element's `key`.
@@ -140,18 +140,19 @@ Common patterns:
 - **Seamless tab highlight** — duplicate the tab list styled active, clip it to the active tab, animate the clip on click (avoids color-transition timing problems).
 - **Hold-to-delete** — a red `position:absolute; inset:0` overlay hidden from the right (`inset(0 100% 0 0)`), revealed left→right while held. Reveal slowly and evenly, snap back fast — **asymmetric transitions**:
   ```css
-  .hold-overlay { transition: clip-path 0.2s ease-out; }          /* release: fast */
-  .button:active .hold-overlay { transition: clip-path 1.5s linear; } /* hold: slow, even */
-  .button:active { transform: scale(0.97); }
+  .hold-overlay { clip-path: inset(0 100% 0 0); transition: clip-path 200ms ease-out; }        /* release: fast */
+  .button[data-holding] .hold-overlay { clip-path: inset(0); transition: clip-path 2s linear; } /* hold: slow, even */
+  .button[data-holding] { transform: scale(0.97); }
   ```
+  Fire the action from a timer, not from `transitionend`. The full recipe is in [RECIPES.md](RECIPES.md).
 
 ## Stagger (CSS)
 
 Split into per-item elements, pass an `--index`, and delay by it. Letters/inline elements need `display: inline-block` (transforms need a box) and `overflow: hidden` on the container to hide their initial position; use `animation-fill-mode: backwards` so they aren't visible before starting.
 
 ```css
-.item { animation: enter 0.6s ease both; animation-delay: calc(var(--delay) * var(--stagger)); --delay: 120ms; }
-@keyframes enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.item { animation: enter 0.6s ease backwards; animation-delay: calc(var(--index) * 50ms); }
+@keyframes enter { from { opacity: 0; transform: translateY(10px); } }
 ```
 
 For a self-drawing check/reveal, stagger with `animation-delay`; see [svg-animation.md](svg-animation.md).

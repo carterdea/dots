@@ -17,7 +17,7 @@ For one-shot entrances (a hero, a personal site intro). Each element carries its
 
 ```css
 .stagger > * {
-  animation: enter 0.6s ease both;
+  animation: enter 0.6s ease backwards;
   animation-delay: var(--delay, 0ms);
 }
 
@@ -39,8 +39,7 @@ For one-shot entrances (a hero, a personal site intro). Each element carries its
 }
 ```
 
-- `both` is required. `backwards` applies the first keyframe during the delay, so later items don't flash their final state before they animate. `forwards` keeps the end state.
-- Omitting `to` makes the keyframe animate to the element's own styles.
+- `backwards` holds the first frame during the delay so later items don't flash. Omit `to` to animate back to the element's own styles. With `both` or `forwards`, the transform can keep a fixed child anchored to the item long after the entrance ends.
 - Changing a custom property on a parent recalculates styles for every descendant. That's fine for a one-shot entrance, but don't drive per-frame values (a drag) through an inherited variable on a large tree.
 
 ## Overlap: Motion variants with a non-uniform stagger
@@ -107,7 +106,7 @@ Siblings close the gap *while* the removed item fades, not after.
 </ul>
 ```
 
-Without a library: before running the exit, read the element's offset, set `position: absolute` with that `top`/`left` on it (the parent needs `position: relative`), then emil-animate it out. Animate the siblings with FLIP or let them reflow.
+Without a library: before running the exit, read the element's offset, set `position: absolute` with that `top`/`left` on it (the parent needs `position: relative`), then animate it out. Animate the siblings with FLIP or let them reflow.
 
 ## Together: crossfade views in a resizing container
 

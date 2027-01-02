@@ -2,7 +2,7 @@
 
 Everything a user feels about your motion collapses into one number: does each frame land inside the **frame budget**? Mechanics are drawn from [Motion's performance guide](https://motion.dev/docs/performance).
 
-Whether the motion should exist at all is `emil-review-animations`; React Native's threads are `emil-animate-expo`.
+Whether the motion should exist at all is `/emil-improve-animations remove`; React Native's threads are `emil-animate-expo`.
 
 Imagine [Sonner](https://sonner.emilkowal.ski/) running at 30fps — same easing, same durations, same code. Nobody would have cared. Performance is not a polish pass applied after the motion is good; it's what lets good motion register at all.
 
@@ -76,16 +76,16 @@ This is not theoretical. Vercel's dashboard animated the active tab highlight wi
 
 **The pattern to watch for: motion that runs *while* the page is doing heavy work.** Page transitions, tab switches during navigation, animations that fire alongside data loading or hydration. That's the case where the main-thread cost is guaranteed to bite, and the case where CSS wins.
 
-Framer Motion *can* be hardware-accelerated, but only if you animate the transform as a **string**:
+Motion's shorthands are hardware-accelerated from `motion` 14.2. Check the installed version first:
 
 ```jsx
-<motion.div animate={{ x: 100 }} />                          // main thread, can jank
-<motion.div animate={{ transform: "translateX(100px)" }} />  // hardware accelerated
+<motion.div animate={{ x: 100 }} />                          // motion 14.2+: hardware accelerated. Before: main thread, can jank
+<motion.div animate={{ transform: "translateX(100px)" }} />  // hardware accelerated in every version
 ```
 
-**Why:** Motion hands only `opacity`, `filter`, `clipPath`, and a full `transform` string to WAAPI. `x`, `y`, `scale`, and `rotate` are composed into one transform in JS every frame, so they stay on `requestAnimationFrame`. A string loses the hand-off too if you set `onUpdate`, `transformTemplate`, `repeatDelay`, `repeatType: "mirror"`, or `damping: 0`.
+**Why:** Motion hands `opacity`, `filter`, `clipPath`, and a full `transform` string to WAAPI. Before 14.2, `x`, `y`, `scale`, and `rotate` were composed into one transform in JS every frame, so they stayed on `requestAnimationFrame`. Any of them loses the hand-off if you set `onUpdate`, `transformTemplate`, `repeatDelay`, `repeatType: "mirror"`, or `damping: 0`. Layout animations run on the main thread in every version.
 
-The shorthands are more readable, so use them by default — and reach for the string form when the animation must survive a busy main thread.
+The shorthands are more readable, so use them by default. On an older version, upgrade or use the string form when the animation must survive a busy main thread.
 
 **Acceleration is progressive enhancement, not a guarantee.** There are many conditions under which a browser silently declines to accelerate, and they change between versions — Chrome, for instance, historically didn't accelerate percentage-based transforms:
 
@@ -171,4 +171,4 @@ End every diagnosis by telling the user how to confirm the fix: record the same 
 
 ---
 
-For the surrounding decisions — whether to animate at all, easing, duration, springs, interruptibility — see the `emil-animate` skill. For reduced motion, see `emil-touch-and-accessibility`.
+For the surrounding decisions — whether to animate at all, easing, duration, springs, interruptibility — see the `emil-design-eng` skill. For reduced motion, see `emil-touch-and-accessibility`.

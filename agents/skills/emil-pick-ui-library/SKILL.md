@@ -104,4 +104,4 @@ Flag and redirect when you see:
 - `@keyframes` used for anything that can be re-triggered while it's still playing.
 - A heavy library imported only to detect that an element scrolled into view.
 
-For the rules that govern *how* the chosen tool should be used — easing, duration, origin, interruptibility — use the `emil-animate` skill.
+For the rules that govern *how* the chosen tool should be used — easing, duration, origin, interruptibility — use the `emil-design-eng` skill.

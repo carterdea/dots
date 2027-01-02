@@ -212,7 +212,7 @@ dots/
 └── agents/                 # Shared agent config (Claude, Codex, Antigravity)
     ├── AGENTS.md           # Global instructions
     ├── subagents/          # Subagent definitions (14 agents)
-    └── skills/             # Skills (103 skills)
+    └── skills/             # Skills (97 skills)
 ```
 
 ## AI Assistant Configuration
@@ -263,18 +263,18 @@ Some shared skills include a `package.json` for local validation helpers. Any ag
 - `/prove-it-bug-fix` - Failing reproduction test before fix
 
 **Frontend and Design:**
-- `/emil-design-eng` - Emil Kowalski's broad design engineering skill, for tasks wider than any focused `emil-*` skill. From [emilkowalski/skills](https://github.com/emilkowalski/skills/tree/main/skills/emil-design-eng)
+- `/emil-design-eng` - Build or fix one animation, or design engineering work wider than any focused `emil-*` skill. From [emilkowalski/skills](https://github.com/emilkowalski/skills/tree/main/skills/emil-design-eng)
 - `/stageshow` - Product UI illustrations and animated cursor demos. Vendored from [benjitaylor/skills](https://github.com/benjitaylor/skills/tree/main/stageshow)
 - `/no-ui-flash` - Prevent wrong-state flashes in SPA/SSR auth and state gates
 
 **Emil Kowalski UI Skills:**
 By Emil Kowalski: [AI for UI](https://aiforui.dev/) and [emilkowalski/skills](https://github.com/emilkowalski/skills). Start with `/emil-ask-emil` to pick one.
 
-- Build something new: `/prototype` or `/emil-get-creative` to find a direction, `/emil-pick-ui-library` before adding a dependency, then `/emil-animate`, `/emil-choreograph`, `/emil-gestures`, `/emil-component-design`, `/emil-forms-and-inputs`, `/emil-ask-sonner`, or `/emil-build-a-tool`
+- Build something new: `/prototype` or `/emil-get-creative` to find a direction, `/emil-pick-ui-library` before adding a dependency, then `/emil-design-eng`, `/emil-choreograph`, `/emil-gestures`, `/emil-component-design`, `/emil-forms-and-inputs`, `/emil-ask-sonner`, or `/emil-build-a-tool`
 - Visual foundations: `/emil-design-foundations`, `/emil-typography`, `/emil-color`, `/emil-surfaces`, `/emil-interaction-details`, `/emil-ui-polish`
 - Design systems: `/emil-design-system-setup`, `/emil-design-system-review`, `/emil-kitchen-sink`
-- Before shipping: `/emil-ui-review`, `/emil-break-ui`, `/emil-interrupt-ui`, `/emil-fix-layout-shift`, `/emil-review-animations`, `/emil-touch-and-accessibility`, `/emil-performance`, `/animation-performance`, `/emil-prep-for-prod`
-- Fix an existing app: `/emil-improve-animations`, `/emil-find-animation-opportunities`, `/emil-remove-animations`, `/emil-unslop-design`
+- Before shipping: `/emil-ui-review`, `/emil-break-ui`, `/emil-improve-animations interrupt`, `/emil-fix-layout-shift`, `/emil-improve-animations review`, `/emil-touch-and-accessibility`, `/emil-performance`, `/emil-prep-for-prod`
+- Fix an existing app: `/emil-improve-animations` (`audit`, `find`, `remove`, or `performance`), `/emil-unslop-design`
 - Build for mobile: `/emil-mobile-native`, `/emil-animate-expo`, `/write-swift`
 - References: `/emil-apple-design`, `/emil-ask-lapse`
 - Thinking and output: `/emil-product-thinking`, `/emil-borrow-a-brain`, `/emil-package-my-work`

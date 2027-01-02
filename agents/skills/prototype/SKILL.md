@@ -32,7 +32,7 @@ With no project, use a plain light document: system font, neutral grays, one acc
 
 ### 3. Loadout
 
-Before writing variant code, load the craft skills the brief touches and apply them to every variant equally: `emil-design-foundations` always; `emil-typography` for text-led pieces; `emil-color` for palette or theme; `emil-surfaces` for cards, modals, and anything that stacks; `emil-animate` for motion; `emil-forms-and-inputs` for inputs and buttons. Run `emil-ui-polish` and `emil-touch-and-accessibility` before Carter sees the picker.
+Before writing variant code, load the craft skills the brief touches and apply them to every variant equally: `emil-design-foundations` always; `emil-typography` for text-led pieces; `emil-color` for palette or theme; `emil-surfaces` for cards, modals, and anything that stacks; `emil-design-eng` for motion; `emil-forms-and-inputs` for inputs and buttons. Run `emil-ui-polish` and `emil-touch-and-accessibility` before Carter sees the picker.
 
 ### 4. Directions
 

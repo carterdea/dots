@@ -1,13 +1,13 @@
 ---
 name: emil-gestures
-description: "Build drag, swipe, and sheet interactions that track the finger 1:1 and stay interruptible. Use when building or fixing anything the user drags, swipes, flings, holds, or dismisses with a gesture — drawers, sheets, swipe-to-dismiss toasts and cards, drag-to-reorder, pull-to-refresh, hold-to-confirm — or when a gesture feels laggy, disconnected from the finger, jumps on release, or can't be caught mid-animation. Triggers on — gesture, drag, swipe, fling, sheet, snap points, Base UI Drawer, Vaul, Motion drag props, rubber-band, pull to refresh, hold to delete, touch-action, \"doesn't follow my finger\", \"jumps when I let go\", \"can't grab it mid-animation\". For tooltip delays, hover intent, menus, and timers use emil-interaction-details; for checking every animation in an app for interruptions use emil-interrupt-ui."
+description: "Build drag, swipe, and sheet interactions that track the finger 1:1 and stay interruptible. Use when building or fixing anything the user drags, swipes, flings, holds, or dismisses with a gesture — drawers, sheets, swipe-to-dismiss toasts and cards, drag-to-reorder, pull-to-refresh, hold-to-confirm — or when a gesture feels laggy, disconnected from the finger, jumps on release, or can't be caught mid-animation. Triggers on — gesture, drag, swipe, fling, sheet, snap points, Base UI Drawer, Vaul, Motion drag props, rubber-band, pull to refresh, hold to delete, touch-action, \"doesn't follow my finger\", \"jumps when I let go\", \"can't grab it mid-animation\". For tooltip delays, hover intent, menus, and timers use emil-interaction-details; for checking every animation in an app for interruptions use emil-improve-animations interrupt."
 ---
 
 # Gesture-Driven UI
 
 How to build gestures that feel physical. A gesture is direct manipulation: while the finger is down, the UI is the finger; the moment it lifts, physics takes over. Every rule below follows from that split.
 
-This skill builds the gesture. When a drag should start, the tension curves, and the velocity thresholds per component are in `/emil-interaction-details`; motion that no finger drives is `/emil-animate`.
+This skill builds the gesture. When a drag should start, the tension curves, and the velocity thresholds per component are in `/emil-interaction-details`; motion that no finger drives is `/emil-design-eng`.
 
 ## First decision: build it, or use a solution that exists?
 
@@ -36,13 +36,17 @@ Is the pointer currently down?
 ### Release phase rules
 
 - **Custom drags finish with a spring, seeded with the gesture's velocity.** The element should leave the finger at the speed it was moving. A fixed-duration ease here makes every fling land identically, which reads as fake.
-- **Dismiss on distance OR velocity.** Passing a distance threshold (25% of a sheet's height) dismisses, but so does a fast flick over a short distance (500 px/s at release). In Motion, read both from `onDragEnd`'s `info.offset` and `info.velocity`. If you measure velocity as distance ÷ time over the whole gesture, as Vaul does, the threshold is 0.4 px/ms instead; the two numbers aren't interchangeable. Distance-only thresholds make flicks feel ignored.
+- **Dismiss on distance OR velocity.** Passing a distance threshold (25% of a sheet's height) dismisses, but so does a fast flick over a short distance (500 px/s at release). Read the distance from `onDragEnd`'s `info.offset`, and track the speed yourself from the last move. The flick has to point the way the element leaves: a flick back cancels, even past the distance threshold. A finger that rested more than 50ms before lifting has no speed left. If you measure velocity as distance ÷ time over the whole gesture, as Vaul does, the threshold is 0.4 px/ms instead; the two numbers aren't interchangeable. Distance-only thresholds make flicks feel ignored.
+- **A cancelled gesture isn't a release.** `pointercancel` means the browser took the pointer over, usually to scroll. Skip both tests and go back. Motion calls `onDragEnd` for it too, so check `event.type === "pointercancel"`.
+- **Leave the screen, not the box.** A dismissed element travels until it's past the viewport edge, not by its own height or width. Measure from where it sits, or it stops in view.
 - **Bounce belongs only at the end of a drag.** A drag applies force — like throwing a ball at a wall — so a slight bounce feels physical when the throw lands in view, like a card settling into a slot or a sheet reaching a snap point. The same element closed by a button press gets **zero** bounce: no force was applied. Something thrown off-screen or returning from a rubber-band stretch gets none either. Keep bounce at 0.2 or less.
 - **Snap-back is fast.** If the gesture doesn't pass the threshold, return with a spring around 300ms and no bounce — a slow snap-back feels like the UI is disagreeing with the user in slow motion.
 
 ## Interruptibility is non-negotiable
 
 The user must be able to catch a sheet mid-close and drag it back. Springs allow this: when retargeted mid-flight they keep their current velocity, so the redirect is seamless. CSS `@keyframes` restart from zero and cannot be caught — this is why Sonner's early CSS enter animation made toasts jump when a second toast arrived. **Never use a keyframe animation on anything a gesture can touch.** CSS transitions and springs only.
+
+In a hand-written gesture, read `getComputedStyle(el).transform` on pointer down and start the drag from there. The value you last set is where the element was going, not where it is, so starting from it makes the element jump under the finger.
 
 ## Linked values
 
@@ -60,6 +64,7 @@ One source of truth means the overlay is always exactly as faded as the drawer i
 ```jsx
 const y = useMotionValue(0);
 const threshold = sheetHeight * 0.25;
+const last = useRef({ t: 0, velocity: 0 });
 
 <motion.div
   drag="y"
@@ -67,12 +72,23 @@ const threshold = sheetHeight * 0.25;
   dragConstraints={{ top: 0 }}
   dragElastic={0.2}
   dragMomentum={false}
+  onDrag={(e, info) => {
+    if (!info.delta.y) return; // Motion can repeat the last move on the next frame
+    const now = performance.now();
+    last.current = { velocity: (info.delta.y / Math.max(now - last.current.t, 8)) * 1000, t: now };
+  }}
   onDragEnd={(e, info) => {
-    if (info.offset.y > threshold || info.velocity.y > 500) dismiss();
-    else animate(y, 0, { type: 'spring', visualDuration: 0.3, bounce: 0, velocity: info.velocity.y });
+    const cancelled = e.type === 'pointercancel';
+    const rested = performance.now() - last.current.t > 50;
+    const velocity = cancelled || rested ? 0 : last.current.velocity;
+    const flickedBack = velocity < -200;
+    if (!cancelled && !flickedBack && (info.offset.y > threshold || velocity > 500)) dismiss();
+    else animate(y, 0, { type: 'spring', visualDuration: 0.3, bounce: 0, velocity });
   }}
 />
 ```
+
+Don't use `info.velocity` for the decision. Motion averages it over 100ms, so a drag down that ends in a flick back up still reads as moving down.
 
 Use `visualDuration`, not `duration`: a `duration` spring starts from rest and ignores the velocity you pass it.
 
@@ -99,6 +115,10 @@ Mark interactive children with `data-base-ui-swipe-ignore` so pressing a button 
 ## Hold gestures are asymmetric
 
 Hold-to-delete and similar press-and-hold interactions use **`linear`** during the hold — the animation visualizes time passing, and time passes linearly; any other curve lies about how long is left. On release before completion, snap back fast with `ease-out`. The deliberate phase is slow and honest; the cancel is instant. Symmetric timing here is a bug.
+
+Fire the action from a timer you start on press, not from `transitionend`. A second press while the fill drains reverses the transition, and browsers shorten a reversed transition, so the action can fire early. Start the fill from empty on every press, so it always shows the time that's left.
+
+Sliding off the button cancels. On touch, `pointerleave` won't tell you: the browser captures the pointer for the element you pressed. Check on `pointermove` that the finger is still inside the button's box.
 
 ## Touch checklist
 

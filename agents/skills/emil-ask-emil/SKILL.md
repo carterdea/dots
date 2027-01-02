@@ -46,32 +46,28 @@ The pieces that sit on the foundation.
 - **`/emil-component-design`** — the *props API* of a component other people will reuse: composition over configuration, compound components, controlled/uncontrolled. Not how it looks.
 - **`/emil-forms-and-inputs`** — forms, inputs, buttons, validation timing, loading and disabled states, submit behavior. Anything a user types into or presses.
 - **`/emil-gestures`** — anything people drag, swipe, fling, or hold: drawers, sheets, swipeable cards, hold-to-confirm. Tracks the finger 1:1, then hands the release to a spring. Reach for it when *building* a gesture, or when one lags behind the finger or jumps on release.
-- **`/emil-animate`** — whether to animate at all, then what for, which tool, which properties, easing, duration, springs, enter/exit, decided in that order. New motion, or motion that looks *wrong*.
-- **`/emil-choreograph`** — several things moving off one event: staggers, hero entrances, view swaps, multi-step flows, siblings closing a gap. One element's curve belongs to `/emil-animate`.
+- **`/emil-design-eng`** — build new motion, or fix motion that looks *wrong*: whether to animate at all, then what for, which tool, which properties, easing, duration, springs, enter/exit, decided in that order. Also the broad design engineering skill, when the task is too wide for a focused one.
+- **`/emil-choreograph`** — several things moving off one event: staggers, hero entrances, view swaps, multi-step flows, siblings closing a gap. One element's curve belongs to `/emil-design-eng`.
 - **`/emil-apple-design`** — Apple-grade fluid interfaces on the web: springs, momentum, rubber-banding, interruptible gestures, materials.
 - **`/emil-animate-expo`** — animation in React Native and Expo: Reanimated, the UI thread, gesture handler, springs on native.
 - **`/emil-ask-sonner`** — Sonner, the toast library: its API, options, and the right call for a given toast.
-- **`/emil-design-eng`** — the broad design engineering skill. Only when the task is too wide for any focused skill above; a focused one always does the narrow job better.
 
 ## Refine
 
 The screen works. Now it has to feel built.
 
-- **`/emil-ui-polish`** — the invisible pass: font rendering, tabular numbers, layout shift, hover/focus/pressed states, hit areas, truncation, stacking. A static screen that looks *unfinished*; motion belongs to `/emil-animate`.
+- **`/emil-ui-polish`** — the invisible pass: font rendering, tabular numbers, layout shift, hover/focus/pressed states, hit areas, truncation, stacking. A static screen that looks *unfinished*; motion belongs to `/emil-design-eng`.
 - **`/emil-interaction-details`** — the behavior between input and response: tooltip delays and skip groups, tension past a drag's limit, velocity on release, hover intent, gaps the pointer crosses, timers that wait. Reach for it when something works but doesn't feel right *in the hand* — a toolbar that makes you wait on every tooltip, a slider that stops dead, a sheet you have to drag halfway to close.
-- **`/emil-performance`** — virtualization, preloading, GPU compositing, layout stability, and animations that drop frames. Anything measured in frames, milliseconds, or scroll jank.
+- **`/emil-performance`** — virtualization, preloading, GPU compositing, layout stability, and animations that drop frames. The whole-app view; for one janky animation use `/emil-improve-animations performance`. Anything measured in frames, milliseconds, or scroll jank.
 - **`/emil-fix-layout-shift`** — load every page of the app on a slow connection at phone and desktop widths, record every layout shift (on load and after clicks), fix the cause of each one, and record a before/after video of every fix. Reach for it when content jumps, a button moves right before it's clicked, or the user says "CLS".
-- **`/emil-interrupt-ui`** — interrupt every animation halfway and fix the ones that jump, restart, ignore clicks, or block the page. Reach for it when something breaks if you click quickly, or once the app is built and anything opens and closes.
-- **`/emil-find-animation-opportunities`** — search the app for places that *should* move and don't, and propose motion with exact values. Read-only; it proposes, it doesn't implement.
-- **`/emil-remove-animations`** — sweep the app for motion that shouldn't exist: animations on things used all day, decorative delays, motion that slows people down.
-- **`/emil-improve-animations`** — audit all the motion code in the app and write prioritized, self-contained plans for other agents to execute. The whole-app pass, read-only; for one diff use `/emil-review-animations`.
+- **`/emil-improve-animations`** — everything about motion that already exists, in six modes. `audit` covers the whole app and writes prioritized plans for other agents. `find` proposes motion where it's missing. `remove` deletes motion that slows people down. `interrupt` fixes animations that jump, restart, or ignore clicks when cut off halfway. `performance` finds why one drops frames. `review` is under Check.
 - **`/emil-touch-and-accessibility`** — tap targets, hover vs touch, focus management, aria, reduced motion, iOS Safari quirks. This is a floor, not a refinement — if it fails here it ships broken for someone, so run it even when the screen already looks finished.
-- **`/emil-mobile-native`** — the platform layer on a phone: sticky hover, the tap flash, `100vh`, inputs that zoom, safe areas, the software keyboard, overscroll, `theme-color`. Reach for it when the complaint is "it works in Chrome but feels like a website on my phone". Most of those reports aren't animation problems, so try this before `/emil-animate`.
+- **`/emil-mobile-native`** — the platform layer on a phone: sticky hover, the tap flash, `100vh`, inputs that zoom, safe areas, the software keyboard, overscroll, `theme-color`. Reach for it when the complaint is "it works in Chrome but feels like a website on my phone". Most of those reports aren't animation problems, so try this before `/emil-design-eng`.
 
 ## Check
 
 - **`/emil-ui-review`** — point it at a diff, a generated component, or a PR and get findings ranked by how much they hurt. It **reports, it doesn't fix**. Reach for it after an agent builds UI, which is the case it exists for: models produce interfaces that look right in a screenshot and fall apart under a real cursor.
-- **`/emil-review-animations`** — review motion code in a diff or PR against a high craft bar: easing, duration, origin, frequency, frames. Reports findings; for the whole app use `/emil-improve-animations`.
+- **`/emil-improve-animations review`** — review motion code in a diff or PR against a high craft bar: easing, duration, origin, frequency, frames. Reports findings; for the whole app use `audit`.
 - **`/emil-break-ui`** — feed a component or screen its realistic worst case (long names, missing fields, a count of 1, empty lists, 1,000 rows) behind a Demo data / Worst case toggle. It **reports, then fixes what you pick**. Reach for it before shipping any feature that renders real data.
 - **`/emil-prep-for-prod`** — sweep the **whole app** before a launch, a release, or a demo: accessibility, performance, mobile, forms, loading/empty/error states, motion, dark mode, leftover debug output and dev tools, metadata. It **fixes what a diff can fix**, then lists what needs a phone or a person and ends with Ship or Not yet. It's the one exception to "one or two skills": it crosses every other skill on purpose, an inch deep, and names the owning skill when a finding needs more than a one-line fix. Run it last, and **never while the screen is still being designed** — it fixes defects, not taste.
 - **`/emil-unslop-design`** — strip the visual tells that mark a screen as AI-generated (indigo gradients, glassmorphism, emoji feature grids, the centered-hero sameness), then put a point of view back in. Reach for it when a screen "looks vibe-coded" or generic, or as a pass after generating any marketing page, dashboard, or app screen. It **fixes by default**; ask for an audit to get findings only.
@@ -87,7 +83,7 @@ Run beneath the others. Reach for them when the **words**, not the work, are the
 
 Off the flow entirely.
 
-- **`/emil-ask-lapse`** — Lapse, the animation inspector: installing it, driving the panel, takes, named moments, diffs, jank reports, the MCP and Playwright integrations. Reach for it when you need to *see* what an animation is doing frame by frame. `/emil-animate` decides what the motion should be; `/emil-ask-lapse` is how you look at what it currently is. They pair: inspect with Lapse, fix with `/emil-animate`.
+- **`/emil-ask-lapse`** — Lapse, the animation inspector: installing it, driving the panel, takes, named moments, diffs, jank reports, the MCP and Playwright integrations. Reach for it when you need to *see* what an animation is doing frame by frame. `/emil-design-eng` decides what the motion should be; `/emil-ask-lapse` is how you look at what it currently is. They pair: inspect with Lapse, fix with `/emil-design-eng`.
 - **`/writing-great-skills`** — write skill files that actually change what an agent does. Reach for it when the user is packaging their own taste, or when a skill they wrote is being ignored.
 - **`/emil-learn-taste`** — turn the design corrections from a session (said out loud, silent edits to files the agent wrote, repeated nudges, reverts) into rules with reasons in DESIGN.md, or a lint check when one would catch it. Reach for it at the end of a session where the user corrected the agent more than once. It records the user's taste; `/emil-design-system-setup` builds the system it adds to.
 - **`/emil-borrow-a-brain`** — turn a person's or company's published work into a skill that answers the way they would: collect the whole corpus, extract sourced claims, cluster them into references, write the skill, test it. Reach for it when the user says "make a skill out of X's essays / talks / blog". `/writing-great-skills` packages the user's own taste; this one packages someone else's published thinking.
@@ -105,20 +101,20 @@ The routes that get confused. Each pair is one question, not two skills to read.
 | --- | --- | --- |
 | `emil-design-foundations` / `emil-ui-polish` | Is the layout itself wrong, or right but unfinished? | Wrong → foundations. Unfinished → polish. |
 | `emil-ui-polish` / `emil-ui-review` | Do you want it fixed, or told what's wrong? | Fixed → polish. Told → review. |
-| `emil-animate` / `emil-interaction-details` | Is it how it moves, or when and whether it responds? | Curve, duration, spring → animate. Delay, threshold, tension, velocity, timer → interaction-details. |
+| `emil-design-eng` / `emil-interaction-details` | Is it how it moves, or when and whether it responds? | Curve, duration, spring → design-eng. Delay, threshold, tension, velocity, timer → interaction-details. |
 | `emil-gestures` / `emil-interaction-details` | Are you building the drag, or tuning how it responds? | The whole gesture, tracking and release → gestures. A threshold, a delay, tension at the limit → interaction-details. |
-| `emil-animate` / `emil-interrupt-ui` | Does it look wrong when it plays, or when you cut it off? | Plays wrong → animate. Breaks halfway → interrupt-ui. |
+| `emil-design-eng` / `emil-improve-animations interrupt` | Does it look wrong when it plays, or when you cut it off? | Plays wrong → design-eng. Breaks halfway → interrupt. |
 | `emil-ui-review` / `emil-break-ui` | Is it the code you doubt, or the data? | Code → review. Data → break-ui. |
-| `emil-animate` / `emil-performance` | Does it look wrong, or does it drop frames? | Looks wrong → animate. Drops frames → performance. |
+| `emil-design-eng` / `emil-performance` | Does it look wrong, or does it drop frames? | Looks wrong → design-eng. Drops frames → performance. |
 | `emil-performance` / `emil-fix-layout-shift` | Is it slow, or does it move? | Frames, load time, jank → performance. Content that jumps while the page loads or after a click → fix-layout-shift. |
-| `emil-animate` / `emil-ask-lapse` | Do you know what the motion is doing? | No → Lapse first. Yes → animate. |
+| `emil-design-eng` / `emil-ask-lapse` | Do you know what the motion is doing? | No → Lapse first. Yes → design-eng. |
 | `emil-color` / `emil-surfaces` | Is it the value, or what's built from it? | Palette, contrast, dark-mode values → color. Shadow, border, gradient, elevation → surfaces. |
 | `emil-typography` / `emil-design-foundations` | Is the text the subject, or one element in a layout? | Subject → typography. Element → foundations. |
 | `emil-component-design` / everything visual | Is the problem the props, or the pixels? | Props → component-design. Pixels → the matching visual skill. |
 | `emil-touch-and-accessibility` / `emil-ui-polish` | Is it broken for someone, or merely unpolished? | Broken → touch-and-accessibility, and it's blocking. |
 | `emil-ui-review` / `emil-prep-for-prod` | One diff, or the whole app? Told, or fixed? | A diff you want judged → review. The app, the week it ships → prep-for-prod. |
 | `emil-touch-and-accessibility` / `emil-mobile-native` | Is someone locked out, or does it just feel like a website? | Keyboard, screen reader, tap targets, focus → touch-and-accessibility. Viewport, browser chrome, scroll, keyboard, tap feel on a phone → mobile-native. |
-| `emil-mobile-native` / `emil-animate` | Does it feel wrong only on the phone? | Yes → mobile-native first. A tap delay or a stuck hover reads as bad motion and isn't. |
+| `emil-mobile-native` / `emil-design-eng` | Does it feel wrong only on the phone? | Yes → mobile-native first. A tap delay or a stuck hover reads as bad motion and isn't. |
 | `emil-design-system-review` / `emil-kitchen-sink` | Do agents drift from it, or do you not know what it looks like? | Drift → review. Looks → kitchen-sink. |
 | `prototype` / any building skill | Has the decision been made? | No → prototype. Yes → build the one thing. |
 
@@ -127,12 +123,12 @@ The routes that get confused. Each pair is one question, not two skills to read.
 Real work runs two or three in sequence, never in parallel.
 
 - **New screen** → `/emil-design-foundations`, then the material skill for whatever it's made of, then `/emil-ui-review` before it ships.
-- **New component** → `/prototype` if undecided → build → `/emil-animate` if it moves → `/emil-touch-and-accessibility`.
+- **New component** → `/prototype` if undecided → build → `/emil-design-eng` if it moves → `/emil-touch-and-accessibility`.
 - **"Feels cheap"** → `/emil-ui-polish` first. It has the highest hit rate on that complaint. Only escalate to `/emil-design-foundations` if the polish pass finds the structure is the problem.
-- **"Feels off" when you use it, but fine in a screenshot** → `/emil-interaction-details`, then `/emil-animate` if what's left is the motion itself.
-- **"Feels slow"** → `/emil-performance`, not `/emil-animate`. Slowness is measured; motion taste is judged.
-- **"Feels off on my phone"** → `/emil-mobile-native`. Only move on to `/emil-animate` or `/emil-performance` once the platform tells are gone and it still feels wrong.
-- **"Breaks when I click fast"** → `/emil-interrupt-ui`. If what breaks is a drag, `/emil-gestures`.
+- **"Feels off" when you use it, but fine in a screenshot** → `/emil-interaction-details`, then `/emil-design-eng` if what's left is the motion itself.
+- **"Feels slow"** → `/emil-performance`, not `/emil-design-eng`. Slowness is measured; motion taste is judged.
+- **"Feels off on my phone"** → `/emil-mobile-native`. Only move on to `/emil-design-eng` or `/emil-performance` once the platform tells are gone and it still feels wrong.
+- **"Breaks when I click fast"** → `/emil-improve-animations interrupt`. If what breaks is a drag, `/emil-gestures`.
 - **Launch week** → `/emil-prep-for-prod`, once, on the whole app. Whatever it puts on its human list comes back to the owning skill after launch.
 
 ## When nothing fits

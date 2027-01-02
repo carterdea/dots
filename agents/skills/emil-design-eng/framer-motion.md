@@ -21,7 +21,9 @@ import { motion, AnimatePresence } from "motion/react";
 <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} />
 ```
 
-Values interpolate in JS, outside React's render cycle — no re-renders, so it's 60fps-friendly. By default Framer Motion picks the transition per value type: physical values (`x`, `scale`) animate with a **spring**, others (`opacity`, `color`) with a **tween**.
+Values update outside React's render cycle, so nothing re-renders. From `motion` 14.2 the `x`/`y`/`scale`/`rotate` shorthands are hardware-accelerated, like a full `transform` string always was. Before 14.2 they run on the main thread: upgrade, or write the full string. Layout animations, `onUpdate`, and values driven by a motion value stay on the main thread in every version.
+
+By default Framer Motion picks the transition per value type: physical values (`x`, `scale`) animate with a **spring**, others (`opacity`, `color`) with a **tween**.
 
 ## Transition & spring configs
 
