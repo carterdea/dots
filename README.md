@@ -212,7 +212,7 @@ dots/
 └── agents/                 # Shared agent config (Claude, Codex, Antigravity)
     ├── AGENTS.md           # Global instructions
     ├── subagents/          # Subagent definitions (14 agents)
-    └── skills/             # Skills (102 skills)
+    └── skills/             # Skills (103 skills)
 ```
 
 ## AI Assistant Configuration
@@ -250,6 +250,7 @@ Some shared skills include a `package.json` for local validation helpers. Any ag
 - `/gemini-review` - Second opinion via Gemini 4 Neon through the Antigravity CLI
 - `/code-simplifier` - Simplify, restructure, and de-slop changed code before a PR
 - `/baseline` - Install quality baseline (linter, hooks, dead-code scan)
+- `/database-deslop` - Audit or design SQL schemas, migrations, queries, and ORM code on Postgres, MySQL, or SQLite
 - `/react-doctor` - Catch React issues after changes
 - `/react-router` - React Router patterns and mode-specific guidance
 - `/vercel-react-best-practices` - React/Next.js performance patterns

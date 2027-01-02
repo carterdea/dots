@@ -21,6 +21,7 @@ agents/
     ├── code-simplifier/                  # Simplify, restructure, de-slop changed code
     ├── codex-review/                     # Second opinion via OpenAI Codex CLI
     ├── refactor-campaigns/               # Collapse orchestration-heavy code
+    ├── database-deslop/                  # Audit/design SQL schemas, migrations, ORM code
     ├── design-doc/                       # Create technical design documents
     ├── dogfood/                          # Exploratory test web app, structured bug report
     ├── gemini-review/                    # Second opinion via Gemini 4 Neon (Antigravity CLI)
@@ -116,6 +117,7 @@ The core usage guide ships with the installed CLI and always matches its version
 Each review skill installs everywhere except its own agent. `agents/antigravity/skills.json` registers `~/.agents/skills` for Antigravity (including custom `--gemini-dir` sessions such as T3 Code) and hides `gemini-review` there.
 - `/code-simplifier` — Simplify, restructure, and de-slop changed code before a PR
 - `/baseline` — Install quality baseline (linter, formatter, hooks, dead-code scan)
+- `/database-deslop` — Audit or design SQL schemas, migrations, queries, and ORM code on Postgres, MySQL, or SQLite
 - `/react-doctor` — Catch React issues after changes
 - `/react-native-skills` — React Native and Expo performance patterns
 - `/react-router` — React Router patterns and mode-specific guidance
