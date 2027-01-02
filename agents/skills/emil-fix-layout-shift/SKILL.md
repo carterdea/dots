@@ -1,11 +1,17 @@
 ---
 name: emil-fix-layout-shift
-description: "Find and fix every layout shift in an app — content that jumps when fonts, images, or data arrive, buttons that move right before you click them, text that changes width when a number updates, and shifts that happen after interaction, not just on load. Loads every page on a slow connection with the cache disabled at mobile and desktop widths, records each shift with the elements that moved, fixes the cause instead of the symptom, and records a before/after video of every fix. Use when asked to find, audit, or fix layout shift, CLS, jumping or jumpy content, janky loading, \"the button moved when I clicked\", or flicker on load. For motion that feels wrong use emil-animate; for dropped frames use emil-performance."
+description: "Fix interfaces that move when they shouldn't, in one component or across a whole app — content that jumps when fonts, images, or data arrive, buttons that move right before you click them, text that jitters when a number updates, a label change that pushes its neighbors. Use for any layout shift, CLS, or jumpy content, even in a small snippet, for \"the button moved when I clicked\", and for flicker on load. For a whole app, it loads every page on a slow connection at mobile and desktop widths, records each shift with the elements that moved, fixes the cause instead of the symptom, and records a before/after video. For motion that feels wrong use emil-improve-animations; for dropped frames use emil-performance."
 ---
 
 # Fixing Layout Shift
 
-A hunting skill. It does ONE thing: find content that moves when the user didn't move it, trace each move to its cause, fix that cause, and prove the fix on video. It does not polish visuals (that's `emil-ui-polish`), sweep the whole app before a launch (that's `emil-prep-for-prod`), or tune motion (that's `emil-animate`).
+A hunting skill. It does ONE thing: find content that moves when the user didn't move it, trace each move to its cause, fix that cause, and prove the fix on video. It does not polish visuals (that's `emil-ui-polish`), sweep the whole app before a launch (that's `emil-prep-for-prod`), or tune motion (that's `emil-improve-animations`).
+
+## One shift, or the whole app
+
+If the user points at one shift they can already see, don't run the workflow below. Find the symptom in [CATALOG.md](CATALOG.md), fix its cause in their code, and check what the fix leaves open: the state with no data, the longest label, the error. If text changes in place, like a button going from "Save" to "Saved", keep the change announced to screen readers. Reply with the code and a line on the cause. Write out anything new it needs, like a skeleton, instead of using a component that doesn't exist in their app.
+
+The workflow is for "find the layout shifts in my app".
 
 ## Operating Posture
 
@@ -34,23 +40,23 @@ Two failure modes, and the first is worse:
 
 List every route and the main flows through them. Read the router (file-based routes, route config, sitemap) for the routes. For flows, find the things users actually do: sign in, create the main object, edit it, search, filter, paginate, submit forms, open dialogs, switch tabs.
 
-Note which pages need auth or seed data, and how to get it: an existing `storageState` file, a seed script, a local auth bypass the project already has. If there's no way in, ask the user to run `node shifts.cjs login shifts.config.cjs` (Phase 2 sets up the script and config). It opens a browser at the app, they sign in themselves, and it saves the session to the config's `storageState` file, so no password passes through you (Hard Rule 7). Make sure that file is gitignored. A shift test of the logged-out page alone misses most of the app.
+Note which pages need auth or seed data, and how to get it: an existing `storageState` file, a seed script, a local auth bypass the project already has. If there's no way in, ask the user to run the script's `login` command (Phase 2 sets up the script and config). It opens a browser at the app, they sign in themselves, and it saves the session to the config's `storageState` file, so no password passes through you (Hard Rule 7). That file is a live login: keep it in the temporary directory, never in the repo, never print it, and delete it when you're done. A shift test of the logged-out page alone misses most of the app.
 
-**Completion criterion:** every route is listed, every main flow is written as a sequence of steps, and you can reach every authenticated page.
+**Completion criterion:** every route is listed, every main flow is written as a sequence of steps, and any route you can't reach is marked untested with the reason.
 
 ### Phase 2 — Record the shifts
 
-Measure every route at both widths on the throttled connection. With a browser available, use [scripts/shifts.cjs](scripts/shifts.cjs): copy it next to the project, run `npm i -D playwright-core` and `npx playwright-core install ffmpeg` (Playwright's own build, for recording video), write the config described at the top of the script, start the app, and run:
+Measure every route at both widths on the throttled connection. With a browser available, use [scripts/shifts.cjs](scripts/shifts.cjs). Set it up in a temporary directory outside the repo, so the app's dependencies stay untouched: copy the script there, and in that directory run `pnpm add playwright-core` and `pnpm exec playwright-core install ffmpeg` (Playwright's own build, for recording video). Write the config described at the top of the script next to it, with an absolute path for `storageState`. Start the app, then run it from the project root, where `$SHIFTS` is that directory:
 
 ```bash
-node shifts.cjs run shifts.config.cjs before
+node "$SHIFTS/shifts.cjs" run "$SHIFTS/shifts.config.cjs" before
 ```
 
 It loads each route on Slow 4G with the cache disabled and 4× CPU throttling on mobile, records every shift with its time, size, and the elements that moved (from where to where), outlines each moving element in red on the video, and writes `out/layout-shift/before/report.md` plus one video per route and width.
 
 Without a browser, use the DevTools Performance panel (Layout Shifts track) and the "Layout Shift Regions" rendering option, or reason from the code using [CATALOG.md](CATALOG.md), and say which findings you measured and which you inferred.
 
-**Completion criterion:** every route has a report at both widths, and you've watched every video, not just read the numbers (Hard Rule 5).
+**Completion criterion:** every reachable route has a report at both widths, and you've watched every video, not just read the numbers (Hard Rule 5).
 
 ### Phase 3 — Record the shifts after interaction
 
@@ -87,15 +93,17 @@ Fix each cause, at its source, in the project's conventions: in the shared compo
 Re-run the exact same config with a new label, then build the side-by-side videos:
 
 ```bash
-node shifts.cjs run shifts.config.cjs after
-node shifts.cjs compare before after
+node "$SHIFTS/shifts.cjs" run "$SHIFTS/shifts.config.cjs" after
+node "$SHIFTS/shifts.cjs" compare before after
 ```
 
 `compare` writes one `out/layout-shift/compare/<route>-<width>.mp4` per page, before on the left and after on the right. Watch each one. If a red outline still flashes on the right, the fix didn't land: go back to Phase 4 for that shift.
 
 Without the script, record both states with the same throttling in DevTools and say so.
 
-**Completion criterion:** every fixed shift is gone in the after video, and no new shift appeared anywhere else.
+Once the videos are checked, delete the temporary directory, including the saved session. The reports and videos stay in `out/layout-shift/`; keep that folder out of git.
+
+**Completion criterion:** every fixed shift is gone in the after video, no new shift appeared anywhere else, and the saved session is deleted.
 
 ## Required Output Format
 

@@ -212,7 +212,7 @@ dots/
 └── agents/                 # Shared agent config (Claude, Codex, Antigravity)
     ├── AGENTS.md           # Global instructions
     ├── subagents/          # Subagent definitions (14 agents)
-    └── skills/             # Skills (88 skills)
+    └── skills/             # Skills (97 skills)
 ```
 
 ## AI Assistant Configuration
@@ -234,7 +234,6 @@ Some shared skills include a `package.json` for local validation helpers. Any ag
 - `/merge-conflicts` - Rebase onto main, resolve conflicts, force-push
 
 **GitHub Workflow:**
-- `/gh-review-pr` - Thorough PR review
 - `/gh-address-pr-comments` - Watch PR comments and fix valid review feedback
 - `/gh-fix-ci` - Fix first failing CI check
 - `/clean-worktrees` - Audit and clean agent worktrees and gone branches safely
@@ -250,40 +249,32 @@ Some shared skills include a `package.json` for local validation helpers. Any ag
 - `/claude-review` - Second opinion via Claude Code CLI
 - `/gemini-review` - Second opinion via Gemini 4 Neon through the Antigravity CLI
 - `/code-simplifier` - Simplify, restructure, and de-slop changed code before a PR
-- `/database-schema-designer` - Design robust SQL and NoSQL schemas
 - `/baseline` - Install quality baseline (linter, hooks, dead-code scan)
-- `/quality-python` - Python structure, typing, error handling, IO, and tests
-- `/quality-react` - React structure, state ownership, effects, accessibility, and tests
-- `/quality-ruby` - Ruby/Rails structure, ActiveRecord, errors, and RSpec quality
-- `/quality-typescript` - Stronger TypeScript domain types, strictness, and test boundaries
+- `/database-deslop` - Audit or design SQL schemas, migrations, queries, and ORM code on Postgres, MySQL, or SQLite
 - `/react-doctor` - Catch React issues after changes
 - `/react-router` - React Router patterns and mode-specific guidance
 - `/vercel-react-best-practices` - React/Next.js performance patterns
-- `/nestjs-best-practices` - NestJS architecture and API patterns
 - `/security-audit` - Multi-phase security audit with isolated hunters, adversarial validation, and schema-checked findings. Vendored from [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill)
-- `/audit-ai-frontend` - Triage AI-looking UI (generic aesthetics, weak copy, a11y gaps)
 - `/improve` - Senior codebase survey and improvement plan
-- `/improve-codebase-architecture` - Find deepening opportunities toward deep modules
+- `/improve-codebase-architecture` - Propose architecture refactors to pick from, or untangle the whole codebase in one pass
 - `/refactor-campaigns` - Refactor orchestration-heavy code toward smaller modules
 
 **Planning and Thinking:**
-- `/zoom-out` - Higher-level perspective on a section of code
 - `/prove-it-bug-fix` - Failing reproduction test before fix
 
 **Frontend and Design:**
-- `/emil-design-eng` - Emil Kowalski's broad design engineering skill, for tasks wider than any focused `emil-*` skill. From [emilkowalski/skills](https://github.com/emilkowalski/skills/tree/main/skills/emil-design-eng)
+- `/emil-design-eng` - Build or fix one animation, or design engineering work wider than any focused `emil-*` skill. From [emilkowalski/skills](https://github.com/emilkowalski/skills/tree/main/skills/emil-design-eng)
 - `/stageshow` - Product UI illustrations and animated cursor demos. Vendored from [benjitaylor/skills](https://github.com/benjitaylor/skills/tree/main/stageshow)
 - `/no-ui-flash` - Prevent wrong-state flashes in SPA/SSR auth and state gates
-- `/vertical-feature-architect` - Add net-new product workflows across a stack
 
 **Emil Kowalski UI Skills:**
 By Emil Kowalski: [AI for UI](https://aiforui.dev/) and [emilkowalski/skills](https://github.com/emilkowalski/skills). Start with `/emil-ask-emil` to pick one.
 
-- Build something new: `/prototype` or `/emil-get-creative` to find a direction, `/emil-pick-ui-library` before adding a dependency, then `/emil-animate`, `/emil-choreograph`, `/emil-gestures`, `/emil-component-design`, `/emil-forms-and-inputs`, `/emil-ask-sonner`, or `/emil-build-a-tool`
+- Build something new: `/emil-ui-research` to see how the best products solve it, `/prototype` or `/emil-get-creative` to find a direction, `/emil-pick-ui-library` before adding a dependency, then `/emil-design-eng`, `/emil-choreograph`, `/emil-gestures`, `/emil-component-design`, `/emil-forms-and-inputs`, `/emil-ask-sonner`, or `/emil-build-a-tool`
 - Visual foundations: `/emil-design-foundations`, `/emil-typography`, `/emil-color`, `/emil-surfaces`, `/emil-interaction-details`, `/emil-ui-polish`
 - Design systems: `/emil-design-system-setup`, `/emil-design-system-review`, `/emil-kitchen-sink`
-- Before shipping: `/emil-ui-review`, `/emil-break-ui`, `/emil-interrupt-ui`, `/emil-fix-layout-shift`, `/emil-review-animations`, `/emil-touch-and-accessibility`, `/emil-performance`, `/animation-performance`, `/emil-prep-for-prod`
-- Fix an existing app: `/emil-improve-animations`, `/emil-find-animation-opportunities`, `/emil-remove-animations`, `/emil-unslop-design`
+- Before shipping: `/emil-ui-review`, `/emil-break-ui`, `/emil-improve-animations interrupt`, `/emil-fix-layout-shift`, `/emil-improve-animations review`, `/emil-touch-and-accessibility`, `/emil-performance`, `/emil-prep-for-prod`
+- Fix an existing app: `/emil-improve-animations` (`audit`, `find`, `remove`, or `performance`), `/emil-unslop-design`
 - Build for mobile: `/emil-mobile-native`, `/emil-animate-expo`, `/write-swift`
 - References: `/emil-apple-design`, `/emil-ask-lapse`
 - Thinking and output: `/emil-product-thinking`, `/emil-borrow-a-brain`, `/emil-package-my-work`
@@ -298,13 +289,12 @@ Vendored from [expo/skills](https://github.com/expo/skills/tree/main/plugins/exp
 - `/expo-design-system` - Theme tokens, shared components, and audits for generic-looking screens
 
 **Shopify:**
-- `/shopify-app-store-review` - Shopify App Store review requirements
+- `/shopify` - Every Shopify API, Liquid, extensions, Functions, Hydrogen, and the CLI, with docs search and code validation. Vendored from [Shopify/shopify-ai-toolkit](https://github.com/Shopify/shopify-ai-toolkit/tree/main/skills/shopify)
 - `/shopify-baseline` - Shopify theme/app quality baseline
 - `/shopify-dev-theme` - Dev theme from current branch
 - `/shopify-theme-pull` - Pull merchant content from live theme
 - `/shopify-trello-delivery` - Ship Shopify Trello tickets through PR, preview theme, screenshots, and Trello handoff. Requires the `trello-cli` binary from [Scale-Flow/trello-cli](https://github.com/Scale-Flow/trello-cli)
 - `/shopify-trello-qa` - Verify finished Shopify Trello ticket work
-- `/shopify-use-shopify-cli` - Shopify CLI operational workflows
 
 **Writing:**
 - `/unslop` - Cut AI tells from prose people will read

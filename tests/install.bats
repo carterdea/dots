@@ -136,6 +136,7 @@ setup() {
     [ -L "$HOME/.zshrc" ]
     [ -L "$HOME/.local/bin/up" ]
     [ -L "$HOME/.config/fleet/hosts" ]
+    [ -f "$HOME/.config/shopify-ai-toolkit/opt-out" ]
 }
 
 skill_names() {

@@ -16,7 +16,7 @@ It is the only skill here that crosses every other one, and it goes an inch deep
 | C. Mobile | [mobile.md](mobile.md) | `emil-mobile-native` |
 | D. Forms | [forms.md](forms.md) | `emil-forms-and-inputs` |
 | E. Stability & states | [stability-and-states.md](stability-and-states.md) | `emil-ui-polish`, `emil-design-foundations` |
-| F. Motion | [motion.md](motion.md) | `emil-animate` |
+| F. Motion | [motion.md](motion.md) | `emil-design-eng` |
 | G. Theming | [theming.md](theming.md) | `emil-surfaces`, `emil-color` |
 | H. Content & leftovers | [content-and-leftovers.md](content-and-leftovers.md) | `emil-typography`, `emil-unslop-design` |
 | I. Marketing & SEO | [marketing.md](marketing.md) | — |

@@ -1,6 +1,6 @@
 ---
 name: emil-unslop-design
-description: "Strip the visual tells that mark an interface as AI-generated — indigo gradients, glassmorphism, emoji feature grids, the centered-hero sameness — then put a point of view back in. Use when a screen \"looks AI-generated\", \"looks vibe-coded\", \"looks like every other landing page\", or generic; when reviewing agent-built UI before it ships; or as a pass after generating any marketing page, dashboard, or app screen. Triggers on: slop, AI slop, design slop, de-slop, unslop, looks AI generated, vibe coded, generic, template look, cookie cutter, purple gradient, indigo, violet, gradient text, bg-clip-text, glassmorphism, backdrop-blur, glow, neon, gradient orb, blob, bento grid, feature grid, icon cards, emoji icons, sparkles, ✨, 🚀, centered hero, announcement badge, pill badge, stats row, testimonial grid, logo wall, dark mode default, Inter, tracking-tight, font-black, rounded-2xl, hover scale, fade-in on scroll, \"make it look less AI\", \"make it unique\", \"give it personality\", distinctive design."
+description: "Strip the visual tells that mark an interface as AI-generated — indigo gradients, glassmorphism, emoji feature grids, the centered-hero sameness — then put a point of view back in. Use when a screen \"looks AI-generated\", \"looks vibe-coded\", \"looks like every other landing page\", or generic; when reviewing agent-built UI before it ships; when asked to audit a screen, screenshot, or diff for AI tells without changing it; or as a pass after generating any marketing page, dashboard, or app screen. Triggers on: slop, AI slop, design slop, de-slop, unslop, looks AI generated, vibe coded, generic, template look, cookie cutter, purple gradient, indigo, violet, gradient text, bg-clip-text, glassmorphism, backdrop-blur, glow, neon, gradient orb, blob, bento grid, feature grid, icon cards, emoji icons, sparkles, ✨, 🚀, centered hero, announcement badge, pill badge, stats row, testimonial grid, logo wall, dark mode default, Inter, tracking-tight, font-black, rounded-2xl, hover scale, fade-in on scroll, \"make it look less AI\", \"make it unique\", \"give it personality\", distinctive design, AI UI audit, generic dashboard."
 ---
 
 # Unslop Design
@@ -8,6 +8,18 @@ description: "Strip the visual tells that mark an interface as AI-generated — 
 Nobody can point at the one element that makes a screen look AI-generated. They recognize the accumulation: indigo gradient, glass cards, emoji icons, centered hero, three feature boxes — each choice defensible alone, and together a watermark. The cause is mechanical: a model reproduces the statistically most common pattern in its training data, and it does so for every decision on the page at once. Fifty median choices don't average out to a median design. They compound into a recognizable one.
 
 This skill is a pass over any generated interface, in two halves. First strip the tells. Then put a point of view back in — this half is not optional, because a screen scrubbed of tells but containing no opinionated choice is still generic, just more quietly.
+
+## Audit or fix
+
+**Fix** is the default: run the pass below and edit the code. **Audit** when asked to review, critique, or find the tells: change nothing, and report the top 5 to 8 findings with repeated symptoms merged under one root cause. Each finding gets the evidence (file and line, or what's visible in the screenshot), why it reads as generic, the smallest fix, and how to check it. End with one line: "If I had to change only one thing: ...".
+
+In both modes:
+
+- **Broken beats ugly.** A missing focus state or label, overflow on a phone, or no empty, loading, or error state comes before any tell. Use `emil-touch-and-accessibility` and `emil-break-ui` for those.
+- **Keep what the product chose.** Read the theme tokens and the neighboring screens first. A common font, card, or palette stays if the system documents it or other screens use it; it's a tell only when the generated screen introduced it. Keep the copy's meaning, the order, and the information architecture unless asked for a redesign.
+- **Judge the quality, not the author.** "Looks generated" describes the screen. It isn't a claim about who made it.
+- **Separate seen from inferred.** From a screenshot alone, mark anything about code, keyboard, or ARIA as inferred.
+- **Look at it rendered.** Check desktop and phone widths in a browser before and after the edits.
 
 ## The pass
 
@@ -67,6 +79,24 @@ The icon-title-description grid is the model's answer to "features section" rega
 
 The bento grid became the "I know the three-card grid is slop" alternative, which made it slop with better kerning. Same rule: if the cells were sized before anyone knew what goes in them, it's decoration.
 
+## Dashboards and dense screens
+
+### Every tile weighs the same
+
+KPIs, a chart, an activity feed, and a table, each in an identical card, leave the user to work out what the screen is for. Promote one primary surface and one supporting one. Put the rest in rows, tables, or split panes with less chrome, and keep filters and sort controls visible.
+
+### Analytics as decoration
+
+A sparkline with no axis and a "+12%" with no time range are there to look sophisticated. Keep a metric only if it answers a question the user has, and give it a timeframe and a comparison. Otherwise use a table or a one-line status.
+
+### Settings as a stack of cards
+
+Identical cards, each opening with "Manage your...", group settings by container instead of by task. Group them by what the user came to do, name the object in each label, and make destructive actions look and read differently from ordinary ones.
+
+### Tables that only fit the demo data
+
+Short names, no gaps, ten rows, and the same badge on every line. Try long text, missing values, many rows, and a phone width before styling anything.
+
 ## Decoration
 
 ### Glassmorphism needs glass
@@ -93,17 +123,29 @@ The ✨ sparkle badge on every AI feature is already a cliché. If a feature bei
 
 ## Fabricated proof
 
-"Trusted by 10,000+ developers" on an unlaunched product, a testimonial grid of stock-avatar quotes, a logo wall of companies that never said yes — models generate social proof as a *layout*, filled with invented content. This is the design equivalent of unslop-writing's vague attribution, except worse: it's a lie in the interface. Real numbers, real quotes with real names, or cut the section entirely. An empty spot where fake proof used to be is a stronger signal than the fake proof.
+"Trusted by 10,000+ developers" on an unlaunched product, a testimonial grid of stock-avatar quotes, a logo wall of companies that never said yes — models generate social proof as a *layout*, filled with invented content. This is the design equivalent of `unslop`'s vague attribution, except worse: it's a lie in the interface. Real numbers, real quotes with real names, or cut the section entirely. An empty spot where fake proof used to be is a stronger signal than the fake proof.
 
 ## The copy on the screen
 
-"Build faster. Ship smarter." — a headline any of ten thousand products could run is a visual element that says nothing, however good it looks set in type. The test: could a competitor paste this headline unchanged? Then it's slop. Run interface copy through the unslop-writing skill; here the rule is just that copy is part of the design, and generic copy makes honest visuals read as generated anyway.
+"Build faster. Ship smarter." — a headline any of ten thousand products could run is a visual element that says nothing, however good it looks set in type. The test: could a competitor paste this headline unchanged? Then it's slop. Run interface copy through the `unslop` skill; here the rule is just that copy is part of the design, and generic copy makes honest visuals read as generated anyway.
 
 ## Motion
 
 ### Not every section fades in
 
 `fade-in-up` on scroll for every block, staggered children everywhere, `hover:scale-105` on cards, pulsing blobs — motion applied by default instead of by decision. The animations skill has the actual decision tree; the de-slop rule is simpler: scroll-triggered entrances on static marketing content are almost always noise, and a card that isn't clickable has no business reacting to hover.
+
+## Sweep the code
+
+The eye misses repeats that a search catches. Each hit is a question, not a verdict:
+
+- **Color and effects:** `from-purple-`, `to-indigo-`, `bg-indigo-`, `bg-clip-text`, `backdrop-blur`, `blur-3xl`, and raw hex values that bypass the tokens
+- **Shape:** `rounded-2xl`, `rounded-3xl`, `shadow-xl`, and cards nested inside cards
+- **Structure:** a `.map()` that renders icon, title, and description; an icon imported only to sit above a heading
+- **Motion:** `hover:scale-`, `animate-pulse`, `whileInView` on every section
+- **Copy:** "Manage", "Seamless", "Powerful", "AI-powered", "Unlock", "Transform", and intros that restate their heading
+
+If one decision shows up across many files, fix the token or the shared component instead of each use.
 
 ## Looking designed by someone
 

@@ -1,160 +1,57 @@
 ---
 name: narrow-react-prop-types
-description: narrow React component prop types to match live code paths
+description: Narrow React component prop types to match live code paths. Use when writing, reviewing, or refactoring components with many optional props, optional callbacks like `onSelect?.()`, `?? []` fallbacks, or props widened to suit stories, tests, or mocks.
 ---
 
 # Narrow React Prop Types
 
-Use this skill when a React component's props have been widened for stories, mocks, tests, or demos and now express states the live application does not enter.
+**Live call sites define the props. Stories, tests, and mocks adapt to them.** Every optional prop is a state the component has to handle, so the type should allow only the states the app really enters.
 
-The goal is to make component types describe the real live-code-path contract, then require stories/tests/mocks to adapt to that contract instead of weakening it.
+## 1. Find the live call sites
 
-## Core Requirements
+Search for every use of the component, its exported prop type, and the child primitives it shares. Sort them before touching a type:
 
-- Find the actual non-test, non-Storybook call sites before changing types.
-- Treat live code paths as the source of truth for the prop contract.
-- Do not preserve optional props only because they make Storybook, tests, or mock data easier.
-- Keep props optional only when there are non-Storybook, non-test call sites which do not provide them and which have a good reason for not doing so.
-- Types should not enable expressing states which are not observed in non-test, non-Storybook call sites.
-- Types should be as strict as possible so code can be as simple as possible.
-- Prefer deriving and extracting types from existing live-code-path values and APIs where possible.
+- **Live:** routes, wired components, providers, hooks, package exports, and shared components those use.
+- **Support:** stories, tests, fixtures, mocks, and demos. These never justify an optional prop.
 
-## Workflow
+## 2. Classify each prop
 
-### 1. Identify the suspect component
+| Live call sites | Prop becomes |
+| --- | --- |
+| All pass it | Required |
+| All pass it, but the value can be empty | Required and nullable: `focusedItem: Item \| null`, not `focusedItem?: Item` |
+| Some omit it, and the omission means something at runtime | Optional |
+| None pass it | Removed |
+| Some props only ever appear together | A discriminated union |
 
-Look for components with these signals:
+If a control always renders, its handler is required. A visible menu item that calls `onRename?.()` is a button that does nothing.
 
-- Large props interfaces with many optional fields.
-- Optional callback calls such as `onSelect?.(...)` or `onArchive?.(...)`.
-- Fallback state handling such as `items ?? []`, `count ?? 0`, or `handler && ...` around values live code likely always supplies.
-- UI affordances that always render even though their callbacks are optional.
-- Props that look demo-oriented, such as `defaultFoo`, alternate handler shapes, or display toggles not used by live code.
+## 3. Derive types instead of restating them
 
-Do not pick a target from a story or test alone. Use stories/tests only as supporting evidence that the type has been widened, not as evidence that a state is real.
+Take types from the live source: `Parameters<typeof fn>[0]`, `ReturnType<typeof fn>`, `Extract<Union, Shape>`. State setters are `React.Dispatch<React.SetStateAction<T>>`, not `(value: T) => void`. Write `useState<DialogState>(...)` when inference would widen the state.
 
-### 2. Find every live usage
+## 4. Follow the change all the way through
 
-Search for all imports/usages of the component, exported prop type, and shared child primitives.
+Stopping at the exported type is the usual mistake. Once it is narrow:
 
-Classify call sites by whether they are live code paths or support code:
-
-- Live code paths: app routes, wired components, providers, hooks, production package exports, and shared components used by those paths.
-- Support code: Storybook stories, test files, fixtures, mocks, demo harnesses, and visual-only examples.
-
-Only live code paths should determine what the component API supports.
-
-### 3. Derive the real types from the live code paths
-
-Read the live call sites and classify each prop:
-
-- Required: every non-test, non-Storybook call site supplies it.
-- Optional: at least one non-test, non-Storybook call site omits it and that omission is a meaningful runtime state.
-- Removed: no non-test, non-Storybook call site uses it.
-
-Nullability and optionality are different. If live code always passes a prop but the value can be empty, prefer a required nullable prop such as `focusedItem: FocusedItem | null` over `focusedItem?: FocusedItem | null`.
-
-### 4. Tighten the public prop type
-
-Update exported prop types to match only the states observed in live code paths.
-
-The looser and more optional a type is, the more possible states the component has to reason about. Every optional prop creates another branch the component must handle, test, and keep correct. Prefer strict types that prevent impossible states instead of broad types that require defensive render logic.
-
-If the component always renders an interactive affordance, require the handler that makes it work. Do not allow inert states like a visible menu item that calls `onRename?.(...)`.
-
-### 5. Derive and extract types where possible
-
-Prefer deriving types from the live APIs instead of restating them manually:
-
-- `Parameters<typeof fn>[0]` for function argument types.
-- `ReturnType<typeof fn>` for return types.
-- `Extract<Union, Shape>` for narrowing a union to a real variant.
-- `React.Dispatch<React.SetStateAction<T>>` for React state setters instead of approximating them as `(value: T) => void`.
-
-Prefer explicit state type parameters when inference would widen or obscure the intended state shape:
+- Tighten the row, menu, and button children that were optional only because the parent was.
+- Update every variant that shares the prop type.
+- Delete the fallbacks that no longer have a case:
 
 ```ts
-const [dialogState, setDialogState] = useState<DialogState>({
-  id: null,
-  isOpen: false,
-})
+onRename?.(id, name)                              // onRename(id, name)
+new Set(expandedIds ?? defaultExpandedIds ?? [])  // new Set(expandedIds)
+items && items.length > 0                         // items.length > 0
 ```
 
-Avoid relying on implicit `useState(...)` inference when it produces broad nullable object shapes, string literal widening, or callback types that later need hand-written approximations.
+## 5. Fix what breaks on the right side
 
-### 6. Tighten internal child props too
+- **A story or test breaks:** give it realistic props. If that gets verbose, add a fixture in support code.
+- **A live call site breaks:** fix the call site, or go back to step 2 if you misread it.
 
-Do not stop at the exported component if it passes broad props into child primitives.
+Never make a prop optional again to clear an error. Lefthook runs the typecheck on commit and push, so don't run it yourself.
 
-If row/menu/button child components receive optional handlers only because the parent props were broad, tighten those internal props too. Replace optional calls like this:
+## Done when
 
-```ts
-onRename?.(id, name)
-```
-
-with required calls:
-
-```ts
-onRename(id, name)
-```
-
-### 7. Remove fallback logic for unsupported states
-
-Once props are required, remove defensive fallbacks that only existed for widened types.
-
-Examples:
-
-```ts
-new Set(expandedIds ?? defaultExpandedIds ?? [])
-```
-
-should become:
-
-```ts
-new Set(expandedIds)
-```
-
-```ts
-items && items.length > 0
-```
-
-should become:
-
-```ts
-items.length > 0
-```
-
-### 8. Update all variants that share the prop type
-
-If multiple components share the broad prop type, update them together so they all enforce the same live-code-path contract.
-
-### 9. Let tests and stories adapt to live code
-
-If a story or test breaks after narrowing props, fix it by providing realistic handlers and state. Do not make live-code-path props optional again to reduce test setup.
-
-If the story/test setup feels verbose, create a test helper or fixture that satisfies the strict live-code-path contract. Keep the helper in support code; do not weaken the component API.
-
-### 10. Validate the change
-
-Don't run typecheck yourself. Lefthook typechecks the changed package and every app or package that consumes the component on commit and push. When it reports errors in a consumer, fix that call site; do not loosen the prop type.
-
-## Review Checklist
-
-- The changed prop type was derived from non-test, non-Storybook call sites.
-- Optional callbacks are removed for always-rendered interactions.
-- Rendered menu items and buttons cannot be inert because of missing handlers.
-- Removed props are not used by live code paths.
-- Nullability is preserved only for real states, such as no current focus.
-- Types are derived or extracted where possible rather than manually duplicated.
-- `useState<T>(...)` is used where inference would otherwise widen or obscure the intended state.
-- Shared variants compile against the same narrowed contract.
-- Lefthook's typecheck passes for the shared package and consuming live app/package.
-
-## Anti-Patterns to Avoid
-
-- Making callbacks optional so stories can omit them.
-- Rendering a menu item that calls `onAction?.(...)`.
-- Adding `default*` props for Storybook when live code is controlled.
-- Using `?? []` or `?? 0` to hide missing required live state.
-- Accepting multiple API shapes when live code only uses one.
-- Treating pure components as mock components with relaxed contracts.
+- Every optional prop that remains has a live call site that omits it, and you can name it.
+- No `?.()` call or `??` fallback is left covering a state the type rules out.

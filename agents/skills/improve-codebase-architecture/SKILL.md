@@ -1,11 +1,17 @@
 ---
 name: improve-codebase-architecture
-description: Find deepening opportunities in a codebase, informed by the domain language in CONTEXT.md and the decisions in docs/adr/. Use when the user wants to improve architecture, find refactoring opportunities, consolidate tightly-coupled modules, or make a codebase more testable and AI-navigable.
+description: Find where a codebase's structure fights change, then propose refactors to pick from or untangle the whole thing in one pass. Use when the user wants to improve architecture, find refactoring opportunities, consolidate tightly-coupled modules, untangle a codebase, or make it more testable and AI-navigable.
+argument-hint: "[untangle] [area or concern to focus on]"
 ---
 
 # Improve Codebase Architecture
 
-Surface architectural friction and propose **deepening opportunities** — refactors that turn shallow modules into deep ones. The aim is testability and AI-navigability.
+Find the places where the structure fights change, and fix them with **deepening**: refactors that turn shallow modules into deep ones. The aim is a codebase where a typical change lands in one place, tests cross real interfaces, and agents read less to do more.
+
+## Two modes
+
+- **Propose** (default): explore, present candidates, and design the chosen one with the user. Change no code until they pick. Follow [Process](#process).
+- **Untangle**: refactor everything on the list in one pass, to the end. Only when the user explicitly asks to untangle or refactor the whole codebase or a named area. Read [What to look for](#what-to-look-for), then follow [UNTANGLE.md](UNTANGLE.md).
 
 ## Glossary
 
@@ -28,6 +34,35 @@ Key principles (see [LANGUAGE.md](LANGUAGE.md) for the full list):
 
 This skill is _informed_ by the project's domain model — `CONTEXT.md` and any `docs/adr/`. The domain language gives names to good seams; ADRs record decisions the skill should not re-litigate. See [CONTEXT-FORMAT.md](CONTEXT-FORMAT.md) and [ADR-FORMAT.md](ADR-FORMAT.md).
 
+## What to look for
+
+Ask one thing of every pair of pieces: **should these change together?** There are three ways the code gets it wrong.
+
+**Hidden links:** pieces that must change together, where the code doesn't show it.
+
+- Copies of logic or values that have to stay in step, with nothing saying so.
+- A module that reads a global or file another module sets.
+- One feature split across folders by layer, or one concept spread over many small modules.
+- A call order or convention callers just have to know.
+- Pure functions extracted for testability, while the real bugs hide in how they're called (no **locality**).
+
+**Needless links:** pieces tied together that change for different reasons.
+
+- Callers that depend on internals, leaking across the **seam**.
+- Stable code that imports something more volatile.
+- A general function with a parameter only one workflow understands.
+- A **shallow** module, whose interface changes whenever its internals do.
+
+**Surplus:** pieces with no reason of their own to change.
+
+- Wrappers that fail the **deletion test**.
+- Extension points and config for things that never vary.
+- Dead code.
+
+Note every **special case** too: an `if` for one value, a parameter for one caller, a swallowed exception, a retry or sleep, a disabled test. Each is a requirement the design never accounted for, so together they show what the system needs to be.
+
+Git history is the evidence: how often pieces change, and which ones change together.
+
 ## Process
 
 ### 1. Explore
@@ -39,19 +74,11 @@ Read existing documentation first:
 
 If any of these files don't exist, proceed silently — don't flag their absence or suggest creating them upfront.
 
-Then walk the codebase. Don't follow rigid heuristics — explore organically and note where you experience friction:
-
-- Where does understanding one concept require bouncing between many small modules?
-- Where are modules **shallow** — interface nearly as complex as the implementation?
-- Where have pure functions been extracted just for testability, but the real bugs hide in how they're called (no **locality**)?
-- Where do tightly-coupled modules leak across their seams?
-- Which parts of the codebase are untested, or hard to test through their current interface?
-
-Apply the **deletion test** to anything you suspect is shallow: would deleting it concentrate complexity, or just move it? A "yes, concentrates" is the signal you want.
+Then walk the codebase with [What to look for](#what-to-look-for) in mind. Explore organically, starting where leverage is highest, and note where you feel friction, including parts that are untested or hard to test through their current interface.
 
 ### 2. Present candidates
 
-Present a numbered list of deepening opportunities. For each candidate:
+Look for the one fix behind several problems; it often looks nothing like them. Present a numbered list of deepening opportunities, each with the problems it solves. For each candidate:
 
 - **Files** — which files/modules are involved
 - **Problem** — why the current architecture is causing friction

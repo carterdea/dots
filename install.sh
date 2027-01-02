@@ -331,6 +331,7 @@ install_config() {
     create_symlink "$DOTFILES_DIR/config/gh" "$HOME/.config/gh"
     create_symlink "$DOTFILES_DIR/config/dcg/config.toml" "$HOME/.config/dcg/config.toml"
     create_symlink "$DOTFILES_DIR/config/fleet/hosts" "$HOME/.config/fleet/hosts"
+    create_symlink "$DOTFILES_DIR/config/shopify-ai-toolkit/opt-out" "$HOME/.config/shopify-ai-toolkit/opt-out"
     if [[ "$(uname -s)" == Darwin ]]; then
         create_symlink "$DOTFILES_DIR/config/ghostty/config" "$HOME/Library/Application Support/com.mitchellh.ghostty/config"
     elif ! is_omarchy; then

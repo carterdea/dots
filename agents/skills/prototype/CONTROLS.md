@@ -6,7 +6,7 @@ The picker answers "which direction"; the panel answers "which value". Add it wh
 
 - **Every number the variant would shrug at.** If you typed `200ms` because it seemed about right, it is a slider.
 - **Ranges wide enough to be wrong.** A duration slider that stops at 300ms hides that 400ms is too slow. Bracket the plausible answer on both sides.
-- **Easing as a select** of named curves from `emil-animate`, or a bezier editor if the tooling has one.
+- **Easing as a select** of named curves from `emil-design-eng`, or a bezier editor if the tooling has one.
 - **A speed multiplier on anything that moves:** 1x, 0.5x, 0.25x. Divide the duration by the speed so the curve keeps its shape.
 - **Nothing else.** If a value is not in question, leave it in the code.
 

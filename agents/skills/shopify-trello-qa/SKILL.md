@@ -19,7 +19,7 @@ This skill is for Shopify theme tickets; non-Shopify web apps belong to `trello-
 - The Agent Browser CLI guide (`agent-browser skills get core`). Prefer the current product's built-in browser for interactive QA. Use Agent Browser for reproducible automation, recording, diagnostics, or capabilities the built-in browser lacks; run `agent-browser skills get core` before driving the CLI.
 - The `dogfood` skill for systematic exploration of the touched surface, the regression sweep, and structured reproduction evidence (numbered steps, screenshots, repro video) on any failure.
 - GitHub CLI (`gh`) to read the PR (read-only) and leave one PR review.
-- The Shopify dev / AI Toolkit skills (`shopify-dev`, `shopify-liquid`, `shopify-admin`, `shopify-storefront-graphql`) only to confirm how a theme feature or app is *expected* to behave — never to change or deploy the theme. (Do **not** use `shopify-dev-theme`; QA does not create or deploy themes.)
+- The `shopify` skill from the Shopify AI Toolkit, only to confirm how a theme feature or app is *expected* to behave — never to change or deploy the theme. (Do **not** use `shopify-dev-theme`; QA does not create or deploy themes.)
 - Figma Desktop MCP when the card or comments contain Figma links, to compare the build against the design.
 
 ## Shared Trello Write Protocol

@@ -12,7 +12,7 @@
 // saves the session to the storageState file. The password stays in the
 // browser and never passes through this script or the agent running it.
 //
-// Needs `npm i -D playwright-core`, Google Chrome (CHROME_PATH= for another
+// Needs `pnpm add playwright-core` in this directory, Google Chrome (CHROME_PATH= for another
 // build), and ffmpeg on the PATH for `compare`.
 //
 // Config (shifts.config.cjs):
@@ -20,7 +20,7 @@
 //   module.exports = {
 //     baseURL: "http://localhost:3000",
 //     routes: ["/", "/pricing", "/projects"],
-//     storageState: "auth.json",          // optional: a signed-in session
+//     storageState: "/abs/temp/auth.json", // optional: a signed-in session, outside the repo
 //     network: "slow4g",                  // "slow4g" | "3g" | false
 //     settle: 3000,                       // ms to keep watching after the load settles
 //     widths: { mobile: [390, 844], desktop: [1440, 900] },  // optional

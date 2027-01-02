@@ -7,7 +7,7 @@ description: "Make a web app feel native on a phone: the small CSS and meta-tag 
 
 A fix-it skill. It does one thing: take a web app that feels like a website on a phone and remove, one by one, the tells that give it away. The rules here are about the platform layer (viewport, touch, scroll, safe areas, the keyboard, the browser chrome), where a handful of lines decide whether the app feels installed or embedded.
 
-It does not design motion (that's `emil-animate`), cover keyboard and screen-reader access (that's `emil-touch-and-accessibility`), or sweep a whole app before launch (that's `emil-prep-for-prod`, which runs a subset of this skill as its mobile lane).
+It does not design motion (that's `emil-design-eng`), cover keyboard and screen-reader access (that's `emil-touch-and-accessibility`), or sweep a whole app before launch (that's `emil-prep-for-prod`, which runs a subset of this skill as its mobile lane).
 
 All CSS below is plain CSS for clarity. When implementing, write it in the project's existing styling system (Tailwind, CSS Modules, CSS-in-JS). The values matter, the syntax doesn't.
 
@@ -24,7 +24,7 @@ Two failure modes, and the first is worse:
 
 ## Hard Rules
 
-1. **Every fix ships with the reason.** Each rule below has a why. Apply it where the why applies, not globally out of habit: `user-select: none` on body text is a defect, on a button it's correct.
+1. **Every fix ships with the reason.** Each rule below has a why. Apply it where the why applies, not globally out of habit: `user-select: none` on body text is a defect, on a button it's correct. Asked about one component, fix that component: a rule on `html` changes every other screen too, and nobody asked for that.
 2. **Media queries over device sniffing.** `(hover: hover)`, `(pointer: fine)`, `env()`, `dvh`. The platform tells you what it can do. Never branch on user agent strings or screen width to guess at touch.
 3. **Touch and mouse are not exclusive.** iPads with trackpads, laptops with touchscreens, phones with a mouse. Write for both at once and gate by capability, not by device.
 4. **Never disable zoom.** `user-scalable=no` and `maximum-scale=1` are accessibility failures. Safari ignores them for pinch zoom anyway while other browsers obey and lock low-vision users out. Fix the input font size instead, which is what was causing the zoom.
@@ -45,6 +45,7 @@ Start here. Match what the user is seeing, then read the matching section for th
 | Pull-to-refresh hijacks scroll | `overscroll-behavior: none` on `html, body` | 7 |
 | Content stops at the notch | `viewport-fit=cover` + `env(safe-area-inset-*)` | 8 |
 | Keyboard covers the input or the CTA | `interactive-widget=resizes-content` + `dvh` (Android); `visualViewport` (iOS) | 9 |
+| Keyboard covers the submit button, or jumps on a validation error | Reveal the button once the keyboard settles; keep the field focused on a touch submit | 9 |
 | Keyboard opens by itself | No `autoFocus` on coarse pointers | 9 |
 | Long-press selects button text | `user-select: none` on controls only | 10 |
 | Carousel scrolls vertically | `touch-action: pan-y` on the gesture surface | 11 |
@@ -77,12 +78,15 @@ Touch users still need press feedback. Give it to them through `:active` (sectio
 iOS Safari and Android Chrome paint a translucent highlight over any tapped element that has a click handler. It's the single loudest "this is a website" signal, and it fights whatever press feedback you designed.
 
 ```css
-html {
+.card {
   -webkit-tap-highlight-color: transparent;
+}
+.card:active {
+  background: var(--gray-4);
 }
 ```
 
-Set it once, globally. Then make sure every tappable element has its own `:active` state, because you've just removed the only feedback the browser was giving.
+The two belong together: the flash is the only feedback the browser gives, so only remove it from something that has its own `:active` state. The property is inherited, so on `html` it silences every link and button in the app. That's right for a new app where every control gets a pressed state, and wrong as a side effect of fixing one card.
 
 ### 3. Layout has the wrong height
 
@@ -146,7 +150,7 @@ button, a, input, [role="button"], .tappable {
 }
 ```
 
-The *feedback* fires on press; the *action* still fires on `click`, so the user can cancel by sliding their finger off. One exception: rows inside a scrolling list wait ~100ms before showing pressed, so a thumb scrolling the list doesn't light up every row it crosses (the pattern is in `/emil-interaction-details`, presses-and-keys.md). Keep press feedback at 100–160ms and `ease-out`, never below `scale(0.95)`. If the codebase already has easing tokens (see `emil-animate`), use them. Don't fork a new curve.
+The *feedback* fires on press; the *action* still fires on `click`, so the user can cancel by sliding their finger off. One exception: rows inside a scrolling list wait ~100ms before showing pressed, so a thumb scrolling the list doesn't light up every row it crosses (the pattern is in `/emil-interaction-details`, presses-and-keys.md). Keep press feedback at 100–160ms and `ease-out`, never below `scale(0.95)`. If the codebase already has easing tokens (see `emil-design-eng`), use them. Don't fork a new curve.
 
 ### 6. Taps miss small buttons
 
@@ -169,7 +173,7 @@ In Tailwind: `relative before:absolute before:-inset-2.5`. Two hit areas must ne
 
 ### 7. Pull-to-refresh hijacks scroll
 
-Scrolling past the top of the page triggers pull-to-refresh on Android Chrome and the whole-page rubber band on iOS. Fine on a document. Wrong in an app with its own scroll containers, a drawer the user drags down, or a canvas.
+Scrolling past the top of the page triggers pull-to-refresh on Android Chrome and the whole-page rubber band on iOS. Fine on a document. Wrong in an app with its own scroll containers, a drawer the user drags down, or a canvas. Turn it off when that's the problem you're solving, not while adding a tab bar: people use pull-to-refresh.
 
 ```css
 html, body {
@@ -215,6 +219,8 @@ By default the browser letterboxes your page inside the safe area, leaving the n
 
 `viewport-fit=cover` lets the page under the notch; `env(safe-area-inset-*)` gives you the insets to pad back out. Without the meta tag the `env()` values are all `0px`. Fixed headers, bottom tab bars, toasts, and sheets are the elements that need this; normal page content usually gets it for free through the header's padding. Give `env()` a fallback (`env(safe-area-inset-bottom, 0px)`) when the value is used in a `calc`. In Next.js the meta tag is the `viewport` export: `viewportFit: "cover"`.
 
+The inset adds to the element's height, so don't count it twice. Put the bar's own height on the row inside it, or use `box-sizing: border-box` with `height: calc(56px + env(safe-area-inset-bottom, 0px))`, and reserve that same total at the end of the page.
+
 ### 9. The keyboard covers the input, or opens by itself
 
 The software keyboard takes roughly half the screen, and the two platforms disagree about what happens to the layout. iOS shrinks the *visual* viewport and scrolls the focused input into view. Android Chrome by default overlays the keyboard on top of the page, so a bottom-pinned composer or a fixed CTA ends up underneath it.
@@ -245,6 +251,35 @@ useEffect(() => {
 
 <input ref={inputRef} />
 ```
+
+#### The keyboard covers the submit button
+
+The browser scrolls the focused field into view. The button below it can still be under the keyboard, even with `interactive-widget=resizes-content`.
+
+On a short form that scrolls with the page, call `revealSubmit` when the keyboard opens and again after an inline error appears. Wait for scroll and resize events on the window and `visualViewport` to settle first. On Safari, `offsetTop` can still change after `pageTop` stops. Leave up to 12px above the keyboard. Shrink that gap if the field and button only just fit.
+
+**A short page can run out of scroll room.** If it does, put an empty `<div aria-hidden="true"></div>` at the end of the page content and pass it as `spacer`. Keep it in normal flow and prevent flex shrinking so it extends the document. Clear `spacer.style.height` when the keyboard closes or the form unmounts.
+
+```js
+function revealSubmit(field, submit, spacer) {
+  const view = window.visualViewport;
+  if (!view || view.scale !== 1 || document.activeElement !== field) return;
+  if (spacer) {
+    const covered = Math.max(0, document.documentElement.clientHeight - view.height);
+    spacer.style.height = `${Math.ceil(covered) + 12}px`;
+  }
+  const room = field.getBoundingClientRect().top - view.offsetTop;
+  const hidden = submit.getBoundingClientRect().bottom - (view.offsetTop + view.height);
+  if (hidden > room) return;
+  const gap = Math.min(12, (room - hidden) / 2);
+  const distance = Math.min(room, Math.ceil(hidden + gap));
+  if (distance > 0) window.scrollBy({ top: distance, behavior: "instant" });
+}
+```
+
+In a sheet, measure, pad and scroll the sheet's own content. If the form is too tall, prioritize the field and its error and let the user scroll. Never pull them back on every scroll event.
+
+**Submit a wrong value, correct it and submit again.** If tapping submit blurs the field and validation immediately refocuses it, the keyboard can close and reopen. Check `event.pointerType === "touch"` on the button's `pointerdown`. Only for that press, prevent the default on `mousedown` while the field is focused. Preserve `click`, form submission and keyboard navigation. If the form stays mounted after success and input is complete, dismiss the keyboard by blurring the field.
 
 ### 10. Long-press selects button text
 
@@ -278,7 +313,7 @@ A horizontal swipe on a carousel is ambiguous to the browser. It doesn't know wh
 
 The values name what the *browser* may still do. `pan-y` on a horizontal carousel means "browser, you keep vertical panning; I'm handling horizontal". `none` means the element handles everything. Use it only on elements that really own both axes, or the user won't be able to scroll past them; a one-axis gesture gets the other axis's `pan-*`.
 
-If the carousel is native scroll rather than a JS gesture, prefer `scroll-snap-type: x mandatory` on the track and `scroll-snap-align: start` on slides. The browser's own physics beat a hand-rolled spring, and `touch-action` becomes unnecessary. Gesture-driven motion that you do hand-roll (drag-to-dismiss, sheets) uses springs so it keeps the finger's velocity; see `emil-animate`.
+If the carousel is native scroll rather than a JS gesture, prefer `scroll-snap-type: x mandatory` on the track and `scroll-snap-align: start` on slides. The browser's own physics beat a hand-rolled spring, and `touch-action` becomes unnecessary. Gesture-driven motion that you do hand-roll (drag-to-dismiss, sheets) uses springs so it keeps the finger's velocity; see `emil-design-eng`.
 
 ### 12. Video opens fullscreen or won't autoplay
 
@@ -390,6 +425,7 @@ Self-check before you finish.
 | An action reachable only through hover | Always rendered on coarse pointers, and revealed on `:focus-within` for keyboards |
 | `100vh` / `h-screen` for an app shell or bottom-pinned UI | `100dvh` |
 | `100dvh` on a marketing hero | `100svh` (no layout shift on scroll) |
+| Scrolling as soon as the field gets focus | Let the browser scroll, then check what the keyboard still covers |
 | Press feedback on `click` only | `:active` / `pointerdown` |
 | A 24px hit area on a 24px icon | Pseudo-element out to 44px, never overlapping a neighbor |
 | `touchmove` + `preventDefault()` to stop overscroll | `overscroll-behavior` |
