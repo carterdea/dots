@@ -16,7 +16,7 @@ Answer with **one or two skills, not five**. Name them, say in one line why, the
 
 | Phase | You're saying | Go to |
 | --- | --- | --- |
-| Undecided | "try a few", "not sure which", "show me options", "I'm stuck" | [Decide](#decide) |
+| Undecided | "how do the best apps do this", "try a few", "not sure which", "show me options", "I'm stuck" | [Decide](#decide) |
 | Foundation | "build this screen", "lay this out", "this layout looks off" | [Start here](#start-here) |
 | Pieces | "build this card / form / component / landing page" | [Build](#build) |
 | It works, it feels off | "make it feel finished", "this is janky", "on mobile it's broken" | [Refine](#refine) |
@@ -27,6 +27,7 @@ Answer with **one or two skills, not five**. Name them, say in one line why, the
 
 ## Decide
 
+- **`/emil-ui-research`** — open the products, open-source components, and docs that solve a UI problem best, measure what they do, and end with one recommendation with exact values, or a handoff prompt for another agent. Reach for it when nobody knows yet how good products solve it. It reports; it never touches the code.
 - **`/prototype`** — build 3–5 genuinely different versions behind a live picker, with every uncertain number on a control, then write down what got picked and what got rejected. Reach for it the moment a decision hasn't been made yet. **Never run it after the decision is made** — a picker holding three answers to a settled question wastes the run. If the user already knows what they want, skip straight to the building skill.
 - **`/emil-get-creative`** — for creative visual work when the user holds only a vibe, mood words, or "something like…" instead of a spec: research the visual language until it has names, compress it into rules, then build a seeded generator with knobs and a save button. Reach for it when they say "I'm stuck" or "I need inspiration", or have rejected a round of prompted variants. `/prototype` compares a few directions for a known component; this one finds a direction when there isn't one yet.
 
@@ -116,6 +117,8 @@ The routes that get confused. Each pair is one question, not two skills to read.
 | `emil-touch-and-accessibility` / `emil-mobile-native` | Is someone locked out, or does it just feel like a website? | Keyboard, screen reader, tap targets, focus → touch-and-accessibility. Viewport, browser chrome, scroll, keyboard, tap feel on a phone → mobile-native. |
 | `emil-mobile-native` / `emil-design-eng` | Does it feel wrong only on the phone? | Yes → mobile-native first. A tap delay or a stuck hover reads as bad motion and isn't. |
 | `emil-design-system-review` / `emil-kitchen-sink` | Do agents drift from it, or do you not know what it looks like? | Drift → review. Looks → kitchen-sink. |
+| `emil-ui-research` / `prototype` | Do you know the options? | No → ui-research. Yes, but can't choose → prototype. |
+| `emil-ui-research` / `emil-get-creative` | Is it how something should work, or what it should look like? | A pattern, flow, or component → ui-research. A mood or visual style → get-creative. |
 | `prototype` / any building skill | Has the decision been made? | No → prototype. Yes → build the one thing. |
 
 ## Stacking
