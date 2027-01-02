@@ -42,13 +42,11 @@ agents/
     ├── react-native-skills/              # React Native and Expo performance patterns
     ├── react-router/                     # React Router patterns and modes
     ├── security-audit/                   # Multi-phase security audit (Cloudflare)
-    ├── shopify-app-store-review/         # Shopify App Store review requirements
     ├── shopify-baseline/                 # Shopify quality baseline
     ├── shopify-dev-theme/                # Dev theme from current branch
     ├── shopify-theme-pull/               # Pull merchant content from live theme
     ├── shopify-trello-delivery/          # Shopify Trello ticket delivery workflow
     ├── shopify-trello-qa/                # Verify finished Shopify Trello work
-    ├── shopify-use-shopify-cli/          # Shopify CLI operational workflows
     ├── skill-creator/                    # Create/edit/measure skills
     ├── stageshow/                        # Product UI illustrations and animated demos
     ├── trello-cli/                       # Drive Trello through the `trello-cli`
@@ -154,13 +152,11 @@ By Emil Kowalski: [AI for UI](https://aiforui.dev/) and [emilkowalski/skills](ht
 
 ### Shopify
 
-- `/shopify-app-store-review` — Shopify App Store review requirements
 - `/shopify-baseline` — Shopify theme/app quality baseline
 - `/shopify-dev-theme` — Dev theme from current git branch
 - `/shopify-theme-pull` — Pull merchant content from live theme
 - `/shopify-trello-delivery` — Ship Shopify Trello tickets through PR, preview theme, screenshots, and Trello handoff. Requires the `trello-cli` binary from [Scale-Flow/trello-cli](https://github.com/Scale-Flow/trello-cli)
 - `/shopify-trello-qa` — Verify finished Shopify Trello ticket work
-- `/shopify-use-shopify-cli` — Shopify CLI operational workflows
 
 ### Writing
 

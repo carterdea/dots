@@ -212,7 +212,7 @@ dots/
 └── agents/                 # Shared agent config (Claude, Codex, Antigravity)
     ├── AGENTS.md           # Global instructions
     ├── subagents/          # Subagent definitions (14 agents)
-    └── skills/             # Skills (97 skills)
+    └── skills/             # Skills (95 skills)
 ```
 
 ## AI Assistant Configuration
@@ -289,13 +289,11 @@ Vendored from [expo/skills](https://github.com/expo/skills/tree/main/plugins/exp
 - `/expo-design-system` - Theme tokens, shared components, and audits for generic-looking screens
 
 **Shopify:**
-- `/shopify-app-store-review` - Shopify App Store review requirements
 - `/shopify-baseline` - Shopify theme/app quality baseline
 - `/shopify-dev-theme` - Dev theme from current branch
 - `/shopify-theme-pull` - Pull merchant content from live theme
 - `/shopify-trello-delivery` - Ship Shopify Trello tickets through PR, preview theme, screenshots, and Trello handoff. Requires the `trello-cli` binary from [Scale-Flow/trello-cli](https://github.com/Scale-Flow/trello-cli)
 - `/shopify-trello-qa` - Verify finished Shopify Trello ticket work
-- `/shopify-use-shopify-cli` - Shopify CLI operational workflows
 
 **Writing:**
 - `/unslop` - Cut AI tells from prose people will read

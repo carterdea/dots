@@ -14,7 +14,7 @@ Use this skill to keep Shopify/Trello delivery work complete rather than stoppin
 - `git` and GitHub CLI or connector access for branch, PR, and PR comment work.
 - Shopify CLI with access to the relevant store from `shopify.theme.toml`.
 - The `shopify-dev-theme` skill for creating unpublished dev themes when the ticket has no existing preview theme.
-- The Shopify dev / AI Toolkit skills (`shopify-dev`, `shopify-liquid`, `shopify-admin`, `shopify-storefront-graphql`, and the matching API skills) for authoritative Shopify docs, schemas, and code validation. See the [Shopify AI Toolkit](https://shopify.dev/docs/apps/build/ai-toolkit).
+- The `shopify` skill from the Shopify AI Toolkit, which covers every Shopify API plus Liquid, for authoritative Shopify docs, schemas, and code validation. See the [Shopify AI Toolkit](https://shopify.dev/docs/apps/build/ai-toolkit).
 - The `trello-cli` skill for Trello auth, Shopify Projects board verification, card reads, comments, attachment listing/download/inspection, list discovery, moves, and mutation verification.
 - The `code-simplifier` skill for the pre-PR cleanup pass.
 - Figma Desktop MCP when the Trello ticket or comments contain Figma design links.
@@ -74,7 +74,7 @@ Git mutations, Shopify deploys, GitHub PR updates, Trello comments and moves, an
 
 ## Research expectations
 
-- For Shopify best practices, Liquid/theme APIs, Admin/Storefront schemas, app embeds, or how a specific Shopify app behaves, reach for the Shopify dev / AI Toolkit skills (`shopify-dev`, `shopify-liquid`, `shopify-admin`, etc.) first — they return validated Shopify docs and schemas. Use Context7 for current library, framework, SDK, API, and CLI docs; use Exa for broader vendor documentation, implementation examples, and current third-party service details.
+- For Shopify best practices, Liquid/theme APIs, Admin/Storefront schemas, app embeds, or how a specific Shopify app behaves, reach for the `shopify` skill from the Shopify AI Toolkit first — it returns validated Shopify docs and schemas. Use Context7 for current library, framework, SDK, API, and CLI docs; use Exa for broader vendor documentation, implementation examples, and current third-party service details.
 - Prefer primary sources: Shopify docs, app/vendor docs, official package docs, and source repositories.
 - When implementation depends on platform behavior, app embeds, checkout/cart integration, customer accounts, or current Shopify APIs, do live research before coding — don't guess. Confirm the Shopify best practice, API shape, or app details before writing code.
 - Findings carry links, the exact API or behavior that matters, and any uncertainty or version/date sensitivity.
@@ -131,7 +131,7 @@ Git mutations, Shopify deploys, GitHub PR updates, Trello comments and moves, an
    - For theme JSON files with Shopify generated headers, preserve the header unless the file is genuinely new.
    - Use your file-editing tool (e.g. `apply_patch`, `Edit`) for manual edits.
    - Keep changes scoped to the ticket and avoid unrelated formatting churn.
-   - If unsure about a Shopify best practice, a Liquid/Admin/Storefront API, or how the app you're integrating behaves, check the Shopify dev / AI Toolkit skills (or Context7) before writing code — don't guess.
+   - If unsure about a Shopify best practice, a Liquid/Admin/Storefront API, or how the app you're integrating behaves, check the `shopify` skill (or Context7) before writing code — don't guess.
 
 4. Validate locally.
    - Run `git diff --check`.
