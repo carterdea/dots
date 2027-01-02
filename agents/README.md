@@ -42,6 +42,7 @@ agents/
     ├── react-native-skills/              # React Native and Expo performance patterns
     ├── react-router/                     # React Router patterns and modes
     ├── security-audit/                   # Multi-phase security audit (Cloudflare)
+    ├── shopify/                          # Shopify APIs, Liquid, CLI: docs and validation
     ├── shopify-baseline/                 # Shopify quality baseline
     ├── shopify-dev-theme/                # Dev theme from current branch
     ├── shopify-theme-pull/               # Pull merchant content from live theme
@@ -140,7 +141,7 @@ Each review skill installs everywhere except its own agent. `agents/antigravity/
 
 By Emil Kowalski: [AI for UI](https://aiforui.dev/) and [emilkowalski/skills](https://github.com/emilkowalski/skills). Start with `/emil-ask-emil` to pick one.
 
-- Build something new: `/prototype` or `/emil-get-creative` to find a direction, `/emil-pick-ui-library` before adding a dependency, then `/emil-design-eng`, `/emil-choreograph`, `/emil-gestures`, `/emil-component-design`, `/emil-forms-and-inputs`, `/emil-ask-sonner`, or `/emil-build-a-tool`
+- Build something new: `/emil-ui-research` to see how the best products solve it, `/prototype` or `/emil-get-creative` to find a direction, `/emil-pick-ui-library` before adding a dependency, then `/emil-design-eng`, `/emil-choreograph`, `/emil-gestures`, `/emil-component-design`, `/emil-forms-and-inputs`, `/emil-ask-sonner`, or `/emil-build-a-tool`
 - Visual foundations: `/emil-design-foundations`, `/emil-typography`, `/emil-color`, `/emil-surfaces`, `/emil-interaction-details`, `/emil-ui-polish`
 - Design systems: `/emil-design-system-setup`, `/emil-design-system-review`, `/emil-kitchen-sink`
 - Before shipping: `/emil-ui-review`, `/emil-break-ui`, `/emil-improve-animations interrupt`, `/emil-fix-layout-shift`, `/emil-improve-animations review`, `/emil-touch-and-accessibility`, `/emil-performance`, `/emil-prep-for-prod`
@@ -152,6 +153,7 @@ By Emil Kowalski: [AI for UI](https://aiforui.dev/) and [emilkowalski/skills](ht
 
 ### Shopify
 
+- `/shopify` — Every Shopify API, Liquid, extensions, Functions, Hydrogen, and the CLI, with docs search and code validation. Vendored from [Shopify/shopify-ai-toolkit](https://github.com/Shopify/shopify-ai-toolkit/tree/main/skills/shopify)
 - `/shopify-baseline` — Shopify theme/app quality baseline
 - `/shopify-dev-theme` — Dev theme from current git branch
 - `/shopify-theme-pull` — Pull merchant content from live theme

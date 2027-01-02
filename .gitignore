@@ -41,4 +41,5 @@ config/gh/hosts.yml
 
 # Dependency installs
 node_modules/
+agents/skills/shopify/bun.lock
 agents/skills/stageshow/bun.lock
