@@ -78,7 +78,7 @@ create table notifications (
 );
 ```
 
-Without `pg_jsonschema`, wrap JSON `CHECK` predicates in `CASE WHEN jsonb_typeof(config) = 'object' THEN ... ELSE false END` so missing keys can't evaluate to `NULL` and pass.
+Without `pg_jsonschema`, wrap JSON `CHECK` predicates in `CASE WHEN jsonb_typeof(config) = 'object' THEN (...) IS TRUE ELSE false END`. The `CASE` rejects non-objects; `IS TRUE` rejects missing keys, which otherwise make the predicate `NULL` and pass the check.
 
 - **Find:** `pg_jsonschema` assumed on RDS/Aurora/Cloud SQL, `oneOf` schemas missing `"type": "object"` or `"additionalProperties": false`, and `EXCLUDE USING GIST` missing `btree_gist` for scalar columns.
 - **Clear:** Verified `pg_jsonschema` on a provider that supports it, or null-safe `CASE` checks tested against `{}` and cross-variant payloads.

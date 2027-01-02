@@ -95,8 +95,8 @@ Core: `#review-pending-ddl`, `#non-blocking-ddl`, `#expand-and-contract`. Alteri
 Never substitute `PRAGMA defer_foreign_keys = ON`: it does **not** suspend `ON DELETE CASCADE`, so dropping a parent still deletes cascading children while `PRAGMA foreign_key_check` returns zero rows. Run every parent-table rebuild in five steps:
 
 1. **Save and disable before `BEGIN`:** Read and save the connection's prior `PRAGMA foreign_keys` value, run `PRAGMA foreign_keys = OFF` **before** `BEGIN` (it is a no-op inside an open transaction; if a runner like Drizzle opens the transaction, disable it on the runner connection beforehand), and verify it reads back `0`.
-2. **Swap inside one transaction:** Inside `BEGIN IMMEDIATE ... COMMIT`, create the new table, copy the rows, drop the old table, and rename the new table into place.
-3. **Recreate dependents:** Recreate every index, trigger, and view tied to the table.
+2. **Swap inside one transaction:** Inside `BEGIN IMMEDIATE ... COMMIT`, create the new table, copy the rows, save the SQL of every dependent from `sqlite_schema`, drop the views and other tables' triggers that reference the table, drop the old table, and rename the new table into place. If one of those views or triggers is still there, the rename fails with `error in view ...: no such table` (unless `legacy_alter_table` is on, as it is in Apple's build).
+3. **Recreate dependents:** In the same transaction, recreate every index, trigger, and view from the saved SQL.
 4. **Verify counts and keys:** Verify expected parent and child row counts and identities, consume every row returned by `PRAGMA foreign_key_check`, and roll back if any row is returned.
 5. **Restore and verify afterward:** After `COMMIT` or `ROLLBACK`, restore `PRAGMA foreign_keys` to its saved setting and verify the readback before reusing the connection — discard the connection if restoration fails.
 
@@ -111,6 +111,9 @@ pragma foreign_keys;       -- must return 0
 begin immediate;
 create table users_new (/* new definition */) strict;
 insert into users_new select * from users;
+-- Save dependents' SQL from sqlite_schema, then drop each view and each
+-- trigger on another table that references users
+drop view active_users;
 drop table users;
 alter table users_new rename to users;
 -- Recreate indexes, triggers, views; check parent & child row counts
@@ -122,7 +125,7 @@ pragma foreign_keys = on;  -- restore saved setting
 pragma foreign_keys;       -- must match saved setting
 ```
 
-- **Find:** Table rebuilds calling `PRAGMA foreign_keys = OFF` inside `BEGIN`, relying on `PRAGMA defer_foreign_keys = ON` over cascading FKs, skipping `PRAGMA foreign_key_check`, or returning a connection to a pool without restoring and verifying `foreign_keys`.
+- **Find:** Table rebuilds calling `PRAGMA foreign_keys = OFF` inside `BEGIN`, relying on `PRAGMA defer_foreign_keys = ON` over cascading FKs, skipping `PRAGMA foreign_key_check`, renaming the new table into place while a view or another table's trigger still references it, or returning a connection to a pool without restoring and verifying `foreign_keys`.
 - **Clear:** Dedicated-connection rebuilds that disable before `BEGIN`, check row counts and every `foreign_key_check` row, and restore and verify `foreign_keys` in `finally` (or close the connection on error).
 
 ## 4. Zero deleted PII with `secure_delete` or `VACUUM` `[audit]` `#sqlite-secure-delete`
@@ -150,21 +153,22 @@ Core: `#single-transaction-handle`, `#guarded-writes`, `#atomic-json-updates`, `
 - **Synchronous callbacks:** Transactions in `better-sqlite3` and `node:sqlite` are synchronous; an `async` callback leaves writes after the first `await` running outside the transaction.
 - **Avoid `INSERT OR REPLACE`:** Replacing deletes the conflicting row first, firing `ON DELETE CASCADE`, resetting omitted columns, and hiding unique violations from retry loops. Use plain `INSERT` or `INSERT ... ON CONFLICT DO UPDATE`.
 
-For JSON columns, update targeted paths in SQL with `json_set` or merge partial objects with `json_patch` instead of reading and overwriting the entire document in JavaScript:
+For JSON columns, update targeted paths in SQL with `json_set` instead of reading and overwriting the entire document in JavaScript. `json_set` takes several paths at once and matches a JS spread; wrap object, array, boolean, and null values in `json(?)`. Use `json_patch` only when the API promises RFC 7396 merging: it merges nested objects and deletes keys whose patch value is `null`.
 
 ```sql
--- Atomic single-key update and RFC 7396 patch in SQLite
+-- Atomic update of one or more keys
 update users
-set preferences = json_set(coalesce(preferences, '{}'), '$.theme', ?)
+set preferences = json_set(coalesce(preferences, '{}'), '$.theme', ?, '$.digest', json(?))
 where id = ?;
 
+-- RFC 7396 merge: nested objects merge, null deletes the key
 update users
 set preferences = json_patch(coalesce(preferences, '{}'), ?)
 where id = ?;
 ```
 
 - **Find:** Deferred `BEGIN` transactions that read then write, `async` callbacks inside `better-sqlite3` or `node:sqlite` transactions, `INSERT OR REPLACE`, and JS read-modify-write loops on JSON columns.
-- **Clear:** Write transactions starting with `BEGIN IMMEDIATE` (or whole-transaction retries on `517`), synchronous callbacks, `ON CONFLICT DO UPDATE`, and `json_set` or `json_patch`.
+- **Clear:** Write transactions starting with `BEGIN IMMEDIATE` (or whole-transaction retries on `517`), synchronous callbacks, `ON CONFLICT DO UPDATE`, and `json_set`, or `json_patch` where merge semantics are intended.
 
 ## 6. Configure connection pragmas, hosted batches, and fenced queues `[audit]` `#sqlite-pragmas-and-queues`
 

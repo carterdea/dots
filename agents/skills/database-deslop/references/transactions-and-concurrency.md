@@ -87,7 +87,7 @@ where id = $2;
 -- SQLite: json_set(coalesce(preferences, '{}'), '$.theme', ?)
 ```
 
-For `PATCH` objects setting several shallow keys at once, use `preferences || $1::jsonb` (Postgres), `JSON_MERGE_PATCH` (MySQL), or `json_patch` (SQLite), validating allowed keys first. For array appends on MySQL, use `JSON_ARRAY_APPEND`.
+For `PATCH` objects setting several shallow keys at once, use `preferences || $1::jsonb` (Postgres) or one `JSON_SET`/`json_set` call with several paths (MySQL, SQLite), validating allowed keys first. Pass object, array, boolean, and null values as JSON: `CAST(? AS JSON)` on MySQL, `json(?)` on SQLite. `JSON_MERGE_PATCH` and `json_patch` are not equivalents: they merge nested objects and treat `null` as "delete this key", so use them only when the API promises RFC 7396 merging. For array appends on MySQL, use `JSON_ARRAY_APPEND`.
 
 - **Find:** Reading a JSON/JSONB column, spreading or mutating one property in JS, and updating the whole column without a version guard or row lock.
 - **Clear:** Atomic SQL path/patch updates, full replacements guarded by an optimistic `WHERE version = $v` check or row lock, and single-writer tables.
